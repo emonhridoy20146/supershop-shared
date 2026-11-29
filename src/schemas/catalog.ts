@@ -558,6 +558,9 @@ export interface VariantBranchDto {
   readonly isListed: boolean;
   /** The branch override, or null when the base price applies. */
   readonly overridePricePaisa: number | null;
+  /** The price of the branch's price group (PRC-12), when it has one for this SKU. */
+  readonly groupPricePaisa: number | null;
+  /** Branch override, else group price, else base price. */
   readonly effectivePricePaisa: number;
   readonly minQtyMilli: number | null;
   readonly maxQtyMilli: number | null;

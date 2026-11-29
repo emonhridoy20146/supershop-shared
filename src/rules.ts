@@ -58,6 +58,10 @@ export const BUSINESS_RULES = {
 
   // Prices, stock and selling (phases 2–3)
   PRICE_ABOVE_MRP: "PRICE_ABOVE_MRP",
+  /** A region is already in another price group (PRC-12). */
+  PRICE_GROUP_REGION_TAKEN: "PRICE_GROUP_REGION_TAKEN",
+  /** A deactivated price group takes no prices and no regions. */
+  PRICE_GROUP_INACTIVE: "PRICE_GROUP_INACTIVE",
   PRICE_ABOVE_GOVERNMENT_MAX: "PRICE_ABOVE_GOVERNMENT_MAX",
   BATCH_EXPIRED: "BATCH_EXPIRED",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",

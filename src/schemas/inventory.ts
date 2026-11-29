@@ -21,6 +21,7 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
+import type { FileRefDto } from "./org";
 import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
 
 export const LOCATION_TYPES = ["floor", "backroom", "damaged"] as const;
@@ -795,4 +796,151 @@ export interface OpeningStockDto {
   readonly lineCount: number;
   /** Only with `cost.view`. */
   readonly valuePaisa?: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Destruction register (INV-12): expired and unsafe goods destroyed, witnessed and approved
+
+export const DESTRUCTION_STATUSES = ["draft", "posted", "rejected"] as const;
+export type DestructionStatus = (typeof DESTRUCTION_STATUSES)[number];
+
+export const DESTRUCTION_REASONS = ["expired", "damaged", "recalled", "unsafe", "other"] as const;
+export type DestructionReason = (typeof DESTRUCTION_REASONS)[number];
+export const DESTRUCTION_REASON_LABELS: Readonly<Record<DestructionReason, string>> = {
+  expired: "Expired",
+  damaged: "Damaged beyond sale",
+  recalled: "Recalled by the maker or an authority",
+  unsafe: "Unsafe for consumption",
+  other: "Other",
+};
+
+export const DESTRUCTION_METHODS = [
+  "incineration",
+  "burial",
+  "chemical",
+  "crushing",
+  "authority",
+  "other",
+] as const;
+export type DestructionMethod = (typeof DESTRUCTION_METHODS)[number];
+export const DESTRUCTION_METHOD_LABELS: Readonly<Record<DestructionMethod, string>> = {
+  incineration: "Incineration",
+  burial: "Burial",
+  chemical: "Chemical treatment",
+  crushing: "Crushing / denaturing",
+  authority: "Handed to the authority or a licensed contractor",
+  other: "Other",
+};
+
+const destructionLineSchema = z.strictObject({
+  variantId: idSchema,
+  /** The batch destroyed; first-expiry-first-out (expired batches first) when omitted. */
+  batchId: idSchema.nullable().default(null),
+  qtyMilli: positiveMilliQtySchema,
+  note: nullableTextSchema(300).default(null),
+});
+export type DestructionLineInput = z.output<typeof destructionLineSchema>;
+
+const destructionShape = {
+  reason: z.enum(DESTRUCTION_REASONS),
+  method: z.enum(DESTRUCTION_METHODS),
+  methodNote: nullableTextSchema(300),
+  /** When the goods were destroyed; today when omitted, never in the future. */
+  destroyedOn: businessDateSchema,
+  /** People who saw the goods destroyed (names, and their role or office). */
+  witnesses: z.array(textSchema(120)).min(1, { error: "Name at least one witness" }).max(10),
+  /** Certificate or reference of the authority or contractor, when there is one. */
+  authorityRef: nullableTextSchema(120),
+  /** Where the goods leave from; the branch's sales floor when empty (often `DMG`). */
+  locationId: idSchema.nullable(),
+  /** Photo or certificate (upload purpose `document_attachment`). */
+  attachmentFileId: idSchema.nullable(),
+  notes: nullableTextSchema(1000),
+  lines: z.array(destructionLineSchema).min(1).max(500),
+};
+
+export const createDestructionBodySchema = z.strictObject({
+  id: idSchema,
+  reason: destructionShape.reason,
+  method: destructionShape.method,
+  methodNote: destructionShape.methodNote.default(null),
+  destroyedOn: destructionShape.destroyedOn.optional(),
+  witnesses: destructionShape.witnesses,
+  authorityRef: destructionShape.authorityRef.default(null),
+  locationId: destructionShape.locationId.default(null),
+  attachmentFileId: destructionShape.attachmentFileId.default(null),
+  notes: destructionShape.notes.default(null),
+  lines: destructionShape.lines,
+});
+export type CreateDestructionBody = z.input<typeof createDestructionBodySchema>;
+
+export const updateDestructionBodySchema = z
+  .strictObject({
+    reason: destructionShape.reason.optional(),
+    method: destructionShape.method.optional(),
+    methodNote: destructionShape.methodNote.optional(),
+    destroyedOn: destructionShape.destroyedOn.optional(),
+    witnesses: destructionShape.witnesses.optional(),
+    authorityRef: destructionShape.authorityRef.optional(),
+    locationId: destructionShape.locationId.optional(),
+    attachmentFileId: destructionShape.attachmentFileId.optional(),
+    notes: destructionShape.notes.optional(),
+    lines: destructionShape.lines.optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+
+export const destructionListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "destroyedOn", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    status: z.enum(DESTRUCTION_STATUSES).optional(),
+    reason: z.enum(DESTRUCTION_REASONS).optional(),
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface DestructionLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly variant: LineVariantDto;
+  readonly batch: BatchRefDto | null;
+  readonly qtyMilli: number;
+  readonly note: string | null;
+  /** Average cost at which the stock left (when posted); only with `cost.view`. */
+  readonly unitCostPaisa?: number | null;
+  readonly valuePaisa?: number | null;
+}
+
+export interface DestructionDto {
+  readonly id: string;
+  /** Issued when approved and posted (D-042). */
+  readonly number: string | null;
+  readonly status: DestructionStatus;
+  readonly branch: BranchRefDto;
+  readonly location: LocationRefDto;
+  readonly reason: DestructionReason;
+  readonly method: DestructionMethod;
+  readonly methodNote: string | null;
+  readonly destroyedOn: string;
+  readonly witnesses: readonly string[];
+  readonly authorityRef: string | null;
+  readonly attachment: FileRefDto | null;
+  readonly notes: string | null;
+  readonly lines: readonly DestructionLineDto[];
+  readonly valuePaisa?: number;
+  /** The business date the stock left (the approval's). */
+  readonly businessDate: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly approvedBy: UserRefDto | null;
+  readonly approvedAt: string | null;
+  readonly approvalNote: string | null;
+  readonly rejectedBy: UserRefDto | null;
+  readonly rejectedAt: string | null;
+  readonly rejectReason: string | null;
 }

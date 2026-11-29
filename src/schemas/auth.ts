@@ -165,6 +165,8 @@ export interface MeDto {
     readonly hasPin: boolean;
     readonly lastLoginAt: string | null;
   };
+  /** For the app shell: the shop's name and logo. */
+  readonly business: { readonly name: string; readonly logoUrl: string | null };
   readonly roles: readonly { readonly id: string; readonly key: string; readonly name: string }[];
   readonly permissions: readonly string[];
   readonly isOwner: boolean;

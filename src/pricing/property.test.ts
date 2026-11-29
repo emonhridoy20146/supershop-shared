@@ -77,6 +77,7 @@ function makeItems(r: Rng): PricingItem[] {
           batchId: uuid(0xba7, n + 1),
           expiryDate: null,
           mrpPaisa: mrp === null ? null : Math.max(1, mrp - r.int(0, 3000)),
+          markdownPricePaisa: r.chance(0.2) ? r.int(1, price) : null,
         },
       ],
     } satisfies PricingItem;

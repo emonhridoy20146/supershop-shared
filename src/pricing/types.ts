@@ -127,6 +127,8 @@ export interface PricingBatch {
   readonly expiryDate: string | null;
   /** MRP printed on this batch (CAT-18); null = the variant's MRP applies. */
   readonly mrpPaisa: number | null;
+  /** PRC-09: markdown price of this near-expiry batch, when lower than the shelf price. */
+  readonly markdownPricePaisa?: number | null;
 }
 
 /** One sellable SKU as the data source knows it at this branch. */
@@ -341,7 +343,16 @@ export interface PricingIssue {
 }
 
 export type PriceSource =
-  "base" | "zone" | "branch" | "tier" | "group" | "price_list" | "override" | "label" | "mrp_cap";
+  | "base"
+  | "zone"
+  | "branch"
+  | "tier"
+  | "group"
+  | "price_list"
+  | "markdown"
+  | "override"
+  | "label"
+  | "mrp_cap";
 
 /** Where a line discount came from: shown separately on the customer display (CFD-07). */
 export type DiscountKind = "promotion" | "member" | "coupon" | "manual";

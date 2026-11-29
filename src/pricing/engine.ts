@@ -99,6 +99,9 @@ function checkInputs(cart: PricingCart, snapshot: PricingSnapshot, rules: Pricin
     }
     for (const batch of item.batches ?? []) {
       if (batch.mrpPaisa !== null) int(batch.mrpPaisa, `${item.sku} batch MRP`);
+      if (batch.markdownPricePaisa != null) {
+        int(batch.markdownPricePaisa, `${item.sku} markdown price`);
+      }
     }
     for (const entry of [
       ...(item.tiers ?? []),
@@ -1097,14 +1100,21 @@ function savingsOf(
 ): PricingSavings {
   let quantityPricePaisa = 0;
   let memberPrice = 0;
+  let markdownPrice = 0;
   let belowMrpPaisa = 0;
   for (const line of workLines) {
     const source = line.price.priceSource;
-    if (source === "tier" || source === "group" || source === "price_list") {
+    if (
+      source === "tier" ||
+      source === "group" ||
+      source === "price_list" ||
+      source === "markdown"
+    ) {
       const qty = line.qtyMilli as MilliQty;
       const shelf = lineAmount(paisa(line.price.listUnitPricePaisa), qty);
       const saved = Math.max(0, shelf - line.grossPaisa);
       if (source === "tier") quantityPricePaisa += saved;
+      else if (source === "markdown") markdownPrice += saved;
       else memberPrice += saved;
     }
   }
@@ -1120,12 +1130,13 @@ function savingsOf(
     if (line.lineDiscountKind) byKind[line.lineDiscountKind] += line.lineDiscountPaisa;
   }
   return {
-    promotionPaisa: byKind.promotion,
+    promotionPaisa: byKind.promotion + markdownPrice,
     memberPaisa: byKind.member + memberPrice,
     couponPaisa: byKind.coupon,
     manualPaisa: byKind.manual,
     quantityPricePaisa,
     totalPaisa:
+      markdownPrice +
       byKind.promotion +
       byKind.member +
       memberPrice +

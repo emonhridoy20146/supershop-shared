@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { planRefund, proRata, refundForReturn, returnableMilli } from "./returns";
+import {
+  planRefund,
+  proRata,
+  refundForReturn,
+  returnableMilli,
+  returnWindowStatus,
+  voidRule,
+} from "./returns";
 
 describe("refund per returned quantity (docs/07 §9.2)", () => {
   // 3 units with a net of ৳100.00 after discounts (not divisible by 3).
@@ -124,6 +131,39 @@ describe("where a refund goes (docs/07 §8.6, §9.4, §9.5)", () => {
     expect(planRefund({ refundPaisa: 8000, sale, creditBalancePaisa: null }).cashPaisa).toBe(8000);
     expect(() => planRefund({ refundPaisa: 8001, sale, creditBalancePaisa: null })).toThrow(
       RangeError,
+    );
+  });
+});
+
+describe("return window and voids (docs/07 §9.3, §9.6)", () => {
+  it("needs approval beyond the window or for a return dated before the sale", () => {
+    const sale = { saleBusinessDate: "2026-12-01", windowDays: 7 };
+    expect(returnWindowStatus({ ...sale, today: "2026-12-08" })).toEqual({
+      daysSinceSale: 7,
+      needsApproval: false,
+    });
+    expect(returnWindowStatus({ ...sale, today: "2026-12-09" })).toEqual({
+      daysSinceSale: 8,
+      needsApproval: true,
+    });
+    expect(returnWindowStatus({ ...sale, today: "2026-11-30" }).needsApproval).toBe(true);
+    expect(returnWindowStatus({ ...sale, windowDays: 0, today: "2026-12-01" }).needsApproval).toBe(
+      false,
+    );
+    expect(() => returnWindowStatus({ ...sale, windowDays: -1, today: "2026-12-01" })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("lets a paid sale be voided only on its business date", () => {
+    expect(voidRule({ paid: false, saleBusinessDate: "2026-12-01", today: "2026-12-05" })).toBe(
+      "cashier_with_reason",
+    );
+    expect(voidRule({ paid: true, saleBusinessDate: "2026-12-01", today: "2026-12-01" })).toBe(
+      "manager_pin",
+    );
+    expect(voidRule({ paid: true, saleBusinessDate: "2026-12-01", today: "2026-12-02" })).toBe(
+      "use_return",
     );
   });
 });

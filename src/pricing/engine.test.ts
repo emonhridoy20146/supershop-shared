@@ -254,6 +254,30 @@ describe("effective unit price (docs/07 §3.3)", () => {
     expect(result.status.blocked).toBe(true);
   });
 
+  it("sells a near-expiry batch at its markdown price (PRC-09)", () => {
+    const yogurt = item({
+      sku: "YOG",
+      basePricePaisa: 9000,
+      batches: [
+        { batchId: "b-near", expiryDate: "2026-12-02", mrpPaisa: null, markdownPricePaisa: 6000 },
+        { batchId: "b-fresh", expiryDate: "2026-12-20", mrpPaisa: null },
+      ],
+    });
+    const result = priceCart(
+      cart([
+        line(yogurt.variantId, 2000, { batchId: "b-near" }),
+        line(yogurt.variantId, 1000, { batchId: "b-fresh" }),
+      ]),
+      snapshot([yogurt]),
+      RULES,
+    );
+    expect(result.lines.map((l) => [l.unitPricePaisa, l.priceSource])).toEqual([
+      [6000, "markdown"],
+      [9000, "base"],
+    ]);
+    expect(result.savings.promotionPaisa).toBe(6000);
+  });
+
   it("charges exactly the price printed on a price-embedded scale label", () => {
     const fish = item({ sku: "FISH", basePricePaisa: 12_000, saleType: "weight" });
     const result = priceCart(

@@ -1,7 +1,8 @@
 /**
- * Effective unit price of a SKU (docs/07 §3.3, PRC-01, 08, 10, 12, CUS-04, B2B-02, CAT-18):
+ * Effective unit price of a SKU (docs/07 §3.3, PRC-01, 08, 09, 10, 12, CUS-04, B2B-02, CAT-18):
  * branch override, else zone price, else base price; then the lowest of the quantity tier, the
- * customer-group price and the contract price that apply; never above the MRP of the unit sold.
+ * customer-group price, the contract price and the batch's markdown price that apply; never
+ * above the MRP of the unit sold.
  */
 import { issue } from "./issues";
 import type {
@@ -122,6 +123,13 @@ export function resolveUnitPrice(input: {
               input.aggregateQtyMilli,
             ),
         "group",
+      ],
+      [
+        input.batchId === null
+          ? null
+          : (item.batches?.find((batch) => batch.batchId === input.batchId)?.markdownPricePaisa ??
+            null),
+        "markdown",
       ],
     ];
     for (const [candidate, candidateSource] of candidates) {

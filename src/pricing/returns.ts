@@ -1,8 +1,10 @@
 /**
- * Return and refund amounts (docs/07-business-rules.md §8.6, §9; POS-09). A refund is the line's
+ * Return and refund amounts, return window and void rules (docs/07-business-rules.md §8.6, §9;
+ * POS-09, POS-10). A refund is the line's
  * net amount per unit × the quantity returned, computed on the cumulative quantity so that several
  * partial returns add up exactly to the line's net amount and never exceed it.
  */
+import { businessDaysBetween } from "../dates";
 import { allocate, divRoundHalfUp, paisa, roundCash } from "../money";
 import type { PaymentMethod } from "./constants";
 import { pointsToRestore } from "./loyalty";
@@ -194,4 +196,36 @@ export function planRefund(input: {
       .reduce((sum, r) => sum + r.amountPaisa, 0),
     cashRoundingPaisa,
   };
+}
+
+/**
+ * Return window (docs/07 §9.3): days since the sale's business date; beyond the branch setting
+ * (`sales.returnWindowDays`, default 7) a manager PIN is needed. A return before the sale's date
+ * (a clock problem) is never allowed silently.
+ */
+export function returnWindowStatus(input: {
+  readonly saleBusinessDate: string;
+  readonly today: string;
+  readonly windowDays: number;
+}): { readonly daysSinceSale: number; readonly needsApproval: boolean } {
+  if (!Number.isSafeInteger(input.windowDays) || input.windowDays < 0) {
+    throw new RangeError("the return window must be a non-negative integer");
+  }
+  const daysSinceSale = businessDaysBetween(input.saleBusinessDate, input.today);
+  return { daysSinceSale, needsApproval: daysSinceSale < 0 || daysSinceSale > input.windowDays };
+}
+
+/**
+ * Void rules (docs/07 §9.6): before payment the cashier may void with a reason; after payment only
+ * on the sale's business date with a manager PIN; later the sale must be returned instead.
+ */
+export function voidRule(input: {
+  readonly paid: boolean;
+  readonly saleBusinessDate: string;
+  readonly today: string;
+}): "cashier_with_reason" | "manager_pin" | "use_return" {
+  if (!input.paid) return "cashier_with_reason";
+  return businessDaysBetween(input.saleBusinessDate, input.today) === 0
+    ? "manager_pin"
+    : "use_return";
 }

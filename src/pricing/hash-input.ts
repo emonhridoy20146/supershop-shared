@@ -109,6 +109,7 @@ function itemInput(item: PricingItem, batchIds: ReadonlySet<string>) {
         batchId: batch.batchId,
         expiryDate: batch.expiryDate,
         mrpPaisa: batch.mrpPaisa,
+        markdownPricePaisa: batch.markdownPricePaisa ?? null,
       }))
       .sort((a, b) => byText(a.batchId, b.batchId)),
   };

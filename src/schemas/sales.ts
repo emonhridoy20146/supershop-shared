@@ -683,3 +683,29 @@ export interface ReceiptDto {
   /** Printed as a barcode: the return counter scans it. */
   readonly barcode: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Held bills (POS-07): a cashier may put several bills aside and recall them
+
+/** A bill as it stands on the counter: everything of a sale but its payments. */
+export const heldCartSchema = createSaleBodySchema
+  .omit({ id: true, payments: true, expectedTotalPaisa: true, notes: true })
+  .extend({ payments: z.array(salePaymentInputSchema).max(10).default([]) });
+
+export const holdCartBodySchema = z.strictObject({
+  id: idSchema,
+  /** What the cashier calls it ("blue shirt", the customer's name). */
+  label: textSchema(60),
+  cart: heldCartSchema,
+});
+export type HoldCartBody = z.input<typeof holdCartBodySchema>;
+
+export interface HeldCartDto {
+  readonly id: string;
+  readonly label: string;
+  readonly cart: z.output<typeof heldCartSchema>;
+  readonly lineCount: number;
+  readonly terminal: { readonly id: string; readonly code: string };
+  readonly cashier: { readonly id: string; readonly name: string };
+  readonly createdAt: string;
+}

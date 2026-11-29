@@ -12,3 +12,4 @@ export * from "./settings";
 export * from "./schemas/common";
 export * from "./schemas/auth";
 export * from "./schemas/audit";
+export * from "./schemas/users";

@@ -78,6 +78,10 @@ export const BUSINESS_RULES = {
   SHIFT_NOT_OPEN: "SHIFT_NOT_OPEN",
   SHIFT_ALREADY_OPEN: "SHIFT_ALREADY_OPEN",
   HELD_CARTS_OPEN: "HELD_CARTS_OPEN",
+  /** More cash would leave the drawer than the drawer holds. */
+  CASH_INSUFFICIENT: "CASH_INSUFFICIENT",
+  /** The shift belongs to another cashier (closing it needs `shift.manage`). */
+  SHIFT_NOT_OWN: "SHIFT_NOT_OWN",
   RETURN_QTY_EXCEEDED: "RETURN_QTY_EXCEEDED",
   RETURN_WINDOW: "RETURN_WINDOW",
   VOID_NOT_SAME_DAY: "VOID_NOT_SAME_DAY",

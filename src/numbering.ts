@@ -25,6 +25,7 @@ export const DOCUMENT_TYPES = [
   "destruction",
   "journal",
   "online_order",
+  "shift",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -50,6 +51,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   destruction: "Destruction record",
   journal: "Journal entry",
   online_order: "Online order",
+  shift: "Cashier shift",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -68,6 +70,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   destruction: "DS",
   journal: "JV",
   online_order: "ORD",
+  shift: "SH",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

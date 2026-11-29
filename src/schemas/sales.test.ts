@@ -37,3 +37,14 @@ describe("stored sale values", () => {
     expect(PAYMENT_METHODS).toContain("cash");
   });
 });
+
+describe("cash counts", () => {
+  it("adds up a denomination count and rejects unknown notes", async () => {
+    const { denominationTotal, denominationCountSchema } = await import("./sales");
+    expect(denominationTotal({ "1000": 2, "500": 1, "20": 3, "1": 7 })).toBe(256_700);
+    expect(denominationTotal({})).toBe(0);
+    expect(() => denominationTotal({ "3": 1 })).toThrow(RangeError);
+    expect(denominationCountSchema.safeParse({ "1000": 1, "7": 2 }).success).toBe(false);
+    expect(denominationCountSchema.safeParse({ "100": -1 }).success).toBe(false);
+  });
+});

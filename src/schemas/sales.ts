@@ -1,4 +1,18 @@
+import { z } from "zod";
+import { paisa, type Paisa } from "../money";
+import type { PaymentMethod } from "../pricing/constants";
 import type { CartCharge, DiscountKind, PriceSource } from "../pricing/types";
+import {
+  dateRangeQueryShape,
+  idSchema,
+  isOrderedDateRange,
+  listQuerySchema,
+  nonNegativePaisaSchema,
+  nullableTextSchema,
+  ORDERED_RANGE_ERROR,
+  positivePaisaSchema,
+  textSchema,
+} from "./common";
 
 /**
  * Shifts, cash, sales, returns, held carts and manager overrides (POS-01…18, docs/07 §5, §9,
@@ -84,3 +98,151 @@ export const OVERRIDE_TYPES = [
   "no_sale",
 ] as const;
 export type OverrideType = (typeof OVERRIDE_TYPES)[number];
+
+// ---------------------------------------------------------------------------------------------
+// Shifts and the cash drawer (POS-11, POS-12, docs/07 §10)
+
+/** Bangladeshi notes and coins in the drawer, in paisa (৳1,000 … ৳1). */
+export const CASH_DENOMINATIONS_PAISA = [
+  100_000, 50_000, 20_000, 10_000, 5000, 2000, 1000, 500, 200, 100,
+] as const;
+export type CashDenomination = (typeof CASH_DENOMINATIONS_PAISA)[number];
+
+/** A count of notes and coins, keyed by the denomination in taka (`"1000"`, `"500"` … `"1"`). */
+export const denominationCountSchema = z
+  .record(z.string(), z.int().min(0).max(100_000))
+  .superRefine((counts, ctx) => {
+    const allowed = new Set(CASH_DENOMINATIONS_PAISA.map((value) => String(value / 100)));
+    for (const key of Object.keys(counts)) {
+      if (!allowed.has(key)) {
+        ctx.addIssue({ code: "custom", path: [key], message: `৳${key} is not a note or coin` });
+      }
+    }
+  });
+export type DenominationCount = z.output<typeof denominationCountSchema>;
+
+/** The cash a denomination count adds up to. */
+export function denominationTotal(counts: Readonly<Record<string, number>>): Paisa {
+  let total = 0n;
+  for (const [key, count] of Object.entries(counts)) {
+    const value = CASH_DENOMINATIONS_PAISA.find((candidate) => String(candidate / 100) === key);
+    if (value === undefined) throw new RangeError(`unknown denomination: ${key}`);
+    if (!Number.isSafeInteger(count) || count < 0)
+      throw new RangeError(`invalid count for ৳${key}`);
+    total += BigInt(value) * BigInt(count);
+  }
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError("cash total too large");
+  return paisa(Number(total));
+}
+
+export const openShiftBodySchema = z.strictObject({
+  id: idSchema,
+  /** Required unless the session is bound to a terminal. */
+  terminalId: idSchema.optional(),
+  openingFloatPaisa: nonNegativePaisaSchema,
+  /** The float as counted, when the cashier counts it note by note. */
+  floatDenominations: denominationCountSchema.nullable().default(null),
+  note: nullableTextSchema(300).default(null),
+});
+export type OpenShiftBody = z.input<typeof openShiftBodySchema>;
+
+/** Movements a cashier records by hand; sales, refunds and collections are written by them. */
+export const MANUAL_CASH_MOVEMENT_TYPES = ["cash_in", "cash_out", "drop"] as const;
+
+export const cashMovementBodySchema = z.strictObject({
+  id: idSchema,
+  type: z.enum(MANUAL_CASH_MOVEMENT_TYPES),
+  amountPaisa: positivePaisaSchema,
+  reason: textSchema(300),
+});
+export type CashMovementBody = z.input<typeof cashMovementBodySchema>;
+
+/** Blind close (docs/07 §10.3): the count is entered before the expected amount is shown. */
+export const closeShiftBodySchema = z.strictObject({
+  denominations: denominationCountSchema,
+  note: nullableTextSchema(500).default(null),
+});
+export type CloseShiftBody = z.input<typeof closeShiftBodySchema>;
+
+export const shiftListQuerySchema = listQuerySchema({
+  sort: ["openedAt", "closedAt"],
+  defaultSort: "-openedAt",
+  filters: {
+    status: z.enum([...SHIFT_STATUSES, "all"]).default("all"),
+    terminalId: idSchema.optional(),
+    cashierId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface CashMovementDto {
+  readonly id: string;
+  readonly type: CashMovementType;
+  readonly amountPaisa: number;
+  readonly reason: string | null;
+  readonly ref: { readonly type: string; readonly id: string } | null;
+  readonly createdBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}
+
+export interface ShiftDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: ShiftStatus;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly terminal: { readonly id: string; readonly code: string; readonly name: string };
+  readonly cashier: { readonly id: string; readonly name: string };
+  readonly businessDate: string;
+  readonly openedAt: string;
+  readonly openingFloatPaisa: number;
+  readonly openingNote: string | null;
+  readonly closedAt: string | null;
+  readonly closedBy: { readonly id: string; readonly name: string } | null;
+  /** Hidden from the cashier while the shift is open (blind close); always with `shift.view`. */
+  readonly expectedCashPaisa: number | null;
+  readonly countedCashPaisa: number | null;
+  readonly variancePaisa: number | null;
+  readonly denominations: Readonly<Record<string, number>> | null;
+  readonly closeNote: string | null;
+}
+
+export interface ShiftReportDto {
+  /** X = mid-shift (the shift stays open); Z = the end-of-shift report kept with the shift. */
+  readonly kind: "x" | "z";
+  readonly shift: ShiftDto;
+  readonly generatedAt: string;
+  readonly sales: {
+    readonly count: number;
+    readonly subtotalPaisa: number;
+    readonly discountPaisa: number;
+    readonly chargesPaisa: number;
+    readonly vatPaisa: number;
+    readonly roundingPaisa: number;
+    readonly totalPaisa: number;
+    readonly creditPaisa: number;
+    readonly pointsRedeemedValuePaisa: number;
+  };
+  readonly voids: { readonly count: number; readonly totalPaisa: number };
+  readonly returns: {
+    readonly count: number;
+    readonly amountPaisa: number;
+    readonly refundPaisa: number;
+  };
+  readonly payments: readonly {
+    readonly method: PaymentMethod;
+    readonly count: number;
+    readonly amountPaisa: number;
+  }[];
+  readonly refunds: readonly {
+    readonly method: PaymentMethod;
+    readonly amountPaisa: number;
+  }[];
+  /** Cash in the drawer by movement type, and what should be there (docs/07 §10.2). */
+  readonly cash: {
+    readonly byType: Readonly<Partial<Record<CashMovementType, number>>>;
+    readonly expectedPaisa: number;
+    /** Z only: what was counted and the difference. */
+    readonly countedPaisa: number | null;
+    readonly variancePaisa: number | null;
+  };
+}

@@ -77,6 +77,18 @@ export const BUSINESS_RULES = {
   VOID_NOT_SAME_DAY: "VOID_NOT_SAME_DAY",
   POINTS_INSUFFICIENT: "POINTS_INSUFFICIENT",
   POINTS_MIN_REDEEM: "POINTS_MIN_REDEEM",
+  /** Points cannot pay more than the bill total (docs/07 §11.2). */
+  POINTS_EXCEED_TOTAL: "POINTS_EXCEED_TOTAL",
+  /** A manual discount larger than the amount it is given on. */
+  DISCOUNT_EXCEEDS_AMOUNT: "DISCOUNT_EXCEEDS_AMOUNT",
+  /** PRC-18: no promotion, coupon, gift, free item or discount on infant-formula products. */
+  PROMOTION_RESTRICTED_ITEM: "PROMOTION_RESTRICTED_ITEM",
+  /** PRC-20: the customer would buy more of the SKU than the shortage limit allows. */
+  PURCHASE_LIMIT: "PURCHASE_LIMIT",
+  /** PRC-07: unknown, inactive, expired or not applicable coupon. */
+  COUPON_INVALID: "COUPON_INVALID",
+  COUPON_MIN_BILL: "COUPON_MIN_BILL",
+  COUPON_USED_UP: "COUPON_USED_UP",
 
   // Catalog (phase 2)
   /** Categories nest at most `MAX_CATEGORY_DEPTH` levels deep. */

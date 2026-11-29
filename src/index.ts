@@ -24,3 +24,4 @@ export * from "./schemas/purchasing";
 export * from "./schemas/inventory";
 export * from "./schemas/imports";
 export * from "./schemas/saved-views";
+export * from "./schemas/promotions";

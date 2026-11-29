@@ -27,6 +27,10 @@ export const BUSINESS_RULES = {
   /** The user or the branch they act in is not allowed for this action. */
   BRANCH_INACTIVE: "BRANCH_INACTIVE",
   TERMINAL_INACTIVE: "TERMINAL_INACTIVE",
+  /** The last active branch cannot be deactivated. */
+  LAST_BRANCH: "LAST_BRANCH",
+  /** The setting cannot be overridden per branch. */
+  SETTING_NOT_BRANCH_SCOPED: "SETTING_NOT_BRANCH_SCOPED",
   /** A user must keep at least one branch unless they are an owner. */
   BRANCH_REQUIRED: "BRANCH_REQUIRED",
   /** Number series only move forward; numbers are never reused. */

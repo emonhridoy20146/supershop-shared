@@ -478,6 +478,23 @@ export const catalogSearchQuerySchema = z.strictObject({
 
 export const barcodeParamSchema = z.strictObject({ code: z.string().trim().min(1).max(40) });
 
+export const variantBarcodeParamsSchema = z.strictObject({ id: idSchema, barcodeId: idSchema });
+export const variantPackParamsSchema = z.strictObject({ id: idSchema, packId: idSchema });
+
+// ---------------------------------------------------------------------------------------------
+// Product images (CAT-07): upload with purpose `catalog_image`, then link the file here.
+
+export const addProductImageBodySchema = z.strictObject({ fileId: idSchema });
+export const productImageParamsSchema = z.strictObject({ id: idSchema, imageId: idSchema });
+/** Every image of the product, each exactly once, in the wanted order. */
+export const productImageOrderBodySchema = z.strictObject({
+  imageIds: z
+    .array(idSchema)
+    .min(1)
+    .max(MAX_PRODUCT_IMAGES)
+    .refine(unique, { error: "An image is listed twice" }),
+});
+
 // ---------------------------------------------------------------------------------------------
 // Responses
 

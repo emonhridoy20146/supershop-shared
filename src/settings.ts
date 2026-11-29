@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 
-export type SettingGroup = "sales" | "credit" | "pos";
+export type SettingGroup = "sales" | "credit" | "pos" | "purchasing" | "inventory";
 
 export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
   readonly label: string;
@@ -67,6 +67,33 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(0).max(100_000_000),
     defaultValue: 200_000,
+  }),
+  "purchasing.costChangeWarnBp": define({
+    label: "Cost change warning",
+    description:
+      "A goods receipt warns when a unit cost moves more than this share from the average (basis points).",
+    group: "purchasing",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 1000,
+  }),
+  "purchasing.inputVatRecoverable": define({
+    label: "Input VAT is reclaimed",
+    description:
+      "When on, VAT on supplier bills is kept out of stock cost because it is claimed back as input credit.",
+    group: "purchasing",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "inventory.adjustmentApprovalThresholdPaisa": define({
+    label: "Adjustment approval threshold",
+    description:
+      "Stock adjustments worth more than this (at average cost) wait for approval by a second person.",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000_000_000),
+    defaultValue: 500_000,
   }),
 } as const;
 

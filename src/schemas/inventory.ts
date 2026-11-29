@@ -1,0 +1,760 @@
+/**
+ * Inventory (INV-01…06, 10, CAT-10): locations, stock levels and the stock card, internal moves,
+ * branch transfers, adjustments with approval, stock counts, repacking and opening stock.
+ * Stock only changes through the API's stock ledger service (docs/07-business-rules.md §7).
+ */
+import { z } from "zod";
+import {
+  activeFilterSchema,
+  businessDateSchema,
+  dateRangeQueryShape,
+  idSchema,
+  ifUnmodifiedSinceSchema,
+  isOrderedDateRange,
+  listQuerySchema,
+  milliQtySchema,
+  nonNegativeMilliQtySchema,
+  nonNegativePaisaSchema,
+  nullableTextSchema,
+  ORDERED_RANGE_ERROR,
+  positiveMilliQtySchema,
+  positivePaisaSchema,
+  textSchema,
+} from "./common";
+import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
+
+export const LOCATION_TYPES = ["floor", "backroom", "damaged"] as const;
+export type LocationType = (typeof LOCATION_TYPES)[number];
+export const LOCATION_TYPE_LABELS: Readonly<Record<LocationType, string>> = {
+  floor: "Sales floor",
+  backroom: "Backroom",
+  damaged: "Damaged goods",
+};
+
+export const STOCK_MOVEMENT_TYPES = [
+  "opening",
+  "purchase",
+  "purchase_return",
+  "sale",
+  "sale_return",
+  "transfer_out",
+  "transfer_in",
+  "adjustment",
+  "count",
+  "repack_out",
+  "repack_in",
+  "relocation",
+  "destruction",
+] as const;
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+export const STOCK_MOVEMENT_TYPE_LABELS: Readonly<Record<StockMovementType, string>> = {
+  opening: "Opening stock",
+  purchase: "Goods receipt",
+  purchase_return: "Return to supplier",
+  sale: "Sale",
+  sale_return: "Sales return",
+  transfer_out: "Transfer out",
+  transfer_in: "Transfer in",
+  adjustment: "Adjustment",
+  count: "Stock count",
+  repack_out: "Repacked (used)",
+  repack_in: "Repacked (made)",
+  relocation: "Moved between locations",
+  destruction: "Destroyed",
+};
+
+export const ADJUSTMENT_REASONS = [
+  "damage",
+  "theft",
+  "expiry",
+  "sample",
+  "own_use",
+  "found",
+  "transit_loss",
+  "other",
+] as const;
+export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
+export const ADJUSTMENT_REASON_LABELS: Readonly<Record<AdjustmentReason, string>> = {
+  damage: "Damage",
+  theft: "Theft",
+  expiry: "Expired",
+  sample: "Sample / tasting",
+  own_use: "Own use",
+  found: "Found",
+  transit_loss: "Short on transfer receipt",
+  other: "Other",
+};
+
+/** Losses take stock out, `found` brings it in, `other` may do either. */
+export const ADJUSTMENT_REASON_DIRECTION: Readonly<
+  Record<AdjustmentReason, "out" | "in" | "either">
+> = {
+  damage: "out",
+  theft: "out",
+  expiry: "out",
+  sample: "out",
+  own_use: "out",
+  found: "in",
+  transit_loss: "out",
+  other: "either",
+};
+
+export function adjustmentDirectionIssue(
+  reason: AdjustmentReason,
+  qtyMilli: number,
+): string | null {
+  const direction = ADJUSTMENT_REASON_DIRECTION[reason];
+  if (direction === "out" && qtyMilli > 0) return "This reason only takes stock out";
+  if (direction === "in" && qtyMilli < 0) return "This reason only brings stock in";
+  return null;
+}
+
+export const ADJUSTMENT_STATUSES = ["draft", "pending", "posted", "rejected"] as const;
+export type AdjustmentStatus = (typeof ADJUSTMENT_STATUSES)[number];
+
+export const TRANSFER_STATUSES = ["requested", "dispatched", "received", "cancelled"] as const;
+export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
+
+export const STOCK_COUNT_TYPES = ["full", "cycle"] as const;
+export type StockCountType = (typeof STOCK_COUNT_TYPES)[number];
+export const STOCK_COUNT_STATUSES = ["open", "review", "posted", "cancelled"] as const;
+export type StockCountStatus = (typeof STOCK_COUNT_STATUSES)[number];
+/** What posting does with lines nobody counted: leave them (`skip`) or count them as zero. */
+export const UNCOUNTED_POLICIES = ["skip", "zero"] as const;
+export type UncountedPolicy = (typeof UNCOUNTED_POLICIES)[number];
+
+const uniqueBy = <T>(values: readonly T[], key: (value: T) => string) =>
+  new Set(values.map(key)).size === values.length;
+
+// ---------------------------------------------------------------------------------------------
+// Locations (INV-02)
+
+export const locationCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9][A-Z0-9-]{0,11}$/, { error: "Use 1–12 letters, digits or dashes" });
+
+export const createLocationBodySchema = z
+  .strictObject({
+    id: idSchema,
+    code: locationCodeSchema,
+    name: textSchema(60),
+    type: z.enum(LOCATION_TYPES),
+    /** Whether sales may take stock from it; defaults to yes for the floor only. */
+    isSellable: z.boolean().optional(),
+  })
+  .refine((body) => !(body.type === "damaged" && body.isSellable === true), {
+    error: "Damaged goods cannot be sold",
+    path: ["isSellable"],
+  });
+
+export const updateLocationBodySchema = z
+  .strictObject({
+    name: textSchema(60).optional(),
+    isSellable: z.boolean().optional(),
+    /** Makes it the branch's default location for sales and receipts. */
+    isDefault: z.literal(true).optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+
+export const locationListQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  status: activeFilterSchema,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Stock levels, stock card, batches
+
+export const stockListQuerySchema = listQuerySchema({
+  sort: ["name", "sku", "onHand"],
+  defaultSort: "name",
+  filters: {
+    /** Defaults to the acting branch (`X-Branch-Id`). */
+    branchId: idSchema.optional(),
+    locationId: idSchema.optional(),
+    categoryId: idSchema.optional(),
+    state: z.enum(["all", "in_stock", "out_of_stock", "negative", "below_reorder"]).default("all"),
+  },
+});
+export type StockListQuery = z.input<typeof stockListQuerySchema>;
+
+export const stockCardQuerySchema = z
+  .strictObject({
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const branchQuerySchema = z.strictObject({ branchId: idSchema.optional() });
+
+// ---------------------------------------------------------------------------------------------
+// Moves between locations (INV-02)
+
+const relocationLineSchema = z.strictObject({
+  variantId: idSchema,
+  batchId: idSchema.nullable().default(null),
+  qtyMilli: positiveMilliQtySchema,
+});
+
+export const createRelocationBodySchema = z
+  .strictObject({
+    id: idSchema,
+    fromLocationId: idSchema,
+    toLocationId: idSchema,
+    reason: textSchema(300),
+    lines: z.array(relocationLineSchema).min(1).max(500),
+  })
+  .refine((body) => body.fromLocationId !== body.toLocationId, {
+    error: "Choose two different locations",
+    path: ["toLocationId"],
+  });
+
+// ---------------------------------------------------------------------------------------------
+// Opening stock (INV-10)
+
+export const openingStockLineSchema = z.strictObject({
+  variantId: idSchema,
+  locationId: idSchema.nullable().default(null),
+  qtyMilli: positiveMilliQtySchema,
+  unitCostPaisa: nonNegativePaisaSchema,
+  batchNo: nullableTextSchema(40).default(null),
+  expiryDate: businessDateSchema.nullable().default(null),
+  mrpPaisa: positivePaisaSchema.nullable().default(null),
+});
+export type OpeningStockLine = z.output<typeof openingStockLineSchema>;
+
+export const openingStockBodySchema = z.strictObject({
+  id: idSchema,
+  businessDate: businessDateSchema.optional(),
+  lines: z.array(openingStockLineSchema).min(1).max(5000),
+});
+
+// ---------------------------------------------------------------------------------------------
+// Transfers (INV-04): request → dispatch (in transit) → receive
+
+export const createTransferBodySchema = z
+  .strictObject({
+    id: idSchema,
+    fromBranchId: idSchema,
+    toBranchId: idSchema,
+    notes: nullableTextSchema(1000).default(null),
+    lines: z
+      .array(z.strictObject({ variantId: idSchema, qtyMilli: positiveMilliQtySchema }))
+      .min(1)
+      .max(500)
+      .refine((lines) => uniqueBy(lines, (line) => line.variantId), {
+        error: "A product is listed twice",
+      }),
+  })
+  .refine((body) => body.fromBranchId !== body.toBranchId, {
+    error: "Choose two different branches",
+    path: ["toBranchId"],
+  });
+
+export const dispatchTransferBodySchema = z.strictObject({
+  fromLocationId: idSchema.nullable().default(null),
+  lines: z
+    .array(
+      z.strictObject({
+        itemId: idSchema,
+        /** What actually leaves; zero sends nothing for this line. */
+        qtyMilli: nonNegativeMilliQtySchema,
+        /** A specific batch; otherwise first-expiry-first-out. */
+        batchId: idSchema.nullable().default(null),
+      }),
+    )
+    .min(1)
+    .max(500)
+    .refine((lines) => uniqueBy(lines, (line) => line.itemId), {
+      error: "A line is listed twice",
+    }),
+});
+
+export const receiveTransferBodySchema = z.strictObject({
+  toLocationId: idSchema.nullable().default(null),
+  lines: z
+    .array(z.strictObject({ itemId: idSchema, receivedMilli: nonNegativeMilliQtySchema }))
+    .min(1)
+    .max(500)
+    .refine((lines) => uniqueBy(lines, (line) => line.itemId), {
+      error: "A line is listed twice",
+    }),
+  note: nullableTextSchema(500).default(null),
+});
+
+export const transferListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    status: z.enum(TRANSFER_STATUSES).optional(),
+    /** `in`: to the branch; `out`: from it; needs `branchId` or the acting branch. */
+    direction: z.enum(["in", "out", "all"]).default("all"),
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+// ---------------------------------------------------------------------------------------------
+// Adjustments (INV-05)
+
+export const adjustmentLineSchema = z.strictObject({
+  variantId: idSchema,
+  locationId: idSchema.nullable().default(null),
+  batchId: idSchema.nullable().default(null),
+  /** Negative takes stock out, positive brings it in. */
+  qtyMilli: milliQtySchema.refine((qty) => qty !== 0, { error: "Quantity cannot be zero" }),
+  note: nullableTextSchema(300).default(null),
+});
+export type AdjustmentLineInput = z.output<typeof adjustmentLineSchema>;
+
+function directionIssues(
+  reason: AdjustmentReason,
+  lines: readonly { qtyMilli: number }[],
+  ctx: z.RefinementCtx,
+): void {
+  lines.forEach((line, index) => {
+    const issue = adjustmentDirectionIssue(reason, line.qtyMilli);
+    if (issue) ctx.addIssue({ code: "custom", message: issue, path: ["lines", index, "qtyMilli"] });
+  });
+}
+
+export const createAdjustmentBodySchema = z
+  .strictObject({
+    id: idSchema,
+    reason: z.enum(ADJUSTMENT_REASONS),
+    notes: nullableTextSchema(2000).default(null),
+    /** A photo or report as evidence (`document_attachment` upload). */
+    attachmentFileId: idSchema.nullable().default(null),
+    lines: z.array(adjustmentLineSchema).min(1).max(500),
+  })
+  .superRefine((body, ctx) => directionIssues(body.reason, body.lines, ctx));
+export type CreateAdjustmentBody = z.input<typeof createAdjustmentBodySchema>;
+
+export const updateAdjustmentBodySchema = z
+  .strictObject({
+    reason: z.enum(ADJUSTMENT_REASONS).optional(),
+    notes: nullableTextSchema(2000).optional(),
+    attachmentFileId: idSchema.nullable().optional(),
+    lines: z.array(adjustmentLineSchema).min(1).max(500).optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  })
+  .superRefine((body, ctx) => {
+    if (body.reason && body.lines) directionIssues(body.reason, body.lines, ctx);
+  });
+
+export const approvalNoteBodySchema = z.strictObject({
+  note: nullableTextSchema(500).default(null),
+});
+
+export const adjustmentListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    status: z.enum(ADJUSTMENT_STATUSES).optional(),
+    reason: z.enum(ADJUSTMENT_REASONS).optional(),
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+// ---------------------------------------------------------------------------------------------
+// Stock counts (INV-06)
+
+export const createStockCountBodySchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(STOCK_COUNT_TYPES),
+    /** One location per count sheet; the default sales floor when omitted. */
+    locationId: idSchema.nullable().default(null),
+    /** Cycle counts take categories (with their sub-categories) and/or single SKUs. */
+    categoryIds: z.array(idSchema).max(100).default([]),
+    variantIds: z.array(idSchema).max(2000).default([]),
+    notes: nullableTextSchema(1000).default(null),
+  })
+  .refine(
+    (body) =>
+      body.type === "full"
+        ? body.categoryIds.length === 0 && body.variantIds.length === 0
+        : body.categoryIds.length > 0 || body.variantIds.length > 0,
+    {
+      error: "A cycle count needs categories or products; a full count takes neither",
+      path: ["categoryIds"],
+    },
+  );
+export type CreateStockCountBody = z.input<typeof createStockCountBodySchema>;
+
+export const stockCountLinesBodySchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        variantId: idSchema,
+        batchId: idSchema.nullable().default(null),
+        /** The quantity found (replaces an earlier count of the same line). */
+        countedMilli: nonNegativeMilliQtySchema,
+      }),
+    )
+    .min(1)
+    .max(1000),
+});
+
+/** One scan on the mobile count sheet: adds the barcode's quantity to the counted amount. */
+export const stockCountScanBodySchema = z.strictObject({
+  code: z.string().trim().min(1).max(40),
+  /** Units counted with this scan; defaults to the barcode's pack quantity. */
+  qtyMilli: positiveMilliQtySchema.optional(),
+  batchId: idSchema.nullable().default(null),
+});
+
+export const postStockCountBodySchema = z.strictObject({
+  uncounted: z.enum(UNCOUNTED_POLICIES).default("skip"),
+});
+
+export const stockCountLinesQuerySchema = z.strictObject({
+  filter: z.enum(["all", "uncounted", "counted", "variance"]).default("all"),
+  q: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export const stockCountListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    status: z.enum(STOCK_COUNT_STATUSES).optional(),
+    branchId: idSchema.optional(),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Repacking (CAT-10)
+
+export const createRepackBodySchema = z
+  .strictObject({
+    id: idSchema,
+    locationId: idSchema.nullable().default(null),
+    input: z.strictObject({
+      variantId: idSchema,
+      batchId: idSchema.nullable().default(null),
+      qtyMilli: positiveMilliQtySchema,
+    }),
+    outputs: z
+      .array(
+        z.strictObject({
+          variantId: idSchema,
+          qtyMilli: positiveMilliQtySchema,
+          /** Input used per whole output unit, in the input's milli-units (1 kg pack = 1000). */
+          contentMilli: positiveMilliQtySchema,
+          batchNo: nullableTextSchema(40).default(null),
+          expiryDate: businessDateSchema.nullable().default(null),
+        }),
+      )
+      .min(1)
+      .max(20),
+    notes: nullableTextSchema(1000).default(null),
+  })
+  .refine((body) => body.outputs.every((output) => output.variantId !== body.input.variantId), {
+    error: "The output must be a different SKU from the input",
+    path: ["outputs"],
+  })
+  .refine((body) => uniqueBy(body.outputs, (output) => output.variantId), {
+    error: "An output SKU is listed twice",
+    path: ["outputs"],
+  });
+export type CreateRepackBody = z.input<typeof createRepackBodySchema>;
+
+export const repackListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: { branchId: idSchema.optional(), ...dateRangeQueryShape },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+// ---------------------------------------------------------------------------------------------
+// Responses
+
+export interface LocationDto {
+  readonly id: string;
+  readonly branchId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly type: LocationType;
+  readonly isSellable: boolean;
+  readonly isDefault: boolean;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface LocationRefDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+export interface BatchRefDto {
+  readonly id: string;
+  readonly batchNo: string | null;
+  readonly expiryDate: string | null;
+}
+
+export interface StockItemDto {
+  readonly variant: LineVariantDto;
+  readonly branchId: string;
+  readonly onHandMilli: number;
+  /** In sellable locations only. */
+  readonly sellableMilli: number;
+  readonly locations: readonly { readonly location: LocationRefDto; readonly qtyMilli: number }[];
+  readonly minQtyMilli: number | null;
+  readonly maxQtyMilli: number | null;
+  readonly reorderQtyMilli: number | null;
+  /** Only with `cost.view`. */
+  readonly avgCostPaisa?: number;
+  readonly valuePaisa?: number;
+}
+
+export interface BatchDto extends BatchRefDto {
+  readonly mrpPaisa: number | null;
+  readonly costPaisa?: number;
+  readonly receivedAt: string;
+  readonly source: string;
+  readonly onHandMilli: number;
+  readonly expired: boolean;
+}
+
+export interface VariantStockDto {
+  readonly variant: LineVariantDto;
+  readonly branch: BranchRefDto;
+  readonly onHandMilli: number;
+  readonly locations: readonly { readonly location: LocationRefDto; readonly qtyMilli: number }[];
+  readonly batches: readonly BatchDto[];
+  readonly avgCostPaisa?: number;
+  readonly lastCostPaisa?: number | null;
+  readonly valuePaisa?: number;
+}
+
+export interface StockMovementDto {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly businessDate: string;
+  readonly type: StockMovementType;
+  readonly location: LocationRefDto;
+  readonly batch: BatchRefDto | null;
+  readonly qtyMilli: number;
+  /** Branch stock of the variant after this movement. */
+  readonly balanceMilli: number;
+  readonly unitCostPaisa?: number;
+  readonly valuePaisa?: number;
+  readonly ref: { readonly type: string; readonly id: string; readonly number: string | null };
+  readonly createdBy: UserRefDto | null;
+  readonly note: string | null;
+  readonly wentNegative: boolean;
+}
+
+export interface StockCardDto {
+  readonly variant: LineVariantDto;
+  readonly branch: BranchRefDto;
+  /** Branch stock before the first movement of the range. */
+  readonly openingMilli: number;
+  readonly closingMilli: number;
+  readonly movements: readonly StockMovementDto[];
+}
+
+export interface RelocationDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly from: LocationRefDto;
+  readonly to: LocationRefDto;
+  readonly reason: string;
+  readonly businessDate: string;
+  readonly lines: readonly {
+    readonly variant: LineVariantDto;
+    readonly batch: BatchRefDto | null;
+    readonly qtyMilli: number;
+  }[];
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+export interface TransferLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly variant: LineVariantDto;
+  readonly requestedMilli: number;
+  readonly dispatchedMilli: number | null;
+  readonly receivedMilli: number | null;
+  readonly shortageMilli: number;
+  readonly unitCostPaisa?: number | null;
+  readonly batches: readonly { readonly batch: BatchRefDto | null; readonly qtyMilli: number }[];
+}
+
+export interface TransferDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: TransferStatus;
+  readonly fromBranch: BranchRefDto;
+  readonly toBranch: BranchRefDto;
+  readonly notes: string | null;
+  readonly lines: readonly TransferLineDto[];
+  /** Value in transit or moved, at the sender's average cost; only with `cost.view`. */
+  readonly valuePaisa?: number | null;
+  readonly shortageAdjustment: {
+    readonly id: string;
+    readonly number: string | null;
+    readonly status: AdjustmentStatus;
+  } | null;
+  readonly requestedBy: UserRefDto | null;
+  readonly requestedAt: string;
+  readonly dispatchedBy: UserRefDto | null;
+  readonly dispatchedAt: string | null;
+  readonly receivedBy: UserRefDto | null;
+  readonly receivedAt: string | null;
+  readonly cancelledBy: UserRefDto | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly updatedAt: string;
+}
+
+export interface AdjustmentLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly variant: LineVariantDto;
+  readonly location: LocationRefDto;
+  readonly batch: BatchRefDto | null;
+  readonly qtyMilli: number;
+  readonly unitCostPaisa?: number | null;
+  readonly valuePaisa?: number | null;
+  readonly note: string | null;
+}
+
+export interface AdjustmentDto {
+  readonly id: string;
+  /** Issued when submitted (D-042). */
+  readonly number: string | null;
+  readonly status: AdjustmentStatus;
+  readonly reason: AdjustmentReason;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly notes: string | null;
+  readonly attachment: { readonly id: string; readonly url: string } | null;
+  /** Absolute value at average cost; only with `cost.view`. */
+  readonly valuePaisa?: number;
+  readonly requiresApproval: boolean;
+  readonly ref: {
+    readonly type: string;
+    readonly id: string;
+    readonly number: string | null;
+  } | null;
+  readonly lines: readonly AdjustmentLineDto[];
+  readonly createdBy: UserRefDto | null;
+  readonly submittedBy: UserRefDto | null;
+  readonly submittedAt: string | null;
+  readonly approvedBy: UserRefDto | null;
+  readonly approvedAt: string | null;
+  readonly approvalNote: string | null;
+  readonly rejectedBy: UserRefDto | null;
+  readonly rejectedAt: string | null;
+  readonly rejectReason: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface StockCountDto {
+  readonly id: string;
+  readonly number: string;
+  readonly type: StockCountType;
+  readonly status: StockCountStatus;
+  readonly branch: BranchRefDto;
+  readonly location: LocationRefDto;
+  readonly scope: {
+    readonly categoryIds: readonly string[];
+    readonly variantIds: readonly string[];
+  };
+  readonly snapshotAt: string;
+  readonly businessDate: string;
+  readonly notes: string | null;
+  readonly summary: {
+    readonly lines: number;
+    readonly counted: number;
+    readonly uncounted: number;
+    readonly varianceLines: number;
+    /** Net value of the counted variances; only with `cost.view`. */
+    readonly varianceValuePaisa?: number;
+  };
+  readonly uncountedPolicy: UncountedPolicy | null;
+  readonly createdBy: UserRefDto | null;
+  readonly reviewedBy: UserRefDto | null;
+  readonly reviewedAt: string | null;
+  readonly postedBy: UserRefDto | null;
+  readonly postedAt: string | null;
+  readonly cancelledBy: UserRefDto | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface StockCountLineDto {
+  readonly id: string;
+  readonly variant: LineVariantDto;
+  readonly batch: BatchRefDto | null;
+  /** Stock at the snapshot. */
+  readonly expectedMilli: number;
+  readonly countedMilli: number | null;
+  readonly varianceMilli: number | null;
+  readonly varianceValuePaisa?: number | null;
+  readonly countedBy: UserRefDto | null;
+  readonly countedAt: string | null;
+}
+
+export interface RepackDto {
+  readonly id: string;
+  readonly number: string;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly location: LocationRefDto;
+  readonly input: {
+    readonly variant: LineVariantDto;
+    readonly batch: BatchRefDto | null;
+    readonly qtyMilli: number;
+    readonly valuePaisa?: number;
+  };
+  readonly outputs: readonly {
+    readonly variant: LineVariantDto;
+    readonly qtyMilli: number;
+    readonly contentMilli: number;
+    readonly batch: BatchRefDto | null;
+    readonly unitCostPaisa?: number;
+    readonly valuePaisa?: number;
+  }[];
+  readonly wastageMilli: number;
+  readonly notes: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+export interface StockIntegrityDto {
+  readonly ok: boolean;
+  readonly checkedLevels: number;
+  /** Cached levels that differ from the sum of their movements (docs/03-database.md §3.1). */
+  readonly mismatches: readonly {
+    readonly variantId: string;
+    readonly locationId: string;
+    readonly batchId: string | null;
+    readonly levelMilli: number;
+    readonly movementsMilli: number;
+  }[];
+  readonly checkedAt: string;
+}

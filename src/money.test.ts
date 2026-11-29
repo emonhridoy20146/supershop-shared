@@ -6,6 +6,7 @@ import {
   lineAmount,
   milliQty,
   paisa,
+  parsePercentBp,
   parseQty,
   parseTaka,
   percentOf,
@@ -94,5 +95,21 @@ describe("formatting", () => {
   it("formats quantities", () => {
     expect(formatQty(parseQty("2"))).toBe("2");
     expect(formatQty(parseQty("1.25"))).toBe("1.250");
+  });
+});
+
+describe("parsePercentBp", () => {
+  it("turns percentages into basis points", () => {
+    expect(parsePercentBp("15")).toBe(1500);
+    expect(parsePercentBp("7.5")).toBe(750);
+    expect(parsePercentBp(" 7.50% ")).toBe(750);
+    expect(parsePercentBp("0")).toBe(0);
+    expect(parsePercentBp("100")).toBe(10_000);
+  });
+
+  it("rejects anything else", () => {
+    for (const bad of ["", "abc", "7.555", "-5", "101", "1,5"]) {
+      expect(() => parsePercentBp(bad), bad).toThrow(RangeError);
+    }
   });
 });

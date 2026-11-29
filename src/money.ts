@@ -157,3 +157,13 @@ export function formatQty(qty: MilliQty): string {
     ? `${sign}${whole}`
     : `${sign}${whole}.${String(fraction).padStart(3, "0")}`;
 }
+
+/** Parse a percentage such as "15", "7.5" or "7.50%" into basis points (7.5% = 750). */
+export function parsePercentBp(input: string): number {
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?%?$/.exec(input.trim());
+  if (!match) throw new RangeError(`invalid percentage: "${input}"`);
+  const [, whole = "0", fraction = ""] = match;
+  const value = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  if (value > 10_000) throw new RangeError(`percentage above 100: "${input}"`);
+  return value;
+}

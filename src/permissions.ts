@@ -216,6 +216,11 @@ export const PERMISSION_GROUPS = [
         requires: ["po.view"],
       },
       { key: "po.cancel", label: "Cancel purchase orders", requires: ["po.view"] },
+      {
+        key: "po.share",
+        label: "Share purchase orders with suppliers by link",
+        requires: ["po.view"],
+      },
       { key: "grn.view", label: "View goods receipts" },
       {
         key: "grn.create",
@@ -265,6 +270,22 @@ export const PERMISSION_GROUPS = [
       {
         key: "stock.import",
         label: "Import opening stock",
+        sensitive: true,
+        requires: ["stock.view"],
+      },
+      {
+        key: "stock.move",
+        label: "Move stock between locations of a branch",
+        requires: ["stock.view"],
+      },
+      {
+        key: "stock.verify",
+        label: "Check that stock levels match the stock ledger",
+        requires: ["stock.view"],
+      },
+      {
+        key: "location.manage",
+        label: "Create and edit stock locations of a branch",
         sensitive: true,
         requires: ["stock.view"],
       },
@@ -693,6 +714,7 @@ const MANAGER_DEFAULTS: readonly Permission[] = [
   "po.create",
   "po.approve",
   "po.cancel",
+  "po.share",
   "grn.view",
   "grn.create",
   "grn.post",
@@ -705,6 +727,9 @@ const MANAGER_DEFAULTS: readonly Permission[] = [
   "stock.count",
   "stock.count.post",
   "stock.import",
+  "stock.move",
+  "stock.verify",
+  "location.manage",
   "transfer.view",
   "transfer.create",
   "transfer.dispatch",

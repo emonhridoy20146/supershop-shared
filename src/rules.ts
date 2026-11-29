@@ -78,6 +78,48 @@ export const BUSINESS_RULES = {
   POINTS_INSUFFICIENT: "POINTS_INSUFFICIENT",
   POINTS_MIN_REDEEM: "POINTS_MIN_REDEEM",
 
+  // Catalog (phase 2)
+  /** Categories nest at most `MAX_CATEGORY_DEPTH` levels deep. */
+  CATEGORY_DEPTH: "CATEGORY_DEPTH",
+  CATEGORY_CYCLE: "CATEGORY_CYCLE",
+  /** A category, brand or unit still used by active products (or sub-categories) cannot close. */
+  CATEGORY_IN_USE: "CATEGORY_IN_USE",
+  BRAND_IN_USE: "BRAND_IN_USE",
+  UNIT_IN_USE: "UNIT_IN_USE",
+  /** Deactivated master data cannot be assigned. */
+  CATEGORY_INACTIVE: "CATEGORY_INACTIVE",
+  BRAND_INACTIVE: "BRAND_INACTIVE",
+  UNIT_INACTIVE: "UNIT_INACTIVE",
+  /** Piece goods need a counted unit; weight and volume goods a fractional one. */
+  SALE_TYPE_UNIT: "SALE_TYPE_UNIT",
+  /** Expiry tracking cannot change while the product has stock. */
+  TRACK_EXPIRY_LOCKED: "TRACK_EXPIRY_LOCKED",
+  /** A product keeps at least one active variant; the default variant cannot be blocked alone. */
+  LAST_VARIANT: "LAST_VARIANT",
+  MAX_IMAGES: "MAX_IMAGES",
+
+  // Purchasing and inventory (phase 2)
+  SUPPLIER_INACTIVE: "SUPPLIER_INACTIVE",
+  /** Receipts need an approved (or partly received) purchase order of the same supplier. */
+  PO_NOT_OPEN: "PO_NOT_OPEN",
+  PO_SUPPLIER_MISMATCH: "PO_SUPPLIER_MISMATCH",
+  /** More is received than is still open on the purchase order line. */
+  PO_QTY_EXCEEDED: "PO_QTY_EXCEEDED",
+  /** Expiry-tracked products need an expiry date on every receipt and opening line. */
+  EXPIRY_REQUIRED: "EXPIRY_REQUIRED",
+  /** A goods receipt with cost warnings is posted only after they are acknowledged (PUR-06). */
+  COST_WARNINGS_UNACKNOWLEDGED: "COST_WARNINGS_UNACKNOWLEDGED",
+  LOCATION_INACTIVE: "LOCATION_INACTIVE",
+  /** A location with stock, or the branch's default location, cannot be deactivated. */
+  LOCATION_IN_USE: "LOCATION_IN_USE",
+  /** Another open count already covers this location. */
+  COUNT_IN_PROGRESS: "COUNT_IN_PROGRESS",
+  /** The outputs of a repack need more than its input. */
+  REPACK_EXCEEDS_INPUT: "REPACK_EXCEEDS_INPUT",
+  /** An import preview has errors (commit with skipInvalid) or has expired. */
+  IMPORT_HAS_ERRORS: "IMPORT_HAS_ERRORS",
+  IMPORT_EXPIRED: "IMPORT_EXPIRED",
+
   // Credit (phase 3)
   CREDIT_ACCOUNT_INACTIVE: "CREDIT_ACCOUNT_INACTIVE",
   CREDIT_LIMIT: "CREDIT_LIMIT",

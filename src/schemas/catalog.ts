@@ -688,3 +688,52 @@ export interface CatalogSearchResultDto {
   /** Stock in the acting branch; only with `stock.view`. */
   readonly onHandMilli?: number;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Bundles (CAT-09): a bundle SKU is sold as one line; its components leave stock.
+
+export const MAX_BUNDLE_COMPONENTS = 20;
+
+export const bundleComponentSchema = z.strictObject({
+  variantId: idSchema,
+  /** Component units in one bundle (milli-units of the component's unit). */
+  qtyMilli: positiveMilliQtySchema,
+});
+export type BundleComponentInput = z.output<typeof bundleComponentSchema>;
+
+/** Replaces a bundle's components. An empty list makes the SKU an ordinary stocked SKU again. */
+export const setBundleBodySchema = z.strictObject({
+  components: z
+    .array(bundleComponentSchema)
+    .max(MAX_BUNDLE_COMPONENTS)
+    .refine((list) => new Set(list.map((c) => c.variantId)).size === list.length, {
+      error: "A component is listed twice",
+    })
+    .refine((list) => list.length !== 1, {
+      error: "A bundle has at least two components (use a pack unit for several of one item)",
+    }),
+  ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+});
+export type SetBundleBody = z.input<typeof setBundleBodySchema>;
+
+export interface BundleComponentDto {
+  readonly variant: {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    readonly unitCode: string;
+    readonly pricePaisa: number;
+  };
+  readonly qtyMilli: number;
+}
+
+export interface BundleDto {
+  readonly variantId: string;
+  readonly isBundle: boolean;
+  readonly components: readonly BundleComponentDto[];
+  /** Σ component base price × quantity: what the parts cost one by one (the saving shown). */
+  readonly componentsValuePaisa: number;
+  /** The bundle's own base price. */
+  readonly pricePaisa: number;
+  readonly updatedAt: string | null;
+}

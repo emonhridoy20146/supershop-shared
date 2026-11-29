@@ -95,6 +95,24 @@ export const BUSINESS_RULES = {
   COUPON_INVALID: "COUPON_INVALID",
   COUPON_MIN_BILL: "COUPON_MIN_BILL",
   COUPON_USED_UP: "COUPON_USED_UP",
+  /** An ended promotion is kept as it ran; start a new one instead. */
+  PROMOTION_ENDED: "PROMOTION_ENDED",
+  /** A promotion that has started keeps its start; end it, or edit what it gives. */
+  PROMOTION_STARTED: "PROMOTION_STARTED",
+  /** A deactivated or ended promotion takes no new coupons. */
+  PROMOTION_INACTIVE: "PROMOTION_INACTIVE",
+  /** Coupons belong to coupon-only promotions (PRC-07). */
+  COUPON_PROMOTION: "COUPON_PROMOTION",
+  /** A funder must be a known supplier or brand (PRC-19). */
+  FUNDER_UNKNOWN: "FUNDER_UNKNOWN",
+  /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
+  PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
+  /** A SKU with stock on hand cannot become a bundle (CAT-09). */
+  BUNDLE_HAS_STOCK: "BUNDLE_HAS_STOCK",
+  /** A bundle holds no stock of its own: its components move instead (CAT-09). */
+  BUNDLE_NOT_STOCKED: "BUNDLE_NOT_STOCKED",
+  /** A bundle cannot contain a bundle or itself, and a component cannot become a bundle. */
+  BUNDLE_NESTED: "BUNDLE_NESTED",
 
   // Catalog (phase 2)
   /** Categories nest at most `MAX_CATEGORY_DEPTH` levels deep. */

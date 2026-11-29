@@ -758,3 +758,13 @@ export interface StockIntegrityDto {
   }[];
   readonly checkedAt: string;
 }
+
+/** What `POST /stock/opening` answers (INV-10); repeated with the same id, the same result. */
+export interface OpeningStockDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly lineCount: number;
+  /** Only with `cost.view`. */
+  readonly valuePaisa?: number;
+}

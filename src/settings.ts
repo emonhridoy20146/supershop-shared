@@ -68,6 +68,23 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(100_000_000),
     defaultValue: 200_000,
   }),
+  "pos.scaleBarcodePrefix": define({
+    label: "Scale label prefix",
+    description:
+      "EAN-13 codes starting with these one or two digits are read as scale labels (scale code, then weight or price).",
+    group: "pos",
+    branchOverride: true,
+    schema: z.string().regex(/^\d{1,2}$/),
+    defaultValue: "2",
+  }),
+  "pos.scaleBarcodeValue": define({
+    label: "Scale labels carry",
+    description: "Whether scale labels embed the weight in grams or the price in paisa.",
+    group: "pos",
+    branchOverride: true,
+    schema: z.enum(["weight", "price"]),
+    defaultValue: "weight" as "weight" | "price",
+  }),
   "purchasing.costChangeWarnBp": define({
     label: "Cost change warning",
     description:

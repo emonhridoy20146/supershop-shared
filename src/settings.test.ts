@@ -17,6 +17,8 @@ describe("settings registry", () => {
     expect(SETTING_DEFINITIONS["sales.returnWindowDays"].defaultValue).toBe(7);
     expect(SETTING_DEFINITIONS["credit.overrideCeilingBp"].defaultValue).toBe(1000);
     expect(SETTING_DEFINITIONS["credit.offlineCapPaisa"].defaultValue).toBe(200_000);
+    expect(SETTING_DEFINITIONS["pos.scaleBarcodePrefix"].defaultValue).toBe("2");
+    expect(SETTING_DEFINITIONS["pos.scaleBarcodeValue"].defaultValue).toBe("weight");
   });
 
   it("validates values", () => {

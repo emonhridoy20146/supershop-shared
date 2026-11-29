@@ -16,6 +16,8 @@ export * from "./schemas/users";
 export * from "./schemas/org";
 export * from "./schemas/files";
 export * from "./barcode";
+export * from "./gs1";
+export * from "./scan";
 export * from "./costing";
 export * from "./schemas/catalog";
 export * from "./schemas/pricing";

@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { paisa, type Paisa } from "../money";
 import type { PaymentMethod } from "../pricing/constants";
-import type { CartCharge, DiscountKind, PriceSource } from "../pricing/types";
+import type {
+  CartCharge,
+  DiscountKind,
+  PriceSource,
+  PricingItem,
+  PricingPromotion,
+  PricingRules,
+} from "../pricing/types";
 import {
   dateRangeQueryShape,
   idSchema,
@@ -245,4 +252,31 @@ export interface ShiftReportDto {
     readonly countedPaisa: number | null;
     readonly variancePaisa: number | null;
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// POS data (task 3.8): what a web POS loads to scan and price locally with `priceCart()`
+
+/** A sellable SKU at the branch: the engine's view plus what the counter needs to find it. */
+export interface PosCatalogItemDto extends PricingItem {
+  readonly barcodes: readonly { readonly code: string; readonly packQtyMilli: number }[];
+  readonly unitCode: string;
+  /** CAT-09: a bundle's components (they leave stock when it sells). */
+  readonly bundle: {
+    readonly components: readonly { variantId: string; qtyMilli: number }[];
+  } | null;
+  /** Stock at the branch's sellable locations (only with `stock.view`). */
+  readonly onHandMilli?: number;
+}
+
+export interface PosCatalogDto {
+  readonly branchId: string;
+  readonly generatedAt: string;
+  /** Changes whenever anything in the snapshot changes; send it back as `If-None-Match`. */
+  readonly version: string;
+  /** The acting user's discount limits and the branch's VAT, rounding and loyalty rules. */
+  readonly rules: PricingRules;
+  readonly items: readonly PosCatalogItemDto[];
+  /** Promotions running now or starting within the next 7 days, for this branch. */
+  readonly promotions: readonly PricingPromotion[];
 }

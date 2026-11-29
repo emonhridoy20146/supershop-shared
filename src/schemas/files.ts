@@ -1,7 +1,7 @@
 /** Upload purposes and limits (docs/06-security.md §7), shared so the uploader checks the same. */
 import { z } from "zod";
 
-export const FILE_PURPOSES = ["business_logo", "document_attachment"] as const;
+export const FILE_PURPOSES = ["business_logo", "document_attachment", "catalog_image"] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
 
@@ -27,6 +27,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     maxBytes: 10 * MB,
     accept: ["application/pdf", "image/jpeg", "image/png"],
     visibility: "private",
+  },
+  /** Product photos and category pictures (CAT-07): public, re-encoded to WebP by the API. */
+  catalog_image: {
+    label: "Product or category image",
+    maxBytes: 5 * MB,
+    accept: ["image/jpeg", "image/png", "image/webp"],
+    visibility: "public",
   },
 };
 

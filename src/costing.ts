@@ -226,3 +226,21 @@ export function roundOrderQty(qtyMilli: number, terms: OrderTerms): MilliQty {
   const minimum = terms.minOrderMilli !== null ? upToPack(terms.minOrderMilli) : 0;
   return Math.max(upToPack(qtyMilli), minimum) as MilliQty;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Packs (CAT-05): a pack holds `factorMilli` base milli-units (carton of 12 pc = 12 000).
+
+/** A number of packs (in milli-packs: 2 cartons = 2000) as base milli-units, rounded half-up. */
+export function packsToBase(packs: MilliQty | number, factorMilli: number): MilliQty {
+  if (!Number.isSafeInteger(factorMilli) || factorMilli <= 0) {
+    throw new RangeError("pack factor must be positive");
+  }
+  return Number(divRoundHalfUp(BigInt(packs) * BigInt(factorMilli), BigInt(MILLI))) as MilliQty;
+}
+
+/** Base milli-units as a whole number of packs (in milli-packs), or null when it is not whole. */
+export function wholePacksOf(qtyMilli: MilliQty | number, factorMilli: number): MilliQty | null {
+  if (!Number.isSafeInteger(factorMilli) || factorMilli <= 0) return null;
+  if (qtyMilli % factorMilli !== 0) return null;
+  return ((qtyMilli / factorMilli) * MILLI) as MilliQty;
+}

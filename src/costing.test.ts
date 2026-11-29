@@ -3,12 +3,14 @@ import {
   allocateFefo,
   costChangeBp,
   isExpired,
+  packsToBase,
   repackSplit,
   roundOrderQty,
   spreadOverLines,
   stockValue,
   unitCostOf,
   weightedAverageCost,
+  wholePacksOf,
 } from "./costing";
 
 describe("unit cost and value", () => {
@@ -205,5 +207,16 @@ describe("roundOrderQty (PUR-10)", () => {
     expect(roundOrderQty(2500, { minOrderMilli: 5000, packMilli: null })).toBe(5000);
     expect(roundOrderQty(7250, { minOrderMilli: null, packMilli: null })).toBe(7250);
     expect(() => roundOrderQty(0, carton)).toThrow(RangeError);
+  });
+});
+
+describe("packs (CAT-05)", () => {
+  it("converts packs to base units and back", () => {
+    expect(packsToBase(2000, 12_000)).toBe(24_000); // 2 cartons of 12
+    expect(packsToBase(1500, 25_000)).toBe(37_500); // 1.5 sacks of 25 kg
+    expect(() => packsToBase(1000, 0)).toThrow(RangeError);
+    expect(wholePacksOf(24_000, 12_000)).toBe(2000);
+    expect(wholePacksOf(30_000, 12_000)).toBeNull();
+    expect(wholePacksOf(12_000, 0)).toBeNull();
   });
 });

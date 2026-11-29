@@ -37,6 +37,14 @@ export const BUSINESS_RULES = {
   NUMBER_SERIES_BACKWARDS: "NUMBER_SERIES_BACKWARDS",
   /** A file is not of an allowed type or is too large for its purpose. */
   FILE_REJECTED: "FILE_REJECTED",
+  /** Regions nest at most `MAX_REGION_DEPTH` levels deep. */
+  REGION_DEPTH: "REGION_DEPTH",
+  /** A region cannot be moved below itself or one of its own sub-regions. */
+  REGION_CYCLE: "REGION_CYCLE",
+  /** A region with active branches or active sub-regions cannot be deactivated. */
+  REGION_IN_USE: "REGION_IN_USE",
+  /** A deactivated region cannot take branches or sub-regions. */
+  REGION_INACTIVE: "REGION_INACTIVE",
 
   // Documents and periods
   /** No document on or before the period lock date may be created, voided or reversed. */

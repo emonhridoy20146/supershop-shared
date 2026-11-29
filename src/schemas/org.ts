@@ -1,4 +1,4 @@
-/** Requests and responses of the organisation module (ORG-01, 02, 03, 05, 08). */
+/** Requests and responses of the organisation module (ORG-01, 02, 03, 05, 08, 10, 11, 12, 15). */
 import { z } from "zod";
 import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, type DocumentType } from "../numbering";
 import type { SettingGroup } from "../settings";
@@ -7,6 +7,7 @@ import {
   activeFilterSchema,
   basisPointsSchema,
   bdPhoneSchema,
+  businessDateSchema,
   idSchema,
   ifUnmodifiedSinceSchema,
   listQuerySchema,
@@ -125,15 +126,163 @@ export const branchCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{2,4}$/, { error: "Use 2 to 4 letters or digits" });
 
-export const createBranchBodySchema = z.strictObject({
-  id: idSchema,
-  code: branchCodeSchema,
-  name: textSchema(120),
-  address: nullableTextSchema(500).default(null),
-  phone: bdPhoneSchema.nullable().default(null),
-  email: emailSchema.nullable().default(null),
-  openingHours: openingHoursSchema.default([]),
-});
+// Branch profile (ORG-10) ---------------------------------------------------------------------
+
+export const BRANCH_FORMATS = [
+  "hypermarket",
+  "supermarket",
+  "mini_market",
+  "express",
+  "cash_and_carry",
+] as const;
+export type BranchFormat = (typeof BRANCH_FORMATS)[number];
+export const BRANCH_FORMAT_LABELS: Readonly<Record<BranchFormat, string>> = {
+  hypermarket: "Hypermarket",
+  supermarket: "Supermarket",
+  mini_market: "Mini market",
+  express: "Express / convenience",
+  cash_and_carry: "Cash and carry",
+};
+
+export const BRANCH_SIZE_CLASSES = ["small", "medium", "large", "extra_large"] as const;
+export type BranchSizeClass = (typeof BRANCH_SIZE_CLASSES)[number];
+export const BRANCH_SIZE_CLASS_LABELS: Readonly<Record<BranchSizeClass, string>> = {
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+  extra_large: "Extra large",
+};
+
+/** Planned staff per position for one branch (used by rosters in phase 6). */
+export const staffingTemplateSchema = z
+  .array(
+    z.strictObject({
+      position: textSchema(60),
+      headcount: z.int().min(0).max(1000),
+    }),
+  )
+  .max(40)
+  .refine((rows) => new Set(rows.map((row) => row.position.toLowerCase())).size === rows.length, {
+    error: "A position is listed twice",
+  });
+export type StaffingTemplate = z.output<typeof staffingTemplateSchema>;
+
+// Branch VAT fields (ORG-12) ------------------------------------------------------------------
+
+/**
+ * `central`: the branch is a unit under the business BIN (13-digit BIN = central BIN + unit
+ * suffix). `unit`: the branch is registered on its own BIN.
+ */
+export const VAT_REGISTRATION_TYPES = ["central", "unit"] as const;
+export type VatRegistrationType = (typeof VAT_REGISTRATION_TYPES)[number];
+export const VAT_REGISTRATION_TYPE_LABELS: Readonly<Record<VatRegistrationType, string>> = {
+  central: "Central registration (unit of the business BIN)",
+  unit: "Unit registration (own BIN)",
+};
+
+/** Prefix of the branch's invoice numbers (Mushak-6.3 serial); applied to its counters' series. */
+export const invoicePrefixSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(SERIES_PREFIX_PATTERN, { error: "Use up to 6 letters or digits" });
+
+// Shop closing hour (ORG-15) ------------------------------------------------------------------
+
+/**
+ * Shops close by 8 pm (Bangladesh Labour Act 2006 s. 114) unless the government exempts them by
+ * gazette notification. Opening hours past this time without a valid exemption are a breach.
+ */
+export const SHOP_CLOSING_TIME = "20:00";
+
+export type ClosingRuleStatus = "compliant" | "exempt" | "breach";
+
+export interface ClosingRuleInput {
+  readonly openingHours: readonly { closed: boolean; closes: string | null }[];
+  readonly closingRuleExempt: boolean;
+  readonly closingRuleExemptUntil: string | null;
+}
+
+/** Whether a branch keeps the closing-hour rule on `today` (a business date). */
+export function closingRuleStatus(branch: ClosingRuleInput, today: string): ClosingRuleStatus {
+  const exemptionValid =
+    branch.closingRuleExempt &&
+    (branch.closingRuleExemptUntil === null || branch.closingRuleExemptUntil >= today);
+  if (exemptionValid) return "exempt";
+  const lateDay = branch.openingHours.some(
+    (day) => !day.closed && day.closes !== null && day.closes > SHOP_CLOSING_TIME,
+  );
+  return lateDay ? "breach" : "compliant";
+}
+
+const branchProfileShape = {
+  regionId: idSchema.nullable(),
+  format: z.enum(BRANCH_FORMATS).nullable(),
+  sizeClass: z.enum(BRANCH_SIZE_CLASSES).nullable(),
+  sellingAreaSqft: z.int().min(1).max(10_000_000).nullable(),
+  hasFreshSection: z.boolean(),
+  counterCount: z.int().min(0).max(200),
+  staffingTemplate: staffingTemplateSchema,
+  bin: binSchema.nullable(),
+  vatRegistrationType: z.enum(VAT_REGISTRATION_TYPES).nullable(),
+  vatRegisteredAddress: nullableTextSchema(500),
+  invoicePrefix: invoicePrefixSchema,
+  closingRuleExempt: z.boolean(),
+  closingRuleExemptionRef: nullableTextSchema(200),
+  closingRuleExemptUntil: businessDateSchema.nullable(),
+};
+
+/** Rules across fields, checked on the stored result of a create or an update. */
+export interface BranchLegalFields {
+  readonly bin: string | null;
+  readonly vatRegistrationType: VatRegistrationType | null;
+  readonly closingRuleExempt: boolean;
+  readonly closingRuleExemptionRef: string | null;
+}
+
+export function branchLegalIssues(branch: BranchLegalFields): { path: string; message: string }[] {
+  const issues: { path: string; message: string }[] = [];
+  if (branch.vatRegistrationType === "unit" && branch.bin === null) {
+    issues.push({ path: "bin", message: "A branch with its own VAT registration needs its BIN" });
+  }
+  if (branch.closingRuleExempt && branch.closingRuleExemptionRef === null) {
+    issues.push({
+      path: "closingRuleExemptionRef",
+      message: "Give the gazette notification that exempts this branch",
+    });
+  }
+  return issues;
+}
+
+export const createBranchBodySchema = z
+  .strictObject({
+    id: idSchema,
+    code: branchCodeSchema,
+    name: textSchema(120),
+    address: nullableTextSchema(500).default(null),
+    phone: bdPhoneSchema.nullable().default(null),
+    email: emailSchema.nullable().default(null),
+    openingHours: openingHoursSchema.default([]),
+    regionId: branchProfileShape.regionId.default(null),
+    format: branchProfileShape.format.default(null),
+    sizeClass: branchProfileShape.sizeClass.default(null),
+    sellingAreaSqft: branchProfileShape.sellingAreaSqft.default(null),
+    hasFreshSection: branchProfileShape.hasFreshSection.default(false),
+    counterCount: branchProfileShape.counterCount.default(0),
+    staffingTemplate: branchProfileShape.staffingTemplate.default([]),
+    bin: branchProfileShape.bin.default(null),
+    vatRegistrationType: branchProfileShape.vatRegistrationType.default(null),
+    vatRegisteredAddress: branchProfileShape.vatRegisteredAddress.default(null),
+    invoicePrefix: branchProfileShape.invoicePrefix.default(""),
+    closingRuleExempt: branchProfileShape.closingRuleExempt.default(false),
+    closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.default(null),
+    closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.default(null),
+  })
+  .superRefine((body, ctx) => {
+    for (const issue of branchLegalIssues(body)) {
+      ctx.addIssue({ code: "custom", message: issue.message, path: [issue.path] });
+    }
+  });
 export type CreateBranchBody = z.input<typeof createBranchBodySchema>;
 
 export const updateBranchBodySchema = z
@@ -143,6 +292,20 @@ export const updateBranchBodySchema = z
     phone: bdPhoneSchema.nullable().optional(),
     email: emailSchema.nullable().optional(),
     openingHours: openingHoursSchema.optional(),
+    regionId: branchProfileShape.regionId.optional(),
+    format: branchProfileShape.format.optional(),
+    sizeClass: branchProfileShape.sizeClass.optional(),
+    sellingAreaSqft: branchProfileShape.sellingAreaSqft.optional(),
+    hasFreshSection: branchProfileShape.hasFreshSection.optional(),
+    counterCount: branchProfileShape.counterCount.optional(),
+    staffingTemplate: branchProfileShape.staffingTemplate.optional(),
+    bin: branchProfileShape.bin.optional(),
+    vatRegistrationType: branchProfileShape.vatRegistrationType.optional(),
+    vatRegisteredAddress: branchProfileShape.vatRegisteredAddress.optional(),
+    invoicePrefix: branchProfileShape.invoicePrefix.optional(),
+    closingRuleExempt: branchProfileShape.closingRuleExempt.optional(),
+    closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.optional(),
+    closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -155,9 +318,29 @@ export const reasonBodySchema = z.strictObject({ reason: textSchema(500) });
 export const branchListQuerySchema = listQuerySchema({
   sort: ["code", "name", "createdAt"],
   defaultSort: "code",
-  filters: { status: activeFilterSchema },
+  filters: {
+    status: activeFilterSchema,
+    /** Branches of this region and of every region below it (ORG-11). */
+    regionId: idSchema.optional(),
+  },
 });
 export type BranchListQuery = z.input<typeof branchListQuerySchema>;
+
+export interface RegionRefDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+export interface BranchClosingRuleDto {
+  /** The legal closing time the branch is held to. */
+  readonly closesBy: string;
+  readonly exempt: boolean;
+  readonly exemptionRef: string | null;
+  readonly exemptUntil: string | null;
+  /** Today's state: an expired exemption no longer counts. */
+  readonly status: ClosingRuleStatus;
+}
 
 export interface BranchDto {
   readonly id: string;
@@ -169,6 +352,80 @@ export interface BranchDto {
   readonly openingHours: OpeningHours;
   readonly isActive: boolean;
   readonly terminalCount: number;
+  readonly region: RegionRefDto | null;
+  readonly format: BranchFormat | null;
+  readonly sizeClass: BranchSizeClass | null;
+  readonly sellingAreaSqft: number | null;
+  readonly hasFreshSection: boolean;
+  /** Checkout counters the branch is laid out for (terminals are the registered devices). */
+  readonly counterCount: number;
+  readonly staffingTemplate: StaffingTemplate;
+  readonly bin: string | null;
+  readonly vatRegistrationType: VatRegistrationType | null;
+  /** The registered address printed on the branch's Mushak-6.3 invoices. */
+  readonly vatRegisteredAddress: string | null;
+  readonly invoicePrefix: string;
+  readonly closingRule: BranchClosingRuleDto;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Regions (ORG-11): a tree of areas that groups branches for price groups, reports and access.
+
+export const MAX_REGION_DEPTH = 3;
+
+export const regionCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9]{2,8}$/, { error: "Use 2 to 8 letters or digits" });
+
+export const createRegionBodySchema = z.strictObject({
+  id: idSchema,
+  code: regionCodeSchema,
+  name: textSchema(80),
+  description: nullableTextSchema(300).default(null),
+  parentId: idSchema.nullable().default(null),
+});
+export type CreateRegionBody = z.input<typeof createRegionBodySchema>;
+
+export const updateRegionBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    description: nullableTextSchema(300).optional(),
+    parentId: idSchema.nullable().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+export type UpdateRegionBody = z.input<typeof updateRegionBodySchema>;
+
+export const regionListQuerySchema = listQuerySchema({
+  sort: ["code", "name", "createdAt"],
+  defaultSort: "name",
+  filters: {
+    status: activeFilterSchema,
+    /** Direct children of this region; `root` for top-level regions. */
+    parentId: z.union([idSchema, z.literal("root")]).optional(),
+  },
+});
+export type RegionListQuery = z.input<typeof regionListQuerySchema>;
+
+export interface RegionDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly parent: RegionRefDto | null;
+  /** Names from the top-level region down to this one. */
+  readonly path: readonly string[];
+  readonly depth: number;
+  readonly isActive: boolean;
+  /** Active branches in this region and below it, among those the viewer may see. */
+  readonly branchCount: number;
+  readonly childCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

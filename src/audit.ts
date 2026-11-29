@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = {
   "branch.activated": "Reactivated a branch",
   "region.created": "Created a region",
   "region.updated": "Edited a region",
+  "region.deactivated": "Deactivated a region",
+  "region.activated": "Reactivated a region",
   "terminal.created": "Created a terminal",
   "terminal.updated": "Edited a terminal",
   "terminal.deactivated": "Deactivated a terminal",

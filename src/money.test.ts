@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import {
+  allocate,
+  formatBDT,
+  formatQty,
+  lineAmount,
+  milliQty,
+  paisa,
+  parseQty,
+  parseTaka,
+  percentOf,
+  roundCash,
+  vatFromInclusive,
+} from "./money";
+
+describe("parseTaka", () => {
+  it("parses whole and fractional taka", () => {
+    expect(parseTaka("1250")).toBe(125000);
+    expect(parseTaka("12.5")).toBe(1250);
+    expect(parseTaka("৳1,25,000.50")).toBe(12500050);
+    expect(parseTaka("-10.05")).toBe(-1005);
+  });
+  it("rejects garbage and sub-paisa precision", () => {
+    expect(() => parseTaka("12.345")).toThrow(RangeError);
+    expect(() => parseTaka("abc")).toThrow(RangeError);
+    expect(() => parseTaka("")).toThrow(RangeError);
+  });
+});
+
+describe("lineAmount", () => {
+  it("multiplies price by quantity exactly", () => {
+    expect(lineAmount(paisa(8500), parseQty("3"))).toBe(25500);
+  });
+  it("rounds weighed goods half-up to a paisa", () => {
+    // ৳72.00/kg × 1.235 kg = ৳88.92
+    expect(lineAmount(paisa(7200), parseQty("1.235"))).toBe(8892);
+    // ৳33.33/kg × 0.335 kg = 11.16555 → ৳11.17
+    expect(lineAmount(paisa(3333), parseQty("0.335"))).toBe(1117);
+  });
+  it("handles returns (negative quantity) symmetrically", () => {
+    expect(lineAmount(paisa(3333), milliQty(-335))).toBe(-1117);
+  });
+});
+
+describe("percentOf", () => {
+  it("computes percentage discounts in basis points", () => {
+    expect(percentOf(paisa(10000), 750)).toBe(750);
+    expect(percentOf(paisa(999), 1000)).toBe(100);
+  });
+});
+
+describe("vatFromInclusive", () => {
+  it("extracts 15% VAT from an inclusive price", () => {
+    expect(vatFromInclusive(paisa(11500), 1500)).toBe(1500);
+  });
+  it("extracts 7.5% VAT from an inclusive price", () => {
+    expect(vatFromInclusive(paisa(10750), 750)).toBe(750);
+  });
+  it("is zero for exempt goods", () => {
+    expect(vatFromInclusive(paisa(10000), 0)).toBe(0);
+  });
+});
+
+describe("roundCash", () => {
+  it("rounds to the nearest taka and reports the adjustment", () => {
+    expect(roundCash(paisa(12349))).toEqual({ rounded: 12300, adjustment: -49 });
+    expect(roundCash(paisa(12350))).toEqual({ rounded: 12400, adjustment: 50 });
+    expect(roundCash(paisa(12300))).toEqual({ rounded: 12300, adjustment: 0 });
+  });
+});
+
+describe("allocate", () => {
+  it("always sums to the original amount", () => {
+    const parts = allocate(paisa(1000), [1, 1, 1]);
+    expect(parts).toEqual([334, 333, 333]);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(1000);
+  });
+  it("spreads a bill discount across lines by value", () => {
+    expect(allocate(paisa(500), [3000, 1000, 6000])).toEqual([150, 50, 300]);
+  });
+  it("handles negative amounts", () => {
+    expect(allocate(paisa(-100), [1, 2])).toEqual([-33, -67]);
+  });
+});
+
+describe("formatting", () => {
+  it("formats BDT with Bangladeshi grouping", () => {
+    expect(formatBDT(paisa(12500050))).toBe("৳1,25,000.50");
+    expect(formatBDT(paisa(1234567890))).toBe("৳1,23,45,678.90");
+    expect(formatBDT(paisa(5))).toBe("৳0.05");
+    expect(formatBDT(paisa(-150000))).toBe("-৳1,500.00");
+    expect(formatBDT(paisa(100), { symbol: false })).toBe("1.00");
+  });
+  it("formats quantities", () => {
+    expect(formatQty(parseQty("2"))).toBe("2");
+    expect(formatQty(parseQty("1.25"))).toBe("1.250");
+  });
+});

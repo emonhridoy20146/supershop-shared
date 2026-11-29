@@ -282,3 +282,22 @@ export interface SupplierLedgerDto {
   readonly closingBalancePaisa: number;
   readonly entries: readonly SupplierLedgerEntryDto[];
 }
+
+// ---------------------------------------------------------------------------------------------
+// The suppliers of one SKU (product page, order proposals)
+
+/** `GET /supplier-products?variantId=`: every supplier that sells the SKU. */
+export const variantSuppliersQuerySchema = z.strictObject({
+  variantId: idSchema,
+  status: activeFilterSchema,
+});
+
+/** One supplier's terms for a SKU, with the supplier; the preferred supplier comes first. */
+export interface VariantSupplierDto extends SupplierProductDto {
+  readonly supplier: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly isActive: boolean;
+  };
+}

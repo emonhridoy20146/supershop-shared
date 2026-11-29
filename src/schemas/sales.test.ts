@@ -1,0 +1,39 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { PAYMENT_METHODS } from "../pricing/constants";
+import type { CartCharge, DiscountKind, PriceSource } from "../pricing/types";
+import {
+  CASH_MOVEMENT_TYPE_LABELS,
+  CASH_MOVEMENT_TYPES,
+  SALE_CHARGE_TYPES,
+  SALE_DISCOUNT_KINDS,
+  SALE_PRICE_SOURCES,
+  type SaleChargeType,
+  type SaleDiscountKind,
+  type SalePriceSource,
+} from "./sales";
+import {
+  CREDIT_ACCOUNT_STATUS_LABELS,
+  CREDIT_ACCOUNT_STATUSES,
+  POINTS_ENTRY_TYPES,
+} from "./customers";
+
+describe("stored sale values", () => {
+  it("cover every value the pricing engine can produce", () => {
+    // The database enums are built from these lists: a value the engine adds must be stored too.
+    expectTypeOf<SalePriceSource>().toEqualTypeOf<PriceSource>();
+    expectTypeOf<SaleDiscountKind>().toEqualTypeOf<DiscountKind>();
+    expectTypeOf<SaleChargeType>().toEqualTypeOf<CartCharge["type"]>();
+    expect(new Set(SALE_PRICE_SOURCES).size).toBe(SALE_PRICE_SOURCES.length);
+    expect(new Set(SALE_DISCOUNT_KINDS).size).toBe(SALE_DISCOUNT_KINDS.length);
+    expect(new Set(SALE_CHARGE_TYPES).size).toBe(SALE_CHARGE_TYPES.length);
+  });
+
+  it("labels every cash movement type and credit status", () => {
+    expect(Object.keys(CASH_MOVEMENT_TYPE_LABELS).sort()).toEqual([...CASH_MOVEMENT_TYPES].sort());
+    expect(Object.keys(CREDIT_ACCOUNT_STATUS_LABELS).sort()).toEqual(
+      [...CREDIT_ACCOUNT_STATUSES].sort(),
+    );
+    expect(POINTS_ENTRY_TYPES).toContain("earn");
+    expect(PAYMENT_METHODS).toContain("cash");
+  });
+});

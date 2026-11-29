@@ -76,6 +76,11 @@ export function addPaisa(...amounts: Paisa[]): Paisa {
   return paisa(Number(amounts.reduce((sum, a) => sum + BigInt(a), 0n)));
 }
 
+/** `amount − deduction`, e.g. a balance after a payment. May be negative. */
+export function subtractPaisa(amount: Paisa, deduction: Paisa): Paisa {
+  return paisa(Number(BigInt(amount) - BigInt(deduction)));
+}
+
 /** unit price × quantity, rounded half-up to a whole paisa. */
 export function lineAmount(unitPrice: Paisa, qty: MilliQty): Paisa {
   return paisa(Number(divRoundHalfUp(BigInt(unitPrice) * BigInt(qty), BigInt(MILLI))));

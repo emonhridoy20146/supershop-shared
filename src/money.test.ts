@@ -11,6 +11,7 @@ import {
   parseTaka,
   percentOf,
   roundCash,
+  subtractPaisa,
   vatFromInclusive,
 } from "./money";
 
@@ -111,5 +112,21 @@ describe("parsePercentBp", () => {
     for (const bad of ["", "abc", "7.555", "-5", "101", "1,5"]) {
       expect(() => parsePercentBp(bad), bad).toThrow(RangeError);
     }
+  });
+});
+
+describe("subtractPaisa", () => {
+  it("subtracts whole paisa, below zero and with negative amounts", () => {
+    expect(subtractPaisa(paisa(10_050), paisa(2_025))).toBe(8_025);
+    expect(subtractPaisa(paisa(500), paisa(500))).toBe(0);
+    expect(subtractPaisa(paisa(0), paisa(1))).toBe(-1);
+    expect(subtractPaisa(paisa(-300), paisa(-1_000))).toBe(700);
+    expect(Object.is(subtractPaisa(paisa(0), paisa(0)), -0)).toBe(false);
+  });
+
+  it("refuses a result outside the safe integer range", () => {
+    expect(() =>
+      subtractPaisa(paisa(-Number.MAX_SAFE_INTEGER), paisa(Number.MAX_SAFE_INTEGER)),
+    ).toThrow();
   });
 });

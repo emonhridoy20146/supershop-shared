@@ -13,7 +13,7 @@ import {
   withRequiredPermissions,
   type Permission,
 } from "./permissions";
-import { ROLES, SYSTEM_ROLE_DEFINITIONS, systemRoleDefinition } from "./roles";
+import { ROLES, STAFF_ROLES, SYSTEM_ROLE_DEFINITIONS, systemRoleDefinition } from "./roles";
 
 describe("permission catalogue", () => {
   it("has unique, well-formed keys", () => {
@@ -141,6 +141,81 @@ describe("default role permissions", () => {
     expect(accountant).not.toContain("stock.adjust");
     expect(accountant).not.toContain("pos.access");
     expect(delivery).toEqual(["order.view", "order.deliver"]);
+  });
+});
+
+describe("AUTH-10 roles", () => {
+  const ownerOnly = [
+    "role.manage",
+    "settings.update",
+    "report.profit",
+    "credit.limit.update",
+    "credit.write_off",
+  ] as const;
+  const added = [
+    "supervisor",
+    "area_manager",
+    "category_manager",
+    "picker",
+    "call_centre_agent",
+    "vat_officer",
+    "compliance_officer",
+    "system_admin",
+  ] as const;
+
+  it("seeds every additional role as an editable staff role", () => {
+    for (const key of added) {
+      const definition = systemRoleDefinition(key);
+      expect(definition.audience).toBe("staff");
+      expect(definition.locked).toBe(false);
+      expect(DEFAULT_ROLE_PERMISSIONS[key].length, key).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps owner-only permissions with the owner and cost with managers", () => {
+    for (const key of added) {
+      for (const permission of ownerOnly) {
+        expect(DEFAULT_ROLE_PERMISSIONS[key], `${key}: ${permission}`).not.toContain(permission);
+      }
+      const seesCost = (DEFAULT_ROLE_PERMISSIONS[key] as readonly string[]).includes("cost.view");
+      expect(seesCost, key).toBe(key === "area_manager");
+    }
+  });
+
+  it("gives each role the work its summary describes", () => {
+    const roles = DEFAULT_ROLE_PERMISSIONS;
+    expect(roles.supervisor).toEqual(
+      expect.arrayContaining(["override.void", "override.return", "sale.void", "stock.count"]),
+    );
+    expect(roles.supervisor).not.toContain("po.approve");
+    expect([...roles.area_manager].sort()).toEqual([...roles.manager].sort());
+    expect(roles.category_manager).toEqual(
+      expect.arrayContaining(["product.price.update", "promotion.manage", "category.manage"]),
+    );
+    expect(roles.picker).toEqual(["order.view", "order.pick", "product.view", "stock.view"]);
+    expect(roles.call_centre_agent).toContain("order.create");
+    expect(roles.call_centre_agent).not.toContain("pos.access");
+    expect(roles.vat_officer).toEqual(expect.arrayContaining(["vat.export", "vat.note.create"]));
+    expect(roles.vat_officer.some((p) => p.endsWith(".create") && !p.startsWith("vat."))).toBe(
+      false,
+    );
+    expect(roles.compliance_officer).toEqual(
+      expect.arrayContaining(["audit.view", "audit.verify"]),
+    );
+    expect(
+      roles.compliance_officer.some((p) => /\.(create|update|manage|post|adjust)$/.test(p)),
+    ).toBe(false);
+    expect(roles.system_admin).toEqual(
+      expect.arrayContaining(["user.create", "user.password.reset", "terminal.manage"]),
+    );
+    expect(
+      roles.system_admin.some((p) =>
+        ["sale.", "supplier_payment.", "account.", "credit.", "report."].some((prefix) =>
+          p.startsWith(prefix),
+        ),
+      ),
+    ).toBe(false);
+    expect(STAFF_ROLES).toEqual(expect.arrayContaining([...added]));
   });
 });
 

@@ -3,7 +3,8 @@
  * role are in `permissions.ts` (`DEFAULT_ROLE_PERMISSIONS`).
  *
  * Roles for later phases (warehouse, purchaser, hr, auditor, marketing, support, sales_rep,
- * b2b_buyer) are added by the tasks that build those modules (6.1, 7.1).
+ * b2b_buyer) are added by the tasks that build those modules (6.1, 7.1). The AUTH-10 roles
+ * (supervisor … system admin) are seeded from phase 1.
  */
 
 /** Who a role or permission is for. Staff permissions can never be granted to external users. */
@@ -67,6 +68,69 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     audience: "staff",
     locked: false,
   },
+  // AUTH-10: additional seeded roles.
+  {
+    key: "supervisor",
+    name: "Supervisor",
+    description:
+      "Floor and counter lead: approves voids, returns, discounts and no-sale opens at the POS, runs shifts and counts. No purchasing or settings.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "area_manager",
+    name: "Area manager",
+    description:
+      "Oversees the branches of a region: approvals, purchasing, stock and reports across the branches assigned. No system settings.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "category_manager",
+    name: "Category manager",
+    description:
+      "Owns categories and products: catalog, selling prices, promotions and supplier product lists. No cost or profit by default.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "picker",
+    name: "Picker",
+    description: "Picks and packs online orders on a handheld.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "call_centre_agent",
+    name: "Call-centre agent",
+    description: "Takes phone orders for customers and looks up customers, products and offers.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "vat_officer",
+    name: "VAT officer",
+    description:
+      "VAT registers, return figures, credit and debit notes; read-only on sales and purchases.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "compliance_officer",
+    name: "Compliance officer",
+    description:
+      "Read-only oversight of the audit log, settings, users, stock and VAT records; verifies the audit chain.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "system_admin",
+    name: "System administrator",
+    description:
+      "Users, sessions, terminals, background jobs and system health. Cannot edit roles or settings, and sees no money.",
+    audience: "staff",
+    locked: false,
+  },
   {
     key: "supplier",
     name: "Supplier",
@@ -97,6 +161,14 @@ export const STAFF_ROLES = [
   "inventory",
   "accountant",
   "delivery",
+  "supervisor",
+  "area_manager",
+  "category_manager",
+  "picker",
+  "call_centre_agent",
+  "vat_officer",
+  "compliance_officer",
+  "system_admin",
 ] as const satisfies readonly Role[];
 
 export const OWNER_ROLE = "owner" satisfies Role;

@@ -521,3 +521,15 @@ export interface CreditCheckDto {
   readonly overrideCeilingPaisa: number;
   readonly overdueSince: string | null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Store credit (POS-09): refunds kept for the customer's next purchase
+
+export const STORE_CREDIT_ENTRY_TYPES = ["refund", "spend", "restore", "adjust"] as const;
+export type StoreCreditEntryType = (typeof STORE_CREDIT_ENTRY_TYPES)[number];
+export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryType, string>> = {
+  refund: "Refund kept as store credit",
+  spend: "Paid with store credit",
+  restore: "Given back on a void or return",
+  adjust: "Adjusted by hand",
+};

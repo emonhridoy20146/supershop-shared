@@ -172,6 +172,12 @@ export const BUSINESS_RULES = {
   IMPORT_HAS_ERRORS: "IMPORT_HAS_ERRORS",
   IMPORT_EXPIRED: "IMPORT_EXPIRED",
 
+  /** Paying with store credit needs a customer whose store credit covers it. */
+  STORE_CREDIT_INSUFFICIENT: "STORE_CREDIT_INSUFFICIENT",
+  /** A sale can be voided only on its own business date; later it is returned. */
+  VOID_USE_RETURN: "VOID_USE_RETURN",
+  /** A voided sale cannot be returned or voided again. */
+  SALE_VOIDED: "SALE_VOIDED",
   /** A deactivated customer cannot buy as a member, earn points or be given credit. */
   CUSTOMER_INACTIVE: "CUSTOMER_INACTIVE",
 

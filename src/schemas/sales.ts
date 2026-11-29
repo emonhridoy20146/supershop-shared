@@ -106,6 +106,10 @@ export const OVERRIDE_TYPES = [
 ] as const;
 export type OverrideType = (typeof OVERRIDE_TYPES)[number];
 
+/** Where refunded money goes (docs/07 §9.4, D-060): cash from the drawer or store credit. */
+export const REFUND_CHANNELS = ["cash", "store_credit"] as const;
+export type RefundChannelValue = (typeof REFUND_CHANNELS)[number];
+
 // ---------------------------------------------------------------------------------------------
 // Shifts and the cash drawer (POS-11, POS-12, docs/07 §10)
 
@@ -523,4 +527,74 @@ export interface SaleDto {
   readonly voidedAt: string | null;
   readonly voidReason: string | null;
   readonly notes: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Returns and voids (task 3.10, POS-09, POS-10, docs/07 §9)
+
+export const createSaleReturnBodySchema = z.strictObject({
+  /** The return's id: also the idempotency key. */
+  id: idSchema,
+  lines: z
+    .array(
+      z.strictObject({
+        saleItemId: idSchema,
+        qtyMilli: z.int().min(1).max(100_000_000),
+        /** Resaleable goods go back to the selling floor; damaged ones to the damaged location. */
+        restock: z.boolean().default(true),
+      }),
+    )
+    .min(1)
+    .max(MAX_SALE_LINES)
+    .refine((lines) => new Set(lines.map((l) => l.saleItemId)).size === lines.length, {
+      error: "A line is listed twice",
+    }),
+  reason: textSchema(300),
+  /** Where money paid by MFS, card or bank goes back (cash by default, D-060, Q-PR6). */
+  nonCashRefundTo: z.enum(REFUND_CHANNELS).default("cash"),
+  /** A manager's approval for a return after the return window (`return_window`). */
+  approvalId: idSchema.nullable().default(null),
+});
+export type CreateSaleReturnBody = z.input<typeof createSaleReturnBodySchema>;
+
+export const voidSaleBodySchema = z.strictObject({
+  reason: textSchema(300),
+  /** A manager's approval (`void`): a paid sale is voided only with one, on its own day. */
+  approvalId: idSchema,
+});
+export type VoidSaleBody = z.input<typeof voidSaleBodySchema>;
+
+export interface SaleReturnDto {
+  readonly id: string;
+  readonly number: string;
+  readonly sale: { readonly id: string; readonly invoiceNo: string };
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly customer: { readonly id: string; readonly name: string } | null;
+  readonly businessDate: string;
+  readonly returnedAt: string;
+  readonly lines: readonly {
+    readonly saleItemId: string;
+    readonly lineNo: number;
+    readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+    readonly qtyMilli: number;
+    readonly amountPaisa: number;
+    readonly vatPaisa: number;
+    readonly restock: boolean;
+  }[];
+  /** Value of the returned items (their net share): points + credit reduced + refunds. */
+  readonly amountPaisa: number;
+  readonly vatPaisa: number;
+  readonly creditReducedPaisa: number;
+  /** Money given back: cash (rounded) and store credit. */
+  readonly refundPaisa: number;
+  readonly cashRoundingPaisa: number;
+  readonly refunds: readonly {
+    readonly againstMethod: PaymentMethod;
+    readonly to: RefundChannelValue;
+    readonly amountPaisa: number;
+  }[];
+  readonly pointsReversed: number;
+  readonly pointsRestored: number;
+  readonly reason: string;
+  readonly createdBy: { readonly id: string; readonly name: string } | null;
 }

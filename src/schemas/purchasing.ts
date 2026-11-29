@@ -406,6 +406,15 @@ export interface PurchaseOrderDto extends PurchaseOrderListItemDto {
   readonly warnings: readonly PurchaseOrderWarningDto[];
 }
 
+/** `POST /purchase-orders/:id/share`: the link a supplier opens without signing in (PUR-03). */
+export interface PurchaseOrderShareDto {
+  /** Shown once and never stored; a new link replaces the old one. */
+  readonly token: string;
+  readonly path: string;
+  readonly pdfPath: string;
+  readonly expiresAt: string;
+}
+
 export type GoodsReceiptWarningKind =
   | "cost_change"
   | "price_below_cost"

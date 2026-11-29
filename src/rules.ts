@@ -55,6 +55,10 @@ export const BUSINESS_RULES = {
   SELF_APPROVAL: "SELF_APPROVAL",
   /** The action needs an approval (manager PIN or approval request) first. */
   APPROVAL_REQUIRED: "APPROVAL_REQUIRED",
+  /** The approver's PIN is wrong, or they cannot approve this here. */
+  OVERRIDE_REFUSED: "OVERRIDE_REFUSED",
+  /** The approval was used already, has lapsed, or was given for something else. */
+  OVERRIDE_INVALID: "OVERRIDE_INVALID",
 
   // Prices, stock and selling (phases 2–3)
   PRICE_ABOVE_MRP: "PRICE_ABOVE_MRP",

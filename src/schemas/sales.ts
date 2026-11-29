@@ -280,3 +280,47 @@ export interface PosCatalogDto {
   /** Promotions running now or starting within the next 7 days, for this branch. */
   readonly promotions: readonly PricingPromotion[];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Manager approvals by PIN (PRC-06, CRD-04, POS-10, docs/06 §3)
+
+/** The permission an approver needs for each kind of approval. */
+export const OVERRIDE_PERMISSIONS = {
+  discount: "override.discount",
+  price: "override.price",
+  void: "override.void",
+  return: "override.return",
+  return_window: "override.return",
+  credit_limit: "override.credit_limit",
+  no_sale: "override.no_sale",
+} as const satisfies Readonly<Record<OverrideType, string>>;
+
+/** An approval is used by the action it was given for within this time, or it lapses. */
+export const OVERRIDE_TTL_MINUTES = 5;
+
+export const createOverrideBodySchema = z.strictObject({
+  id: idSchema,
+  type: z.enum(OVERRIDE_TYPES),
+  /** The manager approving at the counter. */
+  approverId: idSchema,
+  pin: z.string().regex(/^\d{4,6}$/, { error: "Enter the 4–6 digit PIN" }),
+  reason: textSchema(300),
+  /** What is approved (amounts, lines), checked again by the action that uses it. */
+  details: z.record(z.string(), z.unknown()).default({}),
+});
+export type CreateOverrideBody = z.input<typeof createOverrideBodySchema>;
+
+export const overrideApproversQuerySchema = z.strictObject({ type: z.enum(OVERRIDE_TYPES) });
+
+export interface OverrideDto {
+  readonly id: string;
+  readonly type: OverrideType;
+  readonly requestedBy: { readonly id: string; readonly name: string };
+  readonly approvedBy: { readonly id: string; readonly name: string };
+  readonly reason: string;
+  readonly details: Readonly<Record<string, unknown>>;
+  readonly expiresAt: string;
+  readonly usedAt: string | null;
+  readonly ref: { readonly type: string; readonly id: string } | null;
+  readonly createdAt: string;
+}

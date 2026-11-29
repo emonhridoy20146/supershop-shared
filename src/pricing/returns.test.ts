@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { planRefund, proRata, refundForReturn, returnableMilli } from "./returns";
+
+describe("refund per returned quantity (docs/07 §9.2)", () => {
+  // 3 units with a net of ৳100.00 after discounts (not divisible by 3).
+  const line = { qtyMilli: 3000, netPaisa: 10_000, vatPaisa: 1304, pointsEligiblePaisa: 9000 };
+
+  it("adds up exactly to the line's net however the units come back", () => {
+    const first = refundForReturn({ line, returnedBeforeMilli: 0, returnQtyMilli: 1000 });
+    const second = refundForReturn({ line, returnedBeforeMilli: 1000, returnQtyMilli: 1000 });
+    const third = refundForReturn({ line, returnedBeforeMilli: 2000, returnQtyMilli: 1000 });
+    expect([first.amountPaisa, second.amountPaisa, third.amountPaisa]).toEqual([3333, 3334, 3333]);
+    expect(first.amountPaisa + second.amountPaisa + third.amountPaisa).toBe(10_000);
+    expect(first.vatPaisa + second.vatPaisa + third.vatPaisa).toBe(1304);
+    expect(first.pointsEligiblePaisa).toBe(3000);
+    const all = refundForReturn({ line, returnedBeforeMilli: 0, returnQtyMilli: 3000 });
+    expect(all).toEqual({ amountPaisa: 10_000, vatPaisa: 1304, pointsEligiblePaisa: 9000 });
+  });
+
+  it("refuses to return more than was sold", () => {
+    expect(returnableMilli(line, 2000)).toBe(1000);
+    expect(returnableMilli(line, 3000)).toBe(0);
+    expect(() =>
+      refundForReturn({ line, returnedBeforeMilli: 2500, returnQtyMilli: 1000 }),
+    ).toThrow(RangeError);
+    expect(() => refundForReturn({ line, returnedBeforeMilli: 0, returnQtyMilli: 0 })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("rounds a pro-rata share half-up", () => {
+    expect(proRata(10_000, 1, 3)).toBe(3333);
+    expect(proRata(10_000, 2, 3)).toBe(6667);
+    expect(proRata(-10_000, 2, 3)).toBe(-6667);
+    expect(() => proRata(1, 1, 0)).toThrow(RangeError);
+  });
+});
+
+describe("where a refund goes (docs/07 §8.6, §9.4, §9.5)", () => {
+  it("returns cash as cash, rounded to the cash step", () => {
+    const plan = planRefund({
+      refundPaisa: 9960,
+      sale: {
+        netPaisa: 9960,
+        payments: [{ method: "cash", amountPaisa: 10_000 }],
+        changePaisa: 0,
+        pointsRedeemed: 0,
+        pointsRedeemedValuePaisa: 0,
+      },
+      creditBalancePaisa: null,
+      cashRoundingStepPaisa: 100,
+    });
+    expect(plan).toMatchObject({ cashPaisa: 10_000, cashRoundingPaisa: 40, storeCreditPaisa: 0 });
+  });
+
+  it("gives redeemed points back in proportion and the rest by the original methods", () => {
+    const sale = {
+      netPaisa: 100_000,
+      payments: [
+        { method: "points" as const, amountPaisa: 10_000 },
+        { method: "cash" as const, amountPaisa: 50_000 },
+        { method: "bkash" as const, amountPaisa: 40_000 },
+      ],
+      changePaisa: 0,
+      pointsRedeemed: 100,
+      pointsRedeemedValuePaisa: 10_000,
+    };
+    const plan = planRefund({
+      refundPaisa: 50_000,
+      sale,
+      creditBalancePaisa: null,
+      nonCashRefundTo: "store_credit",
+    });
+    expect(plan.pointsRestored).toBe(50);
+    expect(plan.pointsRestoredValuePaisa).toBe(5000);
+    expect(plan.refunds).toEqual([
+      { againstMethod: "bkash", to: "store_credit", amountPaisa: 20_000 },
+      { againstMethod: "cash", to: "cash", amountPaisa: 25_000 },
+    ]);
+    // The rest of the sale comes back without exceeding any method.
+    const rest = planRefund({
+      refundPaisa: 50_000,
+      sale,
+      previous: {
+        refundedPaisa: 50_000,
+        pointsRestored: 50,
+        byMethod: { bkash: 20_000, cash: 25_000 },
+      },
+      creditBalancePaisa: null,
+    });
+    expect(rest.pointsRestored).toBe(50);
+    expect(rest.refunds).toEqual([
+      { againstMethod: "bkash", to: "cash", amountPaisa: 20_000 },
+      { againstMethod: "cash", to: "cash", amountPaisa: 25_000 },
+    ]);
+  });
+
+  it("reduces the credit balance first on a credit sale, refunding only the excess", () => {
+    const sale = {
+      netPaisa: 30_000,
+      payments: [
+        { method: "credit" as const, amountPaisa: 20_000 },
+        { method: "cash" as const, amountPaisa: 10_000 },
+      ],
+      changePaisa: 0,
+      pointsRedeemed: 0,
+      pointsRedeemedValuePaisa: 0,
+    };
+    const owes = planRefund({ refundPaisa: 15_000, sale, creditBalancePaisa: 50_000 });
+    expect(owes).toMatchObject({ creditReductionPaisa: 15_000, cashPaisa: 0, refunds: [] });
+    const paidOff = planRefund({ refundPaisa: 15_000, sale, creditBalancePaisa: 4000 });
+    expect(paidOff.creditReductionPaisa).toBe(4000);
+    expect(paidOff.cashPaisa).toBe(11_000);
+  });
+
+  it("counts change against the cash paid and refuses refunds above the sale", () => {
+    const sale = {
+      netPaisa: 8000,
+      payments: [{ method: "cash" as const, amountPaisa: 10_000 }],
+      changePaisa: 2000,
+      pointsRedeemed: 0,
+      pointsRedeemedValuePaisa: 0,
+    };
+    expect(planRefund({ refundPaisa: 8000, sale, creditBalancePaisa: null }).cashPaisa).toBe(8000);
+    expect(() => planRefund({ refundPaisa: 8001, sale, creditBalancePaisa: null })).toThrow(
+      RangeError,
+    );
+  });
+});

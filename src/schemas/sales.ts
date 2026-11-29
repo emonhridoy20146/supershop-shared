@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paisa, type Paisa } from "../money";
-import type { PaymentMethod } from "../pricing/constants";
+import { PAYMENT_METHODS, type PaymentMethod } from "../pricing/constants";
 import type {
   CartCharge,
   DiscountKind,
@@ -323,4 +323,204 @@ export interface OverrideDto {
   readonly usedAt: string | null;
   readonly ref: { readonly type: string; readonly id: string } | null;
   readonly createdAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sales (task 3.9, POS-01…06, 15, 16, 18, VAT-01, 06, 07)
+
+export const MAX_SALE_LINES = 500;
+
+const approvalIdSchema = idSchema.nullable().default(null);
+
+/** Every payment method but points (points are given as a number of points). */
+const PAYMENT_METHOD_VALUES_NO_POINTS = PAYMENT_METHODS.filter(
+  (method): method is Exclude<PaymentMethod, "points"> => method !== "points",
+) as [Exclude<PaymentMethod, "points">, ...Exclude<PaymentMethod, "points">[]];
+
+export const manualDiscountSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("percent"),
+    percentBp: z.int().min(1).max(10_000),
+    reason: nullableTextSchema(200).default(null),
+    approvalId: approvalIdSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("amount"),
+    amountPaisa: positivePaisaSchema,
+    reason: nullableTextSchema(200).default(null),
+    approvalId: approvalIdSchema,
+  }),
+]);
+
+export const saleLineInputSchema = z.strictObject({
+  /** Client line id (UUIDv7); priced lines refer back to it. */
+  id: idSchema,
+  variantId: idSchema,
+  qtyMilli: z.int().min(1).max(100_000_000),
+  batchId: idSchema.nullable().default(null),
+  /** The amount printed on a price-embedded scale label (docs/07 §2.4). */
+  labelPricePaisa: positivePaisaSchema.nullable().default(null),
+  priceOverride: z
+    .strictObject({
+      pricePaisa: nonNegativePaisaSchema,
+      reason: nullableTextSchema(200).default(null),
+      approvalId: approvalIdSchema,
+    })
+    .nullable()
+    .default(null),
+  manualDiscount: manualDiscountSchema.nullable().default(null),
+});
+
+export const saleChargeInputSchema = z.strictObject({
+  id: idSchema,
+  type: z.enum(SALE_CHARGE_TYPES),
+  name: textSchema(60),
+  amountPaisa: positivePaisaSchema,
+  vatRateBp: z.int().min(0).max(10_000),
+});
+
+export const salePaymentInputSchema = z.union([
+  z.strictObject({
+    id: idSchema.optional(),
+    method: z.enum(PAYMENT_METHOD_VALUES_NO_POINTS),
+    amountPaisa: positivePaisaSchema,
+    reference: nullableTextSchema(60).default(null),
+    cardBin: z
+      .string()
+      .regex(/^\d{4,8}$/, { error: "Only the first 4 to 8 card digits" })
+      .nullable()
+      .default(null),
+    campaignCode: z.string().trim().toUpperCase().max(40).nullable().default(null),
+    approvalId: approvalIdSchema,
+  }),
+  z.strictObject({
+    id: idSchema.optional(),
+    method: z.literal("points"),
+    points: z.int().min(1).max(10_000_000),
+  }),
+]);
+
+export const createSaleBodySchema = z.strictObject({
+  /** The sale's id: also the idempotency key (POS-18). */
+  id: idSchema,
+  customerId: idSchema.nullable().default(null),
+  lines: z.array(saleLineInputSchema).min(1).max(MAX_SALE_LINES),
+  charges: z.array(saleChargeInputSchema).max(10).default([]),
+  couponCodes: z.array(z.string().trim().toUpperCase().min(1).max(40)).max(5).default([]),
+  billDiscount: manualDiscountSchema.nullable().default(null),
+  payments: z.array(salePaymentInputSchema).min(1).max(10),
+  declinedRewardPromotionIds: z.array(idSchema).max(50).default([]),
+  /** What the counter showed; the server prices the sale again and refuses a difference. */
+  expectedTotalPaisa: nonNegativePaisaSchema,
+  notes: nullableTextSchema(500).default(null),
+});
+export type CreateSaleBody = z.input<typeof createSaleBodySchema>;
+
+export const saleListQuerySchema = listQuerySchema({
+  sort: ["soldAt", "totalPaisa"],
+  defaultSort: "-soldAt",
+  filters: {
+    ...dateRangeQueryShape,
+    status: z.enum([...SALE_STATUSES, "all"]).default("all"),
+    terminalId: idSchema.optional(),
+    cashierId: idSchema.optional(),
+    customerId: idSchema.optional(),
+    shiftId: idSchema.optional(),
+    needsReview: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface SaleLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly lineRef: string;
+  readonly sourceLineRef: string | null;
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly batchId: string | null;
+  readonly qtyMilli: number;
+  readonly listUnitPricePaisa: number;
+  readonly unitPricePaisa: number;
+  readonly priceSource: SalePriceSource;
+  readonly mrpPaisa: number | null;
+  readonly grossPaisa: number;
+  readonly discountPaisa: number;
+  readonly discountKind: SaleDiscountKind | null;
+  readonly promotionId: string | null;
+  readonly isReward: boolean;
+  readonly lineTotalPaisa: number;
+  readonly billDiscountPaisa: number;
+  readonly netPaisa: number;
+  readonly vatRateBp: number;
+  readonly vatPaisa: number;
+  readonly returnedMilli: number;
+  /** Only with `cost.view`. */
+  readonly unitCostPaisa?: number;
+  readonly wentNegative: boolean;
+}
+
+export interface SaleDto {
+  readonly id: string;
+  readonly invoiceNo: string;
+  readonly soldAt: string;
+  readonly businessDate: string;
+  readonly status: SaleStatus;
+  readonly origin: SaleOrigin;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly terminal: { readonly id: string; readonly code: string };
+  readonly shift: { readonly id: string; readonly number: string } | null;
+  readonly cashier: { readonly id: string; readonly name: string };
+  readonly customer: { readonly id: string; readonly code: string; readonly name: string } | null;
+  readonly lines: readonly SaleLineDto[];
+  readonly charges: readonly {
+    readonly type: SaleChargeType;
+    readonly name: string;
+    readonly amountPaisa: number;
+    readonly vatRateBp: number;
+    readonly vatPaisa: number;
+  }[];
+  readonly payments: readonly {
+    readonly method: PaymentMethod;
+    readonly amountPaisa: number;
+    readonly reference: string | null;
+  }[];
+  readonly promotions: readonly {
+    readonly promotionId: string;
+    readonly name: string;
+    readonly discountPaisa: number;
+    readonly couponId: string | null;
+  }[];
+  readonly totals: {
+    readonly subtotalPaisa: number;
+    readonly lineDiscountPaisa: number;
+    readonly billDiscountPaisa: number;
+    readonly discountPaisa: number;
+    readonly chargesPaisa: number;
+    readonly netPaisa: number;
+    readonly vatPaisa: number;
+    readonly roundingPaisa: number;
+    readonly totalPaisa: number;
+    readonly paidPaisa: number;
+    readonly changePaisa: number;
+    readonly creditPaisa: number;
+  };
+  readonly vatBreakdown: readonly {
+    readonly vatRateBp: number;
+    readonly netPaisa: number;
+    readonly vatPaisa: number;
+  }[];
+  readonly points: {
+    readonly earned: number;
+    readonly redeemed: number;
+    readonly redeemedValuePaisa: number;
+  };
+  readonly vatRegistered: boolean;
+  readonly bin: string | null;
+  readonly pricingHash: string;
+  readonly needsReview: boolean;
+  readonly voidedAt: string | null;
+  readonly voidReason: string | null;
+  readonly notes: string | null;
 }

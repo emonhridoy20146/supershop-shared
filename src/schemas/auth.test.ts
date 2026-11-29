@@ -53,3 +53,30 @@ describe("pinSchema", () => {
     expect(isWeakPin("1212")).toBe(false);
   });
 });
+
+describe("auth request schemas", () => {
+  it("login trims the identifier and defaults to the web client", async () => {
+    const { loginBodySchema } = await import("./auth");
+    expect(loginBodySchema.parse({ identifier: " owner ", password: "x" })).toEqual({
+      identifier: "owner",
+      password: "x",
+      client: "web",
+    });
+    expect(loginBodySchema.safeParse({ identifier: "", password: "x" }).success).toBe(false);
+    expect(
+      loginBodySchema.safeParse({ identifier: "a", password: "x", role: "owner" }).success,
+    ).toBe(false);
+  });
+
+  it("password change applies the policy to the new password only", async () => {
+    const { changePasswordBodySchema } = await import("./auth");
+    expect(
+      changePasswordBodySchema.safeParse({ currentPassword: "old", newPassword: "new long phrase" })
+        .success,
+    ).toBe(true);
+    expect(
+      changePasswordBodySchema.safeParse({ currentPassword: "old", newPassword: "1234567890" })
+        .success,
+    ).toBe(false);
+  });
+});

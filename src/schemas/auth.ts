@@ -116,3 +116,80 @@ export const pinSchema = z
   .refine((value) => !isWeakPin(value), {
     error: "Avoid repeated or sequential digits such as 1111 or 1234",
   });
+
+// ---------------------------------------------------------------------------------------------
+// Requests and responses of /auth (docs/04-api-conventions.md)
+
+export const SESSION_CLIENTS = ["web", "desktop", "mobile"] as const;
+export type SessionClient = (typeof SESSION_CLIENTS)[number];
+
+/** Staff sign-in with a phone number or a username (AUTH-01). */
+export const loginBodySchema = z.strictObject({
+  identifier: z
+    .string()
+    .trim()
+    .min(1, { error: "Enter your phone number or username" })
+    .max(100, { error: "Use at most 100 characters" }),
+  password: passwordInputSchema,
+  /** `web` gets an httpOnly cookie; `desktop` and `mobile` get a bearer token. */
+  client: z.enum(SESSION_CLIENTS).default("web"),
+});
+export type LoginBody = z.input<typeof loginBodySchema>;
+
+export const changePasswordBodySchema = z.strictObject({
+  currentPassword: passwordInputSchema,
+  newPassword: passwordSchema,
+});
+export type ChangePasswordBody = z.input<typeof changePasswordBodySchema>;
+
+export const revokeAllSessionsBodySchema = z.strictObject({
+  /** Keep the session making this request signed in (default). */
+  keepCurrent: z.boolean().default(true),
+});
+
+export interface MeBranchDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+export interface MeDto {
+  readonly user: {
+    readonly id: string;
+    readonly type: "staff" | "supplier" | "customer";
+    readonly name: string;
+    readonly username: string | null;
+    readonly phone: string | null;
+    readonly email: string | null;
+    readonly mustChangePassword: boolean;
+    readonly hasPin: boolean;
+    readonly lastLoginAt: string | null;
+  };
+  readonly roles: readonly { readonly id: string; readonly key: string; readonly name: string }[];
+  readonly permissions: readonly string[];
+  readonly isOwner: boolean;
+  /** Active branches the user may act in (every active branch for an owner). */
+  readonly branches: readonly MeBranchDto[];
+  readonly session: {
+    readonly id: string;
+    readonly client: SessionClient;
+    readonly createdAt: string;
+    readonly expiresAt: string;
+  };
+}
+
+/** Sign-in result. `token` is present only for desktop and mobile clients. */
+export interface LoginResultDto extends MeDto {
+  readonly token?: string;
+}
+
+export interface SessionDto {
+  readonly id: string;
+  readonly client: SessionClient;
+  readonly ip: string | null;
+  readonly userAgent: string | null;
+  readonly createdAt: string;
+  readonly lastSeenAt: string;
+  readonly expiresAt: string;
+  readonly current: boolean;
+}

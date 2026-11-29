@@ -1,16 +1,93 @@
-/** System roles. Permissions per role are defined in docs/01-requirements.md §3. */
-export const ROLES = [
-  "owner",
-  "manager",
-  "cashier",
-  "inventory",
-  "accountant",
-  "delivery",
-  "supplier",
-  "customer",
-] as const;
+/**
+ * System roles. Summaries come from docs/01-requirements.md §3; the default permissions of each
+ * role are in `permissions.ts` (`DEFAULT_ROLE_PERMISSIONS`).
+ *
+ * Roles for later phases (warehouse, purchaser, hr, auditor, marketing, support, sales_rep,
+ * b2b_buyer) are added by the tasks that build those modules (6.1, 7.1).
+ */
 
-export type Role = (typeof ROLES)[number];
+/** Who a role or permission is for. Staff permissions can never be granted to external users. */
+export type Audience = "staff" | "supplier" | "customer";
+
+export interface SystemRoleDefinition {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string;
+  readonly audience: Audience;
+  /** A locked role cannot be edited, archived, or reset: the owner always has every permission. */
+  readonly locked: boolean;
+}
+
+export const SYSTEM_ROLE_DEFINITIONS = [
+  {
+    key: "owner",
+    name: "Owner",
+    description:
+      "Everything, all branches. The only role that manages roles, sees profit and changes settings.",
+    audience: "staff",
+    locked: true,
+  },
+  {
+    key: "manager",
+    name: "Manager",
+    description:
+      "Runs one or more branches: approvals, purchasing, stock, staff shifts and branch reports. No system settings.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "cashier",
+    name: "Cashier",
+    description:
+      "POS only: sell, take payment, hold and recall bills, open and close own shift. Returns, voids and overrides need a manager PIN.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "inventory",
+    name: "Inventory",
+    description:
+      "Products (no cost or price approval), purchase receiving, transfers, stock counts and labels.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "accountant",
+    name: "Accountant",
+    description:
+      "Supplier payments, customer collections, expenses, accounting and VAT reports. Read-only on sales and stock.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "delivery",
+    name: "Delivery",
+    description:
+      "Sees assigned online orders, updates delivery status and records cash-on-delivery collection.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "supplier",
+    name: "Supplier",
+    description:
+      "External. Read-only view of own purchase orders, receipts, returns, payments and balance.",
+    audience: "supplier",
+    locked: false,
+  },
+  {
+    key: "customer",
+    name: "Customer",
+    description: "External. Own profile, addresses, orders, points and credit balance.",
+    audience: "customer",
+    locked: false,
+  },
+] as const satisfies readonly SystemRoleDefinition[];
+
+export type Role = (typeof SYSTEM_ROLE_DEFINITIONS)[number]["key"];
+
+/** Keys of the seeded system roles. */
+export const ROLES: readonly Role[] = SYSTEM_ROLE_DEFINITIONS.map((role) => role.key);
 
 /** Roles that belong to shop staff (as opposed to external parties). */
 export const STAFF_ROLES = [
@@ -21,3 +98,15 @@ export const STAFF_ROLES = [
   "accountant",
   "delivery",
 ] as const satisfies readonly Role[];
+
+export const OWNER_ROLE = "owner" satisfies Role;
+
+export function isSystemRole(key: string): key is Role {
+  return (ROLES as readonly string[]).includes(key);
+}
+
+export function systemRoleDefinition(key: Role): SystemRoleDefinition {
+  const definition = SYSTEM_ROLE_DEFINITIONS.find((role) => role.key === key);
+  if (!definition) throw new RangeError(`unknown system role: ${key}`);
+  return definition;
+}

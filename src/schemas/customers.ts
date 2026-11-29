@@ -3,6 +3,7 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import { addPaisa } from "../money";
 import {
   activeFilterSchema,
   basisPointsSchema,
@@ -533,3 +534,75 @@ export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryTyp
   restore: "Given back on a void or return",
   adjust: "Adjusted by hand",
 };
+
+// ---------------------------------------------------------------------------------------------
+// Collections (CRD-06): payments received from credit customers at any branch
+
+/** Methods a credit customer can pay their dues with (not credit, points or store value). */
+export const COLLECTION_METHODS = [
+  "cash",
+  "bkash",
+  "nagad",
+  "rocket",
+  "card",
+  "bank",
+  "bangla_qr",
+] as const;
+export type CollectionMethod = (typeof COLLECTION_METHODS)[number];
+
+export const createCustomerPaymentBodySchema = z
+  .strictObject({
+    id: idSchema,
+    customerId: idSchema,
+    method: z.enum(COLLECTION_METHODS),
+    amountPaisa: positivePaisaSchema,
+    /** MFS transaction id, card approval code or bank reference. */
+    reference: nullableTextSchema(60).default(null),
+    notes: nullableTextSchema(300).default(null),
+    /** Chosen bills; empty = oldest first (docs/07 §8.5). */
+    allocations: z
+      .array(z.strictObject({ itemId: idSchema, amountPaisa: positivePaisaSchema }))
+      .max(200)
+      .default([]),
+  })
+  .refine((body) => body.method === "cash" || body.reference !== null, {
+    error: "Give the transaction or approval reference",
+    path: ["reference"],
+  })
+  .refine(
+    (body) =>
+      body.allocations.length === 0 ||
+      addPaisa(...body.allocations.map((a) => a.amountPaisa)) === body.amountPaisa,
+    { error: "The bills chosen must add up to the amount", path: ["allocations"] },
+  );
+export type CreateCustomerPaymentBody = z.input<typeof createCustomerPaymentBodySchema>;
+
+export const customerPaymentListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "amountPaisa"],
+  defaultSort: "-createdAt",
+  filters: {
+    ...dateRangeQueryShape,
+    customerId: idSchema.optional(),
+    method: z.enum(COLLECTION_METHODS).optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface CustomerPaymentDto {
+  readonly id: string;
+  readonly number: string;
+  readonly customer: { readonly id: string; readonly code: string; readonly name: string };
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly businessDate: string;
+  readonly method: CollectionMethod;
+  readonly amountPaisa: number;
+  readonly reference: string | null;
+  readonly notes: string | null;
+  readonly allocations: readonly {
+    readonly itemId: string;
+    readonly reference: string;
+    readonly amountPaisa: number;
+  }[];
+  readonly shiftId: string | null;
+  readonly createdBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}

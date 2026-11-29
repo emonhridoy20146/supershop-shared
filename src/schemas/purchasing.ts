@@ -364,7 +364,14 @@ export interface PurchaseOrderDto extends PurchaseOrderListItemDto {
   readonly shareExpiresAt: string | null;
 }
 
-export type GoodsReceiptWarningKind = "cost_change" | "price_below_cost" | "price_above_batch_mrp";
+export type GoodsReceiptWarningKind =
+  | "cost_change"
+  | "price_below_cost"
+  | "price_above_batch_mrp"
+  /** PUR-08: the bill's unit cost differs from the purchase order line's (beyond rounding). */
+  | "po_cost_mismatch"
+  /** PUR-08: a receipt against a purchase order brings a product that is not on the order. */
+  | "not_on_order";
 
 export interface GoodsReceiptWarningDto {
   readonly lineNo: number;
@@ -377,6 +384,9 @@ export interface GoodsReceiptWarningDto {
   readonly changeBp?: number;
   readonly pricePaisa?: number;
   readonly mrpPaisa?: number;
+  /** `po_cost_mismatch`: the order line's unit cost and the bill's. */
+  readonly orderCostPaisa?: number;
+  readonly billCostPaisa?: number;
 }
 
 export interface GoodsReceiptLineDto {

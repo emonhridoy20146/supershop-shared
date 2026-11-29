@@ -121,6 +121,8 @@ export const BUSINESS_RULES = {
   EXPIRY_REQUIRED: "EXPIRY_REQUIRED",
   /** A goods receipt with cost warnings is posted only after they are acknowledged (PUR-06). */
   COST_WARNINGS_UNACKNOWLEDGED: "COST_WARNINGS_UNACKNOWLEDGED",
+  /** The supplier's invoice number is already on a posted receipt of that supplier (PUR-08). */
+  DUPLICATE_SUPPLIER_INVOICE: "DUPLICATE_SUPPLIER_INVOICE",
   LOCATION_INACTIVE: "LOCATION_INACTIVE",
   /** A location with stock, or the branch's default location, cannot be deactivated. */
   LOCATION_IN_USE: "LOCATION_IN_USE",

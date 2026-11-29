@@ -172,6 +172,10 @@ export const BUSINESS_RULES = {
   CREDIT_LIMIT: "CREDIT_LIMIT",
   CREDIT_OVERDUE: "CREDIT_OVERDUE",
   CREDIT_OVERRIDE_CEILING: "CREDIT_OVERRIDE_CEILING",
+  /** A payment, return or credit adjustment larger than what the customer owes. */
+  CREDIT_EXCEEDS_BALANCE: "CREDIT_EXCEEDS_BALANCE",
+  /** The customer already has a credit account. */
+  CREDIT_ACCOUNT_EXISTS: "CREDIT_ACCOUNT_EXISTS",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

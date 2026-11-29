@@ -7,13 +7,16 @@ import {
   activeFilterSchema,
   basisPointsSchema,
   bdMobileSchema,
+  businessDateSchema,
   dateRangeQueryShape,
   idSchema,
   ifUnmodifiedSinceSchema,
   isOrderedDateRange,
   listQuerySchema,
+  nonNegativePaisaSchema,
   nullableTextSchema,
   ORDERED_RANGE_ERROR,
+  positivePaisaSchema,
   textSchema,
 } from "./common";
 import { emailSchema } from "./users";
@@ -314,4 +317,207 @@ export interface CustomerSalesSummaryDto {
   readonly totalPaisa: number;
   readonly firstSaleAt: string | null;
   readonly lastSaleAt: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Credit accounts (CRD-01…05, 10)
+
+/** What an open item of a credit account comes from. */
+export const CREDIT_ITEM_SOURCES = ["sale", "opening", "adjustment"] as const;
+export type CreditItemSource = (typeof CREDIT_ITEM_SOURCES)[number];
+
+const creditTermsShape = {
+  /** Days until a credit sale falls due (CRD-01). */
+  termsDays: z.int().min(0).max(365),
+  /** Days past due before new credit sales are refused (docs/07 §8.2). */
+  graceDays: z.int().min(0).max(365),
+};
+
+export const openCreditAccountBodySchema = z.strictObject({
+  customerId: idSchema,
+  limitPaisa: nonNegativePaisaSchema,
+  termsDays: creditTermsShape.termsDays.default(30),
+  graceDays: creditTermsShape.graceDays.default(0),
+  reason: textSchema(300),
+});
+export type OpenCreditAccountBody = z.input<typeof openCreditAccountBodySchema>;
+
+export const updateCreditAccountBodySchema = z
+  .strictObject({
+    termsDays: creditTermsShape.termsDays.optional(),
+    graceDays: creditTermsShape.graceDays.optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+
+/** CRD-02: only with `credit.limit.update`, always with a reason. */
+export const changeCreditLimitBodySchema = z.strictObject({
+  limitPaisa: nonNegativePaisaSchema,
+  reason: textSchema(300),
+  ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+});
+
+export const changeCreditStatusBodySchema = z.strictObject({
+  status: z.enum(CREDIT_ACCOUNT_STATUSES),
+  reason: textSchema(300),
+});
+
+/** Debts from before the system (the paper baki khata), each with its own due date. */
+export const creditOpeningBalanceBodySchema = z.strictObject({
+  id: idSchema,
+  amountPaisa: positivePaisaSchema,
+  /** When the old bill was due; past dates are allowed. */
+  dueDate: businessDateSchema,
+  /** The bill or khata page it comes from. */
+  reference: textSchema(60),
+  reason: textSchema(300),
+});
+
+/**
+ * A correction of the balance with a reason. A debit adds an open item; a credit settles open
+ * items oldest first (and needs `credit.write_off`: it lowers what the customer owes).
+ */
+export const creditAdjustmentBodySchema = z
+  .strictObject({
+    id: idSchema,
+    direction: z.enum(["debit", "credit"]),
+    amountPaisa: positivePaisaSchema,
+    dueDate: businessDateSchema.nullable().default(null),
+    reference: textSchema(60),
+    reason: textSchema(300),
+  })
+  .refine((body) => body.direction === "credit" || body.dueDate !== null, {
+    error: "Give the date the amount falls due",
+    path: ["dueDate"],
+  })
+  .refine((body) => body.direction === "debit" || body.dueDate === null, {
+    error: "A credit adjustment has no due date",
+    path: ["dueDate"],
+  });
+
+export const creditCheckBodySchema = z.strictObject({
+  /** The credit part of the bill being rung up. */
+  amountPaisa: positivePaisaSchema,
+});
+
+export const creditAccountListQuerySchema = listQuerySchema({
+  sort: ["name", "balance", "overdueSince", "createdAt"],
+  defaultSort: "name",
+  filters: {
+    status: z.enum([...CREDIT_ACCOUNT_STATUSES, "all"]).default("all"),
+    overdue: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+    withBalance: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+  },
+});
+
+export const creditLedgerQuerySchema = listQuerySchema({
+  sort: ["createdAt"],
+  defaultSort: "createdAt",
+  filters: { ...dateRangeQueryShape },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const creditOpenItemsQuerySchema = listQuerySchema({
+  sort: ["dueDate", "businessDate"],
+  defaultSort: "dueDate",
+  filters: {
+    status: z.enum([...CREDIT_INVOICE_STATUSES, "all"]).default("open"),
+  },
+});
+
+export interface CreditAccountDto {
+  readonly customer: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  };
+  readonly status: CreditAccountStatus;
+  readonly statusReason: string | null;
+  readonly limitPaisa: number;
+  readonly termsDays: number;
+  readonly graceDays: number;
+  /** What the customer owes now. */
+  readonly balancePaisa: number;
+  /** `limit − balance`, never below zero. */
+  readonly availablePaisa: number;
+  /** Earliest due date of an open item that is past due. */
+  readonly overdueSince: string | null;
+  /** True when an open item is past due by more than the grace days: new credit is refused. */
+  readonly overdueBlocked: boolean;
+  readonly openItemCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreditLimitChangeDto {
+  readonly id: string;
+  readonly oldLimitPaisa: number | null;
+  readonly newLimitPaisa: number;
+  readonly reason: string;
+  readonly changedBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}
+
+export interface CustomerLedgerEntryDto {
+  readonly id: string;
+  readonly type: CustomerLedgerType;
+  readonly businessDate: string;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string } | null;
+  readonly ref: { readonly type: string; readonly id: string } | null;
+  readonly debitPaisa: number;
+  readonly creditPaisa: number;
+  readonly balanceAfterPaisa: number;
+  readonly dueDate: string | null;
+  readonly note: string | null;
+  readonly createdBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}
+
+/** CRD-05 statement page: the balance before the period and the entries in it. */
+export interface CustomerLedgerPageDto {
+  readonly openingBalancePaisa: number;
+  readonly closingBalancePaisa: number;
+  readonly entries: readonly CustomerLedgerEntryDto[];
+}
+
+export interface CreditItemDto {
+  readonly id: string;
+  readonly source: CreditItemSource;
+  readonly saleId: string | null;
+  readonly reference: string;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly businessDate: string;
+  readonly dueDate: string;
+  readonly amountPaisa: number;
+  readonly paidPaisa: number;
+  readonly creditedPaisa: number;
+  readonly outstandingPaisa: number;
+  readonly status: CreditInvoiceStatus;
+  /** Days past the due date today (0 when not yet due). */
+  readonly daysOverdue: number;
+}
+
+export type CreditCheckProblem = "CREDIT_ACCOUNT_INACTIVE" | "CREDIT_LIMIT" | "CREDIT_OVERDUE";
+
+/** What the POS shows before a credit payment (CRD-03, CRD-04). */
+export interface CreditCheckDto {
+  readonly allowed: boolean;
+  readonly problems: readonly CreditCheckProblem[];
+  /** A manager PIN can approve it (limit or overdue, within the ceiling; never a closed account). */
+  readonly overridable: boolean;
+  readonly status: CreditAccountStatus | null;
+  readonly limitPaisa: number;
+  readonly balancePaisa: number;
+  readonly availablePaisa: number;
+  /** The most an approved override may bring the balance to (`limit × (1 + ceiling)`). */
+  readonly overrideCeilingPaisa: number;
+  readonly overdueSince: string | null;
 }

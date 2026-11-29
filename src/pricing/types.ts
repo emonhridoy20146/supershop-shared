@@ -166,8 +166,8 @@ export interface PricingItem {
   /** PRC-17: excluded from promotions and member discounts (item flag or any category flag). */
   readonly promotionExcluded?: boolean;
   /**
-   * PRC-18: no promotion, coupon, free item, member or manual discount of any kind (infant
-   * formula under the Breast-milk Substitutes Act).
+   * PRC-18: no promotion, coupon, free item, member or manual discount of any kind, and no tier,
+   * customer, contract or markdown price (infant formula under the Breast-milk Substitutes Act).
    */
   readonly discountRestricted?: boolean;
   /** Earns no loyalty points (excluded categories, docs/07 §11.1). */

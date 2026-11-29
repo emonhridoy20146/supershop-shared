@@ -461,7 +461,12 @@ describe("line promotions (PRC-04, PRC-05)", () => {
   });
 
   it("never discounts infant formula in any way (PRC-18)", () => {
-    const formula = item({ sku: "INF", discountRestricted: true });
+    const formula = item({
+      sku: "INF",
+      discountRestricted: true,
+      tiers: [{ minQtyMilli: 1000, pricePaisa: 9000 }],
+      groupPrices: [{ groupId: "g", pricePaisa: 8000 }],
+    });
     const all = promotion({ type: "percent", percentBp: 1000 }, { appliesToAll: true });
     const billWide = promotion({
       type: "bill_discount",

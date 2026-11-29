@@ -343,6 +343,7 @@ function checkInvariants(test: Case, result: PricingResult): void {
     const item = items.get(l.variantId);
     if (item?.discountRestricted) {
       expect(l.lineDiscountPaisa + l.billDiscountPaisa).toBe(0);
+      expect(["base", "zone", "branch", "mrp_cap", "override", "label"]).toContain(l.priceSource);
     }
     if (item?.promotionExcluded) {
       expect(l.isReward).toBe(false);

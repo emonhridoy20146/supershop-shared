@@ -11,6 +11,7 @@ import { businessDateOf } from "../dates";
 import {
   addPaisa,
   allocate,
+  formatBDT,
   lineAmount,
   paisa,
   percentOf,
@@ -655,7 +656,7 @@ function minBillIssue(compiled: CompiledPromotion, coupon: PricingCoupon | null)
   const code = compiled.couponCode ?? "";
   return issue(
     "COUPON_MIN_BILL",
-    `Coupon ${code} needs a bill of at least ৳${((coupon?.minBillPaisa ?? 0) / 100).toFixed(2)}`,
+    `Coupon ${code} needs a bill of at least ${formatBDT(paisa(coupon?.minBillPaisa ?? 0))}`,
     {
       couponCode: code,
       promotionId: compiled.promotion.id,

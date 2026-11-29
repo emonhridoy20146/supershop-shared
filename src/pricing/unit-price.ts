@@ -103,7 +103,9 @@ export function resolveUnitPrice(input: {
 
   let price = list.pricePaisa;
   let source: PriceSource = list.source;
-  if (line.labelPricePaisa == null) {
+  // PRC-18: restricted items (infant formula) sell at the shelf price only — no tier, customer,
+  // contract or markdown price, which would work as a discount.
+  if (line.labelPricePaisa == null && item.discountRestricted !== true) {
     const candidates: [number | null, PriceSource][] = [
       [quantityPrice(item.tiers, input.aggregateQtyMilli), "tier"],
       [
@@ -138,7 +140,7 @@ export function resolveUnitPrice(input: {
         source = candidateSource;
       }
     }
-  } else {
+  } else if (line.labelPricePaisa != null) {
     source = "label";
   }
 

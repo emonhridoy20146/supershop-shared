@@ -598,3 +598,88 @@ export interface SaleReturnDto {
   readonly reason: string;
   readonly createdBy: { readonly id: string; readonly name: string } | null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Receipts (task 3.12, POS-08, VAT-02)
+
+export const createReceiptLinkBodySchema = z.strictObject({
+  /** How long the link opens the receipt (default 30 days, at most 90). */
+  validDays: z.int().min(1).max(90).default(30),
+});
+
+export const receiptTokenParamSchema = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, { error: "Invalid link" }),
+});
+
+export interface ReceiptLinkDto {
+  /** Shown once; only its hash is stored. */
+  readonly token: string;
+  /** The web path that shows the receipt (`/r/<token>`). */
+  readonly path: string;
+  readonly expiresAt: string;
+}
+
+/** Everything a receipt prints, in the Mushak-6.3 layout when the business is VAT-registered. */
+export interface ReceiptDto {
+  readonly kind: "tax_invoice" | "receipt";
+  /** VAT-02: the Mushak-6.3 heading fields (null when not VAT-registered). */
+  readonly mushak: {
+    readonly form: "Mushak-6.3";
+    readonly bin: string | null;
+    readonly registeredName: string;
+    readonly registeredAddress: string | null;
+  } | null;
+  readonly business: {
+    readonly name: string;
+    readonly address: string | null;
+    readonly phone: string | null;
+    readonly tradeLicenceNo: string | null;
+  };
+  readonly branch: {
+    readonly code: string;
+    readonly name: string;
+    readonly address: string | null;
+    readonly phone: string | null;
+  };
+  readonly invoiceNo: string;
+  readonly soldAt: string;
+  readonly businessDate: string;
+  readonly terminalCode: string;
+  /** Left out of the public receipt link. */
+  readonly cashierName: string | null;
+  readonly customer: {
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  } | null;
+  readonly lines: readonly {
+    readonly lineNo: number;
+    readonly sku: string;
+    readonly name: string;
+    readonly qtyMilli: number;
+    readonly unitPricePaisa: number;
+    readonly mrpPaisa: number | null;
+    readonly discountPaisa: number;
+    readonly netPaisa: number;
+    readonly vatRateBp: number;
+    readonly vatPaisa: number;
+    readonly isReward: boolean;
+  }[];
+  readonly charges: readonly { readonly name: string; readonly amountPaisa: number }[];
+  readonly totals: SaleDto["totals"];
+  readonly vatBreakdown: SaleDto["vatBreakdown"];
+  readonly payments: readonly {
+    readonly method: PaymentMethod;
+    readonly amountPaisa: number;
+    /** Only the last 4 characters of a transaction or approval reference. */
+    readonly reference: string | null;
+  }[];
+  readonly savingsPaisa: number;
+  readonly points: { readonly earned: number; readonly redeemed: number } | null;
+  readonly status: SaleStatus;
+  /** A reprint carries the DUPLICATE mark (POS-08). */
+  readonly duplicate: boolean;
+  readonly printCount: number;
+  /** Printed as a barcode: the return counter scans it. */
+  readonly barcode: string;
+}

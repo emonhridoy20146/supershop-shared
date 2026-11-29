@@ -789,6 +789,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "sale.reprint",
     "product.view",
     "credit.collect",
+    // Find the customer at the counter by phone and register new ones (CUS-01, POS-14).
+    "customer.view",
+    "customer.create",
   ],
   inventory: [
     "product.view",

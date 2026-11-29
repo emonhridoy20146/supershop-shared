@@ -164,6 +164,9 @@ export const BUSINESS_RULES = {
   IMPORT_HAS_ERRORS: "IMPORT_HAS_ERRORS",
   IMPORT_EXPIRED: "IMPORT_EXPIRED",
 
+  /** A deactivated customer cannot buy as a member, earn points or be given credit. */
+  CUSTOMER_INACTIVE: "CUSTOMER_INACTIVE",
+
   // Credit (phase 3)
   CREDIT_ACCOUNT_INACTIVE: "CREDIT_ACCOUNT_INACTIVE",
   CREDIT_LIMIT: "CREDIT_LIMIT",

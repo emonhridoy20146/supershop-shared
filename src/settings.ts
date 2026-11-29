@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 
-export type SettingGroup = "sales" | "credit" | "pos" | "purchasing" | "inventory";
+export type SettingGroup = "sales" | "credit" | "pos" | "purchasing" | "inventory" | "loyalty";
 
 export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
   readonly label: string;
@@ -102,6 +102,56 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.boolean(),
     defaultValue: false,
+  }),
+  "loyalty.enabled": define({
+    label: "Loyalty points",
+    description:
+      "When on, identified customers earn points on their purchases and can pay with them (CUS-03).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "loyalty.earnUnitPaisa": define({
+    label: "Points are earned per",
+    description: "Spend (after discounts, excluding the part paid with points) that earns points.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(100).max(10_000_000),
+    defaultValue: 10_000,
+  }),
+  "loyalty.pointsPerUnit": define({
+    label: "Points earned per unit of spend",
+    description: "How many points each full unit of spend earns.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(1000),
+    defaultValue: 1,
+  }),
+  "loyalty.redeemValuePaisa": define({
+    label: "Value of one point",
+    description: "What one point pays when it is redeemed.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(100_000),
+    defaultValue: 100,
+  }),
+  "loyalty.minRedeemPoints": define({
+    label: "Minimum redemption",
+    description: "Points are redeemed in multiples of this many points.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(100_000),
+    defaultValue: 10,
+  }),
+  "loyalty.expiryMonths": define({
+    label: "Points expire after (months)",
+    description:
+      "Points not used within this many months of earning expire, oldest first. 0 = never.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(0).max(120),
+    defaultValue: 12,
   }),
   "inventory.adjustmentApprovalThresholdPaisa": define({
     label: "Adjustment approval threshold",

@@ -145,6 +145,8 @@ export const createCategoryBodySchema = z.strictObject({
   parentId: idSchema.nullable().default(null),
   sortOrder: z.int().min(0).max(100_000).default(0),
   imageFileId: idSchema.nullable().default(null),
+  /** CUS-03: purchases in this category (and below it) earn no loyalty points. */
+  pointsExcluded: z.boolean().default(false),
 });
 export type CreateCategoryBody = z.input<typeof createCategoryBodySchema>;
 
@@ -155,6 +157,7 @@ export const updateCategoryBodySchema = z
     parentId: idSchema.nullable().optional(),
     sortOrder: z.int().min(0).max(100_000).optional(),
     imageFileId: idSchema.nullable().optional(),
+    pointsExcluded: z.boolean().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -186,6 +189,8 @@ export interface CategoryDto {
   readonly depth: number;
   readonly sortOrder: number;
   readonly image: FileRefDto | null;
+  /** Earns no loyalty points (this category's own flag; one above it also excludes it). */
+  readonly pointsExcluded: boolean;
   readonly isActive: boolean;
   readonly productCount: number;
   readonly childCount: number;

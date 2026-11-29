@@ -11,6 +11,7 @@ import {
   activeFilterSchema,
   basisPointsSchema,
   booleanQuerySchema,
+  businessDateSchema,
   idSchema,
   ifUnmodifiedSinceSchema,
   listQuerySchema,
@@ -50,6 +51,22 @@ export const STORAGE_CONDITION_LABELS: Readonly<Record<StorageCondition, string>
   chilled: "Chilled (2–8 °C)",
   frozen: "Frozen (−18 °C or colder)",
 };
+
+/**
+ * Legally restricted product classes (CAT-20). They drive rules elsewhere: banned packaging cannot
+ * be ordered or received (CAT-22); tobacco and infant formula rules follow at the POS (CAT-21),
+ * in promotions and in the online store.
+ */
+export const RESTRICTED_CLASSES = ["tobacco", "infant_formula", "banned_packaging"] as const;
+export type RestrictedClass = (typeof RESTRICTED_CLASSES)[number];
+export const RESTRICTED_CLASS_LABELS: Readonly<Record<RestrictedClass, string>> = {
+  tobacco: "Tobacco",
+  infant_formula: "Infant formula (breast-milk substitute)",
+  banned_packaging: "Banned packaging (e.g. polythene bags)",
+};
+
+/** Search synonyms and transliterations per product (CAT-26), e.g. "alu" for potato. */
+export const MAX_SEARCH_ALIASES = 20;
 
 export const MAX_CATEGORY_DEPTH = 3;
 export const MAX_PRODUCT_IMAGES = 10;
@@ -297,8 +314,20 @@ export const variantInputSchema = z.strictObject({
 });
 export type VariantInput = z.output<typeof variantInputSchema>;
 
+/** Synonyms that also find a product in search; each once, in any letter case. */
+export const searchAliasesSchema = z
+  .array(textSchema(60))
+  .max(MAX_SEARCH_ALIASES, { error: `At most ${MAX_SEARCH_ALIASES} search words` })
+  .refine((aliases) => unique(aliases.map((alias) => alias.toLowerCase())), {
+    error: "A search word is listed twice",
+  });
+
 const complianceShape = {
   bstiLicenceNo: nullableTextSchema(60),
+  /** BFSA registration of the food product (CAT-19), printed on food packs and repack labels. */
+  bfsaNo: nullableTextSchema(60),
+  bfsaValidUntil: businessDateSchema.nullable(),
+  restrictedClass: z.enum(RESTRICTED_CLASSES).nullable(),
   countryOfOrigin: countryCodeSchema.nullable(),
   importer: nullableTextSchema(200),
   ingredients: nullableTextSchema(2000),
@@ -377,6 +406,10 @@ export const createProductBodySchema = z
     allergens: complianceShape.allergens.default(null),
     storageCondition: complianceShape.storageCondition.default(null),
     storageInstructions: complianceShape.storageInstructions.default(null),
+    bfsaNo: complianceShape.bfsaNo.default(null),
+    bfsaValidUntil: complianceShape.bfsaValidUntil.default(null),
+    restrictedClass: complianceShape.restrictedClass.default(null),
+    searchAliases: searchAliasesSchema.default([]),
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS_PER_PRODUCT),
   })
   .superRefine((body, ctx) => {
@@ -406,6 +439,10 @@ export const updateProductBodySchema = z
     allergens: complianceShape.allergens.optional(),
     storageCondition: complianceShape.storageCondition.optional(),
     storageInstructions: complianceShape.storageInstructions.optional(),
+    bfsaNo: complianceShape.bfsaNo.optional(),
+    bfsaValidUntil: complianceShape.bfsaValidUntil.optional(),
+    restrictedClass: complianceShape.restrictedClass.optional(),
+    searchAliases: searchAliasesSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -593,6 +630,10 @@ export interface ProductDto {
   readonly allergens: string | null;
   readonly storageCondition: StorageCondition | null;
   readonly storageInstructions: string | null;
+  readonly bfsaNo: string | null;
+  readonly bfsaValidUntil: string | null;
+  readonly restrictedClass: RestrictedClass | null;
+  readonly searchAliases: readonly string[];
   readonly variants: readonly VariantDto[];
   readonly images: readonly ProductImageDto[];
   readonly createdAt: string;
@@ -609,6 +650,7 @@ export interface ProductListItemDto {
   readonly status: ProductStatus;
   readonly isOnline: boolean;
   readonly vatRateBp: number;
+  readonly restrictedClass: RestrictedClass | null;
   readonly variantCount: number;
   readonly defaultVariant: {
     readonly id: string;

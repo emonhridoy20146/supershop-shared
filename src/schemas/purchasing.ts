@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { milliQty, paisa } from "../money";
-import type { FileRefDto } from "./org";
+import { binSchema, type FileRefDto } from "./org";
 import {
   businessDateSchema,
   dateRangeQueryShape,
@@ -128,6 +128,11 @@ export const purchaseOrderListQuerySchema = listQuerySchema({
   },
 }).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
 
+/** Lines that break the supplier's minimum order or pack size must be acknowledged (PUR-10). */
+export const approvePurchaseOrderBodySchema = z.strictObject({
+  acknowledgeWarnings: z.boolean().default(false),
+});
+
 export const shareLinkBodySchema = z.strictObject({
   /** How long the link works (default 14 days). */
   validDays: z.int().min(1).max(90).default(14),
@@ -169,12 +174,29 @@ export type GoodsReceiptLineInput = z.output<typeof goodsReceiptLineSchema>;
 
 const grnLinesSchema = z.array(goodsReceiptLineSchema).min(1).max(500);
 
+/**
+ * The supplier's VAT invoice (Mushak-6.3) as structured data (PUR-11). Input VAT is reclaimable
+ * only with its number and a valid supplier BIN; the printed BIN defaults to the supplier's.
+ */
+const mushakShape = {
+  mushakNo: nullableTextSchema(40),
+  mushakDate: businessDateSchema.nullable(),
+  /** Total VAT the Mushak-6.3 states; must agree with the lines' VAT. */
+  mushakVatPaisa: nonNegativePaisaSchema.nullable(),
+  /** The supplier BIN printed on the Mushak-6.3. */
+  mushakBin: binSchema.nullable(),
+};
+
 export const createGoodsReceiptBodySchema = z.strictObject({
   id: idSchema,
   supplierId: idSchema,
   purchaseOrderId: idSchema.nullable().default(null),
   supplierInvoiceNo: nullableTextSchema(60).default(null),
   supplierInvoiceDate: businessDateSchema.nullable().default(null),
+  mushakNo: mushakShape.mushakNo.default(null),
+  mushakDate: mushakShape.mushakDate.default(null),
+  mushakVatPaisa: mushakShape.mushakVatPaisa.default(null),
+  mushakBin: mushakShape.mushakBin.default(null),
   /** Defaults to today (Asia/Dhaka). */
   businessDate: businessDateSchema.optional(),
   /** Where the goods are put; the branch's default sales-floor location when omitted. */
@@ -191,6 +213,10 @@ export const updateGoodsReceiptBodySchema = z
   .strictObject({
     supplierInvoiceNo: nullableTextSchema(60).optional(),
     supplierInvoiceDate: businessDateSchema.nullable().optional(),
+    mushakNo: mushakShape.mushakNo.optional(),
+    mushakDate: mushakShape.mushakDate.optional(),
+    mushakVatPaisa: mushakShape.mushakVatPaisa.optional(),
+    mushakBin: mushakShape.mushakBin.optional(),
     businessDate: businessDateSchema.optional(),
     locationId: idSchema.nullable().optional(),
     discountPaisa: nonNegativePaisaSchema.optional(),
@@ -342,6 +368,20 @@ export interface PurchaseOrderListItemDto {
   readonly updatedAt: string;
 }
 
+export type PurchaseOrderWarningKind = "below_min_order" | "not_whole_packs";
+
+/** A line that breaks the supplier's terms (PUR-10), with the quantity the supplier accepts. */
+export interface PurchaseOrderWarningDto {
+  readonly lineNo: number;
+  readonly variantId: string;
+  readonly kind: PurchaseOrderWarningKind;
+  readonly message: string;
+  readonly qtyMilli: number;
+  readonly suggestedQtyMilli: number;
+  readonly minOrderMilli: number | null;
+  readonly packMilli: number | null;
+}
+
 export interface PurchaseOrderDto extends PurchaseOrderListItemDto {
   readonly notes: string | null;
   readonly subtotalPaisa?: number;
@@ -362,6 +402,8 @@ export interface PurchaseOrderDto extends PurchaseOrderListItemDto {
   readonly closedAt: string | null;
   readonly closeReason: string | null;
   readonly shareExpiresAt: string | null;
+  /** Drafts only: lines that break the supplier's minimum order or pack size. */
+  readonly warnings: readonly PurchaseOrderWarningDto[];
 }
 
 export type GoodsReceiptWarningKind =
@@ -371,7 +413,13 @@ export type GoodsReceiptWarningKind =
   /** PUR-08: the bill's unit cost differs from the purchase order line's (beyond rounding). */
   | "po_cost_mismatch"
   /** PUR-08: a receipt against a purchase order brings a product that is not on the order. */
-  | "not_on_order";
+  | "not_on_order"
+  /** PUR-11: the Mushak-6.3 VAT total differs from the VAT of the lines. */
+  | "mushak_vat_mismatch"
+  /** PUR-11: the BIN printed on the Mushak-6.3 is not the supplier's BIN. */
+  | "bin_mismatch"
+  /** PUR-11: input VAT is reclaimed, but this bill lacks a Mushak-6.3 or a valid BIN: VAT stays in cost. */
+  | "vat_not_claimable";
 
 export interface GoodsReceiptWarningDto {
   readonly lineNo: number;
@@ -387,7 +435,14 @@ export interface GoodsReceiptWarningDto {
   /** `po_cost_mismatch`: the order line's unit cost and the bill's. */
   readonly orderCostPaisa?: number;
   readonly billCostPaisa?: number;
+  /** `mushak_vat_mismatch`: the stated and the summed VAT. */
+  readonly mushakVatPaisa?: number;
+  readonly linesVatPaisa?: number;
 }
+
+/** `valid`: a BIN is on record (format checked); `missing`; `mismatch`: Mushak BIN ≠ supplier's. */
+export const SUPPLIER_BIN_STATUSES = ["valid", "missing", "mismatch"] as const;
+export type SupplierBinStatus = (typeof SUPPLIER_BIN_STATUSES)[number];
 
 export interface GoodsReceiptLineDto {
   readonly id: string;
@@ -433,6 +488,15 @@ export interface AttachmentDto extends FileRefDto {
 
 export interface GoodsReceiptDto extends GoodsReceiptListItemDto {
   readonly supplierInvoiceDate: string | null;
+  readonly mushakNo: string | null;
+  readonly mushakDate: string | null;
+  readonly mushakVatPaisa?: number | null;
+  readonly mushakBin: string | null;
+  /** The BIN the receipt was booked under: the Mushak's, else the supplier's. */
+  readonly supplierBin: string | null;
+  readonly supplierBinStatus: SupplierBinStatus;
+  /** Whether the lines' VAT is reclaimed (kept out of cost); fixed when posted. */
+  readonly vatClaimable: boolean;
   readonly location: { readonly id: string; readonly code: string; readonly name: string };
   readonly subtotalPaisa?: number;
   readonly discountPaisa?: number;

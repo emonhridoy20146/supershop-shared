@@ -460,6 +460,8 @@ export const createRepackBodySchema = z
           contentMilli: positiveMilliQtySchema,
           batchNo: nullableTextSchema(40).default(null),
           expiryDate: businessDateSchema.nullable().default(null),
+          /** MRP printed on the new packs (CAT-18, CAT-25); the SKU's MRP when empty. */
+          mrpPaisa: positivePaisaSchema.nullable().default(null),
         }),
       )
       .min(1)
@@ -736,6 +738,8 @@ export interface RepackDto {
     readonly qtyMilli: number;
     readonly contentMilli: number;
     readonly batch: BatchRefDto | null;
+    /** The MRP of the output batch, when one was printed. */
+    readonly mrpPaisa: number | null;
     readonly unitCostPaisa?: number;
     readonly valuePaisa?: number;
   }[];
@@ -743,6 +747,30 @@ export interface RepackDto {
   readonly notes: string | null;
   readonly createdBy: UserRefDto | null;
   readonly createdAt: string;
+}
+
+/**
+ * What a repack label must print (CAT-25): the product's registration, net quantity, MRP, pack and
+ * expiry dates and the packer. The API refuses labels with anything missing or an expired
+ * registration (`LABEL_INCOMPLETE`, `REGISTRATION_EXPIRED`).
+ */
+export interface RepackLabelDto {
+  readonly lineNo: number;
+  readonly sku: string;
+  readonly productName: string;
+  readonly variantName: string;
+  readonly barcode: string | null;
+  /** Content of one pack, e.g. 1000 milli-units of kg. */
+  readonly netQuantity: { readonly qtyMilli: number; readonly unitCode: string };
+  readonly mrpPaisa: number;
+  readonly packDate: string;
+  readonly expiryDate: string;
+  readonly batchNo: string | null;
+  readonly registrationNo: string;
+  readonly registrationValidUntil: string | null;
+  readonly packer: { readonly name: string; readonly address: string };
+  /** How many labels: one per pack. */
+  readonly copies: number;
 }
 
 export interface StockIntegrityDto {

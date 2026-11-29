@@ -4,6 +4,7 @@ import {
   costChangeBp,
   isExpired,
   repackSplit,
+  roundOrderQty,
   spreadOverLines,
   stockValue,
   unitCostOf,
@@ -189,5 +190,20 @@ describe("value splits", () => {
         outputs: [{ qtyMilli: 2000, contentMilli: 1000 }],
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("roundOrderQty (PUR-10)", () => {
+  it("rounds up to whole packs and raises to the minimum order", () => {
+    const carton = { minOrderMilli: null, packMilli: 12_000 };
+    expect(roundOrderQty(10_000, carton)).toBe(12_000);
+    expect(roundOrderQty(12_000, carton)).toBe(12_000);
+    expect(roundOrderQty(13_000, carton)).toBe(24_000);
+    // A minimum of 30 pieces in cartons of 12 means 36.
+    expect(roundOrderQty(5000, { minOrderMilli: 30_000, packMilli: 12_000 })).toBe(36_000);
+    expect(roundOrderQty(40_000, { minOrderMilli: 30_000, packMilli: 12_000 })).toBe(48_000);
+    expect(roundOrderQty(2500, { minOrderMilli: 5000, packMilli: null })).toBe(5000);
+    expect(roundOrderQty(7250, { minOrderMilli: null, packMilli: null })).toBe(7250);
+    expect(() => roundOrderQty(0, carton)).toThrow(RangeError);
   });
 });

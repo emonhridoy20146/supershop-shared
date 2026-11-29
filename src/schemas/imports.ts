@@ -109,6 +109,30 @@ export const PRODUCT_IMPORT_COLUMNS: readonly ImportColumn[] = [
     required: false,
     description: "ambient, cool_dry, chilled or frozen",
   },
+  {
+    key: "bfsa_no",
+    label: "BFSA reg. no.",
+    required: false,
+    description: "Food registration number printed on packs",
+  },
+  {
+    key: "bfsa_valid_until",
+    label: "BFSA valid until",
+    required: false,
+    description: "YYYY-MM-DD",
+  },
+  {
+    key: "restricted_class",
+    label: "Restricted class",
+    required: false,
+    description: "tobacco, infant_formula or banned_packaging",
+  },
+  {
+    key: "search_aliases",
+    label: "Search words",
+    required: false,
+    description: "Other names that find the product, separated by |",
+  },
 ];
 
 /** Columns of the opening-stock file (one branch per file: the acting branch). */

@@ -62,6 +62,8 @@ export const BUSINESS_RULES = {
   BATCH_EXPIRED: "BATCH_EXPIRED",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",
   PRODUCT_DISCONTINUED: "PRODUCT_DISCONTINUED",
+  /** A legally restricted product class blocks the action (CAT-20, e.g. banned packaging, CAT-22). */
+  PRODUCT_RESTRICTED: "PRODUCT_RESTRICTED",
   QTY_NOT_WHOLE: "QTY_NOT_WHOLE",
   NEGATIVE_STOCK: "NEGATIVE_STOCK",
   PRICING_MISMATCH: "PRICING_MISMATCH",
@@ -115,6 +117,8 @@ export const BUSINESS_RULES = {
   /** Receipts need an approved (or partly received) purchase order of the same supplier. */
   PO_NOT_OPEN: "PO_NOT_OPEN",
   PO_SUPPLIER_MISMATCH: "PO_SUPPLIER_MISMATCH",
+  /** Lines below the supplier's minimum order or not in whole packs must be acknowledged (PUR-10). */
+  PO_WARNINGS_UNACKNOWLEDGED: "PO_WARNINGS_UNACKNOWLEDGED",
   /** More is received than is still open on the purchase order line. */
   PO_QTY_EXCEEDED: "PO_QTY_EXCEEDED",
   /** Expiry-tracked products need an expiry date on every receipt and opening line. */
@@ -128,6 +132,10 @@ export const BUSINESS_RULES = {
   LOCATION_IN_USE: "LOCATION_IN_USE",
   /** Another open count already covers this location. */
   COUNT_IN_PROGRESS: "COUNT_IN_PROGRESS",
+  /** A label lacks content the law requires (CAT-25); `details.lines` lists what is missing. */
+  LABEL_INCOMPLETE: "LABEL_INCOMPLETE",
+  /** The product's registration (BFSA) has expired; its packs may not be labelled. */
+  REGISTRATION_EXPIRED: "REGISTRATION_EXPIRED",
   /** The outputs of a repack need more than its input. */
   REPACK_EXCEEDS_INPUT: "REPACK_EXCEEDS_INPUT",
   /** An import preview has errors (commit with skipInvalid) or has expired. */

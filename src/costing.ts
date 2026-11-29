@@ -201,3 +201,28 @@ export function repackSplit(input: {
     values: allocate(paisa(input.inputValuePaisa), consumed),
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Order quantities (PUR-10)
+
+export interface OrderTerms {
+  /** The supplier's minimum order, in base milli-units. */
+  readonly minOrderMilli: number | null;
+  /** The supplier's pack (carton of 12 = 12000); orders come in whole packs. */
+  readonly packMilli: number | null;
+}
+
+/**
+ * The smallest quantity at or above `qtyMilli` that the supplier accepts: whole packs, and at
+ * least the minimum order (itself raised to whole packs). Order proposals use it; purchase
+ * orders show it as the suggestion when a line breaks the terms.
+ */
+export function roundOrderQty(qtyMilli: number, terms: OrderTerms): MilliQty {
+  if (!Number.isSafeInteger(qtyMilli) || qtyMilli <= 0) {
+    throw new RangeError("quantity must be positive");
+  }
+  const pack = terms.packMilli !== null && terms.packMilli > 0 ? terms.packMilli : null;
+  const upToPack = (value: number) => (pack === null ? value : Math.ceil(value / pack) * pack);
+  const minimum = terms.minOrderMilli !== null ? upToPack(terms.minOrderMilli) : 0;
+  return Math.max(upToPack(qtyMilli), minimum) as MilliQty;
+}

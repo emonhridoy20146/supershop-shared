@@ -160,6 +160,27 @@ export function formatBDT(amount: Paisa, options: { symbol?: boolean } = {}): st
   return `${sign}${symbol ? CURRENCY_SYMBOL : ""}${groupLakh(whole)}.${fraction}`;
 }
 
+/**
+ * "125000.50": taka with two decimals, no symbol and no grouping, for data files (CSV/XLSX
+ * exports that `parseTaka()` reads back). Screens use `formatBDT()`.
+ */
+export function formatTakaPlain(amount: Paisa): string {
+  assertSafeInt(amount, "paisa");
+  const sign = amount < 0 ? "-" : "";
+  const abs = Math.abs(amount);
+  return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+/** "15", "7.5" or "7.25": basis points as a percentage, the way `parsePercentBp()` reads it. */
+export function formatPercentBp(basisPoints: number): string {
+  assertSafeInt(basisPoints, "basisPoints");
+  if (basisPoints < 0) throw new RangeError("basis points cannot be negative");
+  const whole = Math.trunc(basisPoints / 100);
+  const fraction = basisPoints % 100;
+  if (fraction === 0) return String(whole);
+  return `${whole}.${String(fraction).padStart(2, "0").replace(/0$/, "")}`;
+}
+
 /** "1.250" for weighed goods, "2" for whole pieces. */
 export function formatQty(qty: MilliQty): string {
   const sign = qty < 0 ? "-" : "";

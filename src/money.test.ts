@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatPercentBp,
+  formatTakaPlain,
   allocate,
   formatBDT,
   formatQty,
@@ -128,5 +130,24 @@ describe("subtractPaisa", () => {
     expect(() =>
       subtractPaisa(paisa(-Number.MAX_SAFE_INTEGER), paisa(Number.MAX_SAFE_INTEGER)),
     ).toThrow();
+  });
+});
+
+describe("data-file formats", () => {
+  it("writes taka the way parseTaka reads it back", () => {
+    for (const value of [0, 5, 50, 12_550, 12_500_050, -12_550, 9_007_199_254_740_991]) {
+      expect(parseTaka(formatTakaPlain(paisa(value)))).toBe(value);
+    }
+    expect(formatTakaPlain(paisa(12_500_050))).toBe("125000.50");
+    expect(formatTakaPlain(paisa(-5))).toBe("-0.05");
+  });
+
+  it("writes basis points the way parsePercentBp reads them back", () => {
+    expect(formatPercentBp(1500)).toBe("15");
+    expect(formatPercentBp(750)).toBe("7.5");
+    expect(formatPercentBp(725)).toBe("7.25");
+    expect(formatPercentBp(5)).toBe("0.05");
+    for (let bp = 0; bp <= 10_000; bp += 1) expect(parsePercentBp(formatPercentBp(bp))).toBe(bp);
+    expect(() => formatPercentBp(-1)).toThrow(RangeError);
   });
 });

@@ -67,12 +67,19 @@ export const basisPointsSchema = z
 // Text
 
 /** Required single-line text, trimmed. */
+/** Control characters other than tab and line breaks: nothing a person types, and PostgreSQL cannot store NUL. */
+// eslint-disable-next-line no-control-regex -- the pattern exists to match control characters
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const NO_CONTROL_CHARACTERS = { error: "Remove the invisible control characters" };
+export const hasNoControlCharacters = (value: string): boolean => !CONTROL_CHARACTERS.test(value);
+
 export function textSchema(max: number, min = 1) {
   return z
     .string()
     .trim()
     .min(min, { error: min <= 1 ? "Required" : `Use at least ${min} characters` })
-    .max(max, { error: `Use at most ${max} characters` });
+    .max(max, { error: `Use at most ${max} characters` })
+    .refine(hasNoControlCharacters, NO_CONTROL_CHARACTERS);
 }
 
 /** Optional text: `null` or an empty string clears the value. */
@@ -81,6 +88,7 @@ export function nullableTextSchema(max: number) {
     .string()
     .trim()
     .max(max, { error: `Use at most ${max} characters` })
+    .refine(hasNoControlCharacters, NO_CONTROL_CHARACTERS)
     .nullable()
     .transform((value) => (value === null || value === "" ? null : value));
 }

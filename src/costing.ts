@@ -47,6 +47,9 @@ export function weightedAverageCost(input: ReceiptCostInput): Paisa {
     throw new RangeError("received quantity must be positive");
   }
   if (receivedValuePaisa < 0) throw new RangeError("received value cannot be negative");
+  if (!Number.isSafeInteger(avgCostPaisa) || avgCostPaisa < 0) {
+    throw new RangeError("the average cost cannot be negative");
+  }
   if (onHandMilli <= 0) return unitCostOf(receivedValuePaisa, receivedMilli);
   const numerator =
     BigInt(onHandMilli) * BigInt(avgCostPaisa) + BigInt(receivedValuePaisa) * BigInt(MILLI);
@@ -87,7 +90,10 @@ function fefoOrder(a: BatchStock, b: BatchStock): number {
     if (b.expiryDate === null) return -1;
     return a.expiryDate < b.expiryDate ? -1 : 1;
   }
-  if (a.receivedAt !== b.receivedAt) return a.receivedAt < b.receivedAt ? -1 : 1;
+  // Compared as instants: ISO strings with different offsets do not sort as text.
+  const receivedA = Date.parse(a.receivedAt);
+  const receivedB = Date.parse(b.receivedAt);
+  if (receivedA !== receivedB) return receivedA < receivedB ? -1 : 1;
   return a.batchId < b.batchId ? -1 : a.batchId > b.batchId ? 1 : 0;
 }
 
@@ -131,6 +137,10 @@ export function spreadOverLines(
   lines: readonly { readonly valuePaisa: number; readonly qtyMilli: number }[],
 ): Paisa[] {
   if (lines.length === 0) return [];
+  if (lines.some((line) => line.valuePaisa < 0 || line.qtyMilli < 0)) {
+    throw new RangeError("a line value or quantity cannot be negative");
+  }
+  if (amount === 0) return lines.map(() => paisa(0));
   const byValue = lines.map((line) => line.valuePaisa);
   const weights = byValue.some((value) => value > 0) ? byValue : lines.map((line) => line.qtyMilli);
   return allocate(paisa(amount), weights);
@@ -153,15 +163,36 @@ export function repackSplit(input: {
   readonly outputs: readonly RepackOutputInput[];
 }): { consumedMilli: MilliQty[]; wastageMilli: MilliQty; values: Paisa[] } {
   if (input.outputs.length === 0) throw new RangeError("a repack needs at least one output");
-  const consumed = input.outputs.map((output) => {
+  // Exact use per line in milli-milli units; the total is rounded once and shared out by largest
+  // remainder, so two lines never need more than the same quantity entered as one line.
+  const exact = input.outputs.map((output) => {
     if (output.qtyMilli <= 0 || output.contentMilli <= 0) {
       throw new RangeError("output quantity and content must be positive");
     }
-    return Number(
-      divRoundHalfUp(BigInt(output.qtyMilli) * BigInt(output.contentMilli), BigInt(MILLI)),
-    );
+    return BigInt(output.qtyMilli) * BigInt(output.contentMilli);
   });
-  const total = consumed.reduce((sum, value) => sum + value, 0);
+  const unit = BigInt(MILLI);
+  const total = Number(
+    divRoundHalfUp(
+      exact.reduce((sum, value) => sum + value, 0n),
+      unit,
+    ),
+  );
+  const consumed = exact.map((value) => Number(value / unit));
+  let remainder = total - consumed.reduce((sum, value) => sum + value, 0);
+  const order = exact
+    .map((value, index) => ({ index, fraction: value % unit }))
+    .sort((a, b) =>
+      a.fraction === b.fraction ? a.index - b.index : a.fraction > b.fraction ? -1 : 1,
+    );
+  for (const { index } of order) {
+    if (remainder <= 0) break;
+    consumed[index] = (consumed[index] ?? 0) + 1;
+    remainder -= 1;
+  }
+  if (consumed.some((value) => value === 0)) {
+    throw new RangeError("an output is too small to use any of the input");
+  }
   const wastage = input.inputQtyMilli - total;
   if (wastage < 0) throw new RangeError("the outputs need more than the input quantity");
   return {

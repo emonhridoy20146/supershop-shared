@@ -45,14 +45,21 @@ export function divRoundHalfUp(numerator: bigint, denominator: bigint): bigint {
   return negative ? -q : q;
 }
 
-/** Parse user input such as "1250", "1,250.5" or "12.50" into paisa. Rejects more than 2 decimals. */
+/** Digits, optionally grouped the Western (1,234,567) or the Bangladeshi (12,34,567) way. */
+const TAKA_WHOLE = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/;
+
+/**
+ * Parse user input such as "1250", "1,250.5", "1,25,000" or "৳ 12.50" into paisa. More than two
+ * decimals is an error, and so is a comma or space that is not a grouping separator: "1,25" is
+ * not silently read as 125 taka.
+ */
 export function parseTaka(input: string): Paisa {
-  const cleaned = input.replace(/[,\s৳]/g, "");
-  const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
+  const match = /^(-?)\s*৳?\s*([\d,]+)(?:\.(\d{1,2}))?$/.exec(input.trim());
   if (!match) throw new RangeError(`invalid amount: "${input}"`);
   const [, sign, whole = "0", fraction = ""] = match;
-  const value = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return paisa(sign === "-" ? -value : value);
+  if (!TAKA_WHOLE.test(whole)) throw new RangeError(`invalid amount: "${input}"`);
+  const value = Number(whole.replaceAll(",", "")) * 100 + Number(fraction.padEnd(2, "0"));
+  return paisa(sign === "-" && value !== 0 ? -value : value);
 }
 
 /** Parse a quantity such as "2" or "1.250" into milli-units. Rejects more than 3 decimals. */
@@ -65,7 +72,8 @@ export function parseQty(input: string): MilliQty {
 }
 
 export function addPaisa(...amounts: Paisa[]): Paisa {
-  return paisa(amounts.reduce<number>((sum, a) => sum + a, 0));
+  // Summed in BigInt so a partial sum beyond the safe range cannot lose paisa unnoticed.
+  return paisa(Number(amounts.reduce((sum, a) => sum + BigInt(a), 0n)));
 }
 
 /** unit price × quantity, rounded half-up to a whole paisa. */
@@ -125,7 +133,7 @@ export function allocate(amount: Paisa, weights: readonly number[]): Paisa[] {
     parts[index] = (parts[index] ?? 0n) + 1n;
     remainder -= 1;
   }
-  return parts.map((p) => paisa(sign * Number(p)));
+  return parts.map((p) => paisa(p === 0n ? 0 : sign * Number(p)));
 }
 
 /** Bangladeshi (lakh/crore) grouping: last three digits, then groups of two. Done by hand so

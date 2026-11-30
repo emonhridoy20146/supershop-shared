@@ -151,7 +151,15 @@ export interface VatSummaryDto {
     readonly returnsVatPaisa: number;
     readonly netInputVatPaisa: number;
   };
-  /** Output − input; positive is payable, negative is carried forward. */
+  /**
+   * VAT-16: adjustments dated in the month — increasing (input credit taken back) adds to what
+   * is payable, decreasing (late claims) takes from it. Always set by the API.
+   */
+  readonly adjustments?: {
+    readonly increasingPaisa: number;
+    readonly decreasingPaisa: number;
+  };
+  /** Output − input + increasing − decreasing; positive is payable, negative carried forward. */
   readonly netPayablePaisa: number;
   readonly notes: { readonly creditNotes: number; readonly debitNotes: number };
 }
@@ -257,3 +265,164 @@ export const vatRegisterExportQuerySchema = z
     format: z.enum(["csv", "xlsx"]).default("csv"),
   })
   .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+// ---------------------------------------------------------------------------------------------
+// VAT-15/16: the input-credit tracker and VAT adjustments
+
+/** The month (`YYYY-MM`) `months` after the month of `date`. */
+export function monthAfter(date: string, months: number): string {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7)) - 1 + months;
+  const shifted = new Date(Date.UTC(year, month, 1));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * The last day input VAT on an invoice dated `invoiceDate` may be claimed: the end of the tax
+ * period `claimMonths` after the invoice month (statutory `vat.inputClaimMonths`).
+ */
+export function inputClaimDeadline(invoiceDate: string, claimMonths: number): string {
+  return monthRange(monthAfter(invoiceDate, claimMonths)).to;
+}
+
+export const VAT_ADJUSTMENT_KINDS = ["increasing", "decreasing"] as const;
+export type VatAdjustmentKind = (typeof VAT_ADJUSTMENT_KINDS)[number];
+
+/** Stored values: add new ones, never rename one. */
+export const VAT_ADJUSTMENT_REASONS = ["bank_payment_missing", "late_claim"] as const;
+export type VatAdjustmentReason = (typeof VAT_ADJUSTMENT_REASONS)[number];
+
+export const VAT_ADJUSTMENT_REASON_LABELS: Readonly<Record<VatAdjustmentReason, string>> = {
+  bank_payment_missing: "Not paid through a bank in time",
+  late_claim: "Input VAT claimed after the purchase",
+};
+
+export const INPUT_CREDIT_STATUSES = [
+  "claimed",
+  "at_risk",
+  "taken_back",
+  "claimable_late",
+  "late_claimed",
+  "expired",
+  "blocked",
+  "not_recoverable",
+] as const;
+export type InputCreditStatus = (typeof INPUT_CREDIT_STATUSES)[number];
+
+export const INPUT_CREDIT_STATUS_LABELS: Readonly<Record<InputCreditStatus, string>> = {
+  claimed: "Claimed",
+  at_risk: "Claimed — bank payment due",
+  taken_back: "Taken back",
+  claimable_late: "Can still be claimed",
+  late_claimed: "Claimed late",
+  expired: "Claim deadline passed",
+  blocked: "Blocked",
+  not_recoverable: "Not recoverable",
+};
+
+/** Why a purchase's input VAT is blocked or at risk. Stored values. */
+export const INPUT_CREDIT_PROBLEMS = [
+  "no_mushak",
+  "bin_missing",
+  "bin_mismatch",
+  "not_recoverable",
+  "bank_payment_due",
+  "bank_payment_missing",
+] as const;
+export type InputCreditProblem = (typeof INPUT_CREDIT_PROBLEMS)[number];
+
+export const inputCreditQuerySchema = listQuerySchema({
+  sort: ["businessDate"],
+  defaultSort: "-businessDate",
+  filters: {
+    branchId: idSchema.optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+    status: z.enum(INPUT_CREDIT_STATUSES).optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const lateInputClaimBodySchema = z.strictObject({
+  id: idSchema,
+  /** The supplier's Mushak-6.3, received after the purchase was posted. */
+  mushakNo: textSchema(50),
+  mushakDate: businessDateSchema,
+  reason: textSchema(300),
+});
+
+export const vatAdjustmentListQuerySchema = listQuerySchema({
+  sort: ["businessDate"],
+  defaultSort: "-businessDate",
+  filters: {
+    branchId: idSchema.optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+    kind: z.enum(VAT_ADJUSTMENT_KINDS).optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface VatAdjustmentDto {
+  readonly id: string;
+  readonly number: string;
+  readonly kind: VatAdjustmentKind;
+  readonly reason: VatAdjustmentReason;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly goodsReceipt: { readonly id: string; readonly number: string | null };
+  readonly supplier: { readonly id: string; readonly name: string };
+  readonly vatPaisa: number;
+  readonly mushakNo: string | null;
+  readonly mushakDate: string | null;
+  readonly note: string;
+  readonly journalEntryId: string;
+  /** Null when the system made it (the daily check). */
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+export interface InputCreditRowDto {
+  readonly goodsReceipt: {
+    readonly id: string;
+    readonly number: string | null;
+    readonly businessDate: string;
+  };
+  readonly branch: BranchRefDto;
+  readonly supplier: { readonly id: string; readonly code: string; readonly name: string };
+  readonly supplierInvoiceNo: string | null;
+  readonly mushakNo: string | null;
+  readonly mushakDate: string | null;
+  readonly supplierBin: string | null;
+  readonly binStatus: string;
+  readonly totalPaisa: number;
+  /** VAT on the bill. */
+  readonly vatPaisa: number;
+  /** Input VAT claimed now: claimed at posting or late, less returns and amounts taken back. */
+  readonly claimedVatPaisa: number;
+  readonly status: InputCreditStatus;
+  readonly problems: readonly InputCreditProblem[];
+  /** The last day a blocked claim can still be made (VAT-16). */
+  readonly claimDeadline: string;
+  /** VAT-15: a purchase above the threshold must be paid through a bank (or MFS, cheque). */
+  readonly bankPayment: {
+    readonly required: boolean;
+    readonly dueDate: string | null;
+    readonly bankPaidPaisa: number;
+    readonly otherPaidPaisa: number;
+    readonly requiredPaisa: number;
+  };
+  readonly adjustments: readonly {
+    readonly id: string;
+    readonly number: string;
+    readonly kind: VatAdjustmentKind;
+    readonly reason: VatAdjustmentReason;
+    readonly vatPaisa: number;
+    readonly businessDate: string;
+  }[];
+}
+
+export interface InputCreditTotalsDto {
+  readonly claimedVatPaisa: number;
+  readonly atRiskVatPaisa: number;
+  readonly blockedVatPaisa: number;
+  readonly takenBackVatPaisa: number;
+}

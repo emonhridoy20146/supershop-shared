@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { paisa } from "../money";
-import { monthRange, returnedLineVat, vatMonthSchema } from "./vat";
+import {
+  inputClaimDeadline,
+  lateInputClaimBodySchema,
+  monthAfter,
+  monthRange,
+  returnedLineVat,
+  vatMonthSchema,
+} from "./vat";
 
 describe("VAT helpers (VAT-04, VAT-05)", () => {
   it("takes the receipt line's VAT in proportion to the value returned", () => {
@@ -25,5 +32,26 @@ describe("VAT helpers (VAT-04, VAT-05)", () => {
     expect(monthRange("2028-02")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
     expect(monthRange("2026-11")).toEqual({ from: "2026-11-01", to: "2026-11-30" });
     expect(vatMonthSchema.safeParse("2026-13").success).toBe(false);
+  });
+});
+
+describe("input VAT claim deadline (VAT-16)", () => {
+  it("moves whole months and ends on the last day of the deadline month", () => {
+    expect(monthAfter("2026-11-30", 0)).toBe("2026-11");
+    expect(monthAfter("2026-11-30", 4)).toBe("2027-03");
+    expect(monthAfter("2026-01-31", 1)).toBe("2026-02");
+    expect(inputClaimDeadline("2026-11-05", 4)).toBe("2027-03-31");
+    expect(inputClaimDeadline("2027-10-01", 4)).toBe("2028-02-29");
+  });
+
+  it("takes a late claim with the Mushak-6.3 details", () => {
+    const body = {
+      id: "01938a3e-5f1c-7a2b-8c3d-4e5f6a7b8c9d",
+      mushakNo: "6.3-1001",
+      mushakDate: "2026-11-02",
+      reason: "Mushak arrived late",
+    };
+    expect(lateInputClaimBodySchema.safeParse(body).success).toBe(true);
+    expect(lateInputClaimBodySchema.safeParse({ ...body, mushakNo: "" }).success).toBe(false);
   });
 });

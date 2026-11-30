@@ -551,6 +551,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["vat.view"],
       },
+      {
+        key: "vat.adjust",
+        label: "Claim input VAT late and post VAT adjustments",
+        sensitive: true,
+        requires: ["vat.view"],
+      },
     ],
   },
   {
@@ -888,6 +894,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "vat.view",
     "vat.export",
     "vat.note.create",
+    "vat.adjust",
     "dashboard.view",
     "report.sales",
     "report.stock",
@@ -969,6 +976,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "vat.view",
     "vat.export",
     "vat.note.create",
+    "vat.adjust",
     "sale.view",
     "sale.activity.view",
     "sale.review",

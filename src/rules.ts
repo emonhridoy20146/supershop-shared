@@ -242,6 +242,10 @@ export const BUSINESS_RULES = {
   PROVISION_UNCHANGED: "PROVISION_UNCHANGED",
   /** VAT-14: a note above the threshold needs the recipient's name, address and BIN. */
   VAT_NOTE_RECIPIENT_REQUIRED: "VAT_NOTE_RECIPIENT_REQUIRED",
+  /** VAT-16: only a posted purchase blocked for want of a Mushak-6.3 can be claimed late. */
+  VAT_CLAIM_INVALID: "VAT_CLAIM_INVALID",
+  /** VAT-16: the claim deadline for this invoice has passed. */
+  VAT_CLAIM_EXPIRED: "VAT_CLAIM_EXPIRED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

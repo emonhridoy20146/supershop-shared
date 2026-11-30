@@ -719,6 +719,8 @@ export interface ProductListItemDto {
   readonly isOnline: boolean;
   readonly vatRateBp: number;
   readonly restrictedClass: RestrictedClass | null;
+  /** VAT-17. Always set by the API. */
+  readonly vatExempt?: boolean;
   readonly variantCount: number;
   readonly defaultVariant: {
     readonly id: string;

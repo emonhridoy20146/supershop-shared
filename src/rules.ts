@@ -220,6 +220,10 @@ export const BUSINESS_RULES = {
   PAYMENT_VOIDED: "PAYMENT_VOIDED",
   /** PAY-06: a cheque moves only from pending to cleared, bounced or cancelled. */
   CHEQUE_STATUS: "CHEQUE_STATUS",
+  /** PAY-03: tills move through shift drops and cash in/out, not transfers. */
+  TRANSFER_ACCOUNT_INVALID: "TRANSFER_ACCOUNT_INVALID",
+  /** PAY-05: the payment is not an MFS payment, or was verified already. */
+  MFS_VERIFY_INVALID: "MFS_VERIFY_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

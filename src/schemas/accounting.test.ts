@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   CASH_ACCOUNT_TYPES,
+  cashAccountNeedsBranch,
+  createCashAccountBodySchema,
+  createCashTransferBodySchema,
   createChequeBodySchema,
+  MFS_VERIFY_METHODS,
   createSupplierPaymentBodySchema,
   DEFAULT_CHART_OF_ACCOUNTS,
   isDebitNormal,
@@ -133,5 +137,36 @@ describe("cheques (PAY-06)", () => {
     expect(createChequeBodySchema.safeParse({ ...cheque, dueDate: "2026-11-29" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("cash accounts and transfers (PAY-03, PAY-04, PAY-05)", () => {
+  it("adds banks and wallets, asking banks for their bank", () => {
+    expect(cashAccountNeedsBranch("till")).toBe(true);
+    expect(cashAccountNeedsBranch("bank")).toBe(false);
+    const base = { id: ID, name: "Main", branchId: null };
+    expect(createCashAccountBodySchema.safeParse({ ...base, type: "safe" }).success).toBe(false);
+    expect(createCashAccountBodySchema.safeParse({ ...base, type: "mfs" }).success).toBe(true);
+    expect(createCashAccountBodySchema.safeParse({ ...base, type: "bank" }).success).toBe(false);
+    expect(
+      createCashAccountBodySchema.safeParse({ ...base, type: "bank", bankName: "Sonali Bank" })
+        .success,
+    ).toBe(true);
+    expect(
+      createCashAccountBodySchema.safeParse({ ...base, type: "mfs", openingBalancePaisa: -1 })
+        .success,
+    ).toBe(false);
+  });
+
+  it("moves money between two different accounts", () => {
+    const body = { id: ID, fromAccountId: ID, toAccountId: ID2, amountPaisa: 100 };
+    expect(createCashTransferBodySchema.safeParse(body).success).toBe(true);
+    expect(createCashTransferBodySchema.safeParse({ ...body, toAccountId: ID }).success).toBe(
+      false,
+    );
+  });
+
+  it("verifies wallets and Bangla QR", () => {
+    expect(MFS_VERIFY_METHODS).toEqual(["bkash", "nagad", "rocket", "bangla_qr"]);
   });
 });

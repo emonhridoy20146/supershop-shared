@@ -6,10 +6,12 @@ import {
   ifUnmodifiedSinceSchema,
   isOrderedDateRange,
   listQuerySchema,
+  nonNegativePaisaSchema,
   ORDERED_RANGE_ERROR,
   positivePaisaSchema,
   textSchema,
 } from "./common";
+import { MFS_PAYMENT_METHODS } from "../pricing/constants";
 import type { BranchRefDto, SupplierRefDto, UserRefDto } from "./purchasing";
 
 /**
@@ -523,3 +525,202 @@ export interface ChequeDto extends ChequeRefDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// PAY-03/04/05: cash accounts, transfers and deposits, cash position, MFS verification
+
+export const CASH_ACCOUNT_TYPE_LABELS: Readonly<Record<CashAccountType, string>> = {
+  till: "Counter tills",
+  safe: "Safe",
+  bank: "Bank account",
+  mfs: "Mobile wallet",
+};
+
+/** Tills and safes always belong to a branch; banks and wallets may be company-wide. */
+export function cashAccountNeedsBranch(type: CashAccountType): boolean {
+  return type === "till" || type === "safe";
+}
+
+/**
+ * PAY-03: a bank account or a mobile wallet (each gets its own ledger sub-account). Every branch
+ * has its till and safe from the day it is created; opening cash in a safe is owner capital.
+ */
+export const createCashAccountBodySchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(["bank", "mfs"]),
+    name: textSchema(80),
+    /** Null: a company-level account. */
+    branchId: idSchema.nullable(),
+    bankName: textSchema(80).optional(),
+    accountNo: z
+      .string()
+      .trim()
+      .regex(/^[0-9A-Za-z -]{3,30}$/, { error: "Use 3–30 letters or digits" })
+      .optional(),
+    /** What the account holds today; posted against capital. */
+    openingBalancePaisa: nonNegativePaisaSchema.optional(),
+  })
+  .refine((body) => body.type !== "bank" || !!body.bankName, {
+    error: "Enter the bank",
+    path: ["bankName"],
+  });
+export type CreateCashAccountBody = z.input<typeof createCashAccountBodySchema>;
+
+export const updateCashAccountBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    bankName: textSchema(80).nullable().optional(),
+    accountNo: z
+      .string()
+      .trim()
+      .regex(/^[0-9A-Za-z -]{3,30}$/, { error: "Use 3–30 letters or digits" })
+      .nullable()
+      .optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine(
+    (body) =>
+      body.name !== undefined ||
+      body.bankName !== undefined ||
+      body.accountNo !== undefined ||
+      body.isActive !== undefined,
+    { error: "Nothing to change" },
+  );
+
+export const cashAccountListQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  type: z.enum(CASH_ACCOUNT_TYPES).optional(),
+  status: z.enum(["active", "inactive", "all"]).default("active"),
+});
+
+export interface CashAccountDto {
+  readonly id: string;
+  readonly type: CashAccountType;
+  readonly name: string;
+  readonly branch: BranchRefDto | null;
+  readonly bankName: string | null;
+  readonly accountNo: string | null;
+  readonly ledgerAccount: { readonly id: string; readonly code: string; readonly name: string };
+  /** The ledger balance (debit − credit) of what it holds, from the journal. */
+  readonly balancePaisa: number;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** PAY-03/04: money moved between two cash accounts; safe or till → bank is a deposit. */
+export const createCashTransferBodySchema = z
+  .strictObject({
+    id: idSchema,
+    fromAccountId: idSchema,
+    toAccountId: idSchema,
+    amountPaisa: positivePaisaSchema,
+    businessDate: businessDateSchema.optional(),
+    /** Deposit slip or bank transaction number. */
+    reference: textSchema(80).optional(),
+    note: textSchema(300).optional(),
+  })
+  .refine((body) => body.fromAccountId !== body.toAccountId, {
+    error: "Choose two different accounts",
+    path: ["toAccountId"],
+  });
+
+export const cashTransferListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "createdAt", "amountPaisa"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    accountId: idSchema.optional(),
+    /** `deposit`: cash (safe or till) into a bank account. */
+    kind: z.enum(["all", "deposit"]).default("all"),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface CashTransferDto {
+  readonly id: string;
+  readonly number: string;
+  readonly branch: BranchRefDto | null;
+  readonly from: { readonly id: string; readonly name: string; readonly type: CashAccountType };
+  readonly to: { readonly id: string; readonly name: string; readonly type: CashAccountType };
+  readonly isDeposit: boolean;
+  readonly amountPaisa: number;
+  readonly businessDate: string;
+  readonly reference: string | null;
+  readonly note: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+/** PAY-04: a branch's cash, account by account, for one business date. */
+export const cashPositionQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  date: businessDateSchema.optional(),
+});
+
+export interface CashPositionRowDto {
+  readonly account: { readonly id: string; readonly name: string; readonly type: CashAccountType };
+  readonly openingPaisa: number;
+  readonly inPaisa: number;
+  readonly outPaisa: number;
+  readonly closingPaisa: number;
+}
+
+export interface CashPositionDto {
+  readonly branch: BranchRefDto;
+  readonly date: string;
+  readonly rows: readonly CashPositionRowDto[];
+  readonly byType: Readonly<Record<CashAccountType, number>>;
+  readonly totalClosingPaisa: number;
+  /** MFS takings of the day not yet matched to the wallet statement (PAY-05). */
+  readonly unverifiedMfs: { readonly count: number; readonly amountPaisa: number };
+  /** Deposits made that day. */
+  readonly depositsPaisa: number;
+}
+
+/** PAY-05: the wallet and QR methods whose transaction ids are matched to statements. */
+
+/** PAY-05: wallet payments and Bangla QR, all settled through MFS clearing. */
+export const MFS_VERIFY_METHODS = [...MFS_PAYMENT_METHODS, "bangla_qr"] as const;
+export type MfsVerifyMethod = (typeof MFS_VERIFY_METHODS)[number];
+
+export const MFS_PAYMENT_SOURCES = ["sale", "customer_payment"] as const;
+export type MfsPaymentSource = (typeof MFS_PAYMENT_SOURCES)[number];
+
+export const mfsPaymentListQuerySchema = listQuerySchema({
+  sort: ["at", "amountPaisa"],
+  defaultSort: "-at",
+  filters: {
+    branchId: idSchema.optional(),
+    method: z.enum(MFS_VERIFY_METHODS).optional(),
+    status: z.enum(["unverified", "verified", "all"]).default("unverified"),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface MfsPaymentDto {
+  /** `sale:<paymentId>:<soldAt>` or `customer_payment:<id>`: pass it back to verify. */
+  readonly key: string;
+  readonly source: MfsPaymentSource;
+  readonly documentId: string;
+  readonly documentNumber: string | null;
+  readonly branch: BranchRefDto;
+  readonly method: MfsVerifyMethod;
+  readonly amountPaisa: number;
+  readonly reference: string | null;
+  readonly at: string;
+  readonly verifiedAt: string | null;
+  readonly verifiedBy: UserRefDto | null;
+}
+
+export const verifyMfsPaymentsBodySchema = z.strictObject({
+  /** The wallet the money reached: verified takings move from MFS clearing into it. */
+  cashAccountId: idSchema,
+  keys: z
+    .array(z.string().min(10).max(120))
+    .min(1)
+    .max(500)
+    .refine((keys) => new Set(keys).size === keys.length, { error: "Each payment once" }),
+});

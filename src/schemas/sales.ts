@@ -761,6 +761,8 @@ export interface ReceiptDto {
     readonly vatRateBp: number;
     readonly vatPaisa: number;
     readonly isReward: boolean;
+    /** VAT-17: exempt by law (not 0 %); printed as "VAT exempt". Set by the API once it sends it. */
+    readonly vatExempt?: boolean;
   }[];
   readonly charges: readonly { readonly name: string; readonly amountPaisa: number }[];
   readonly totals: SaleDto["totals"];
@@ -888,4 +890,14 @@ export interface PosEventDto {
   readonly amountPaisa: number;
   readonly reason: string;
   readonly approvalId: string | null;
+}
+
+/** VAT-20: `GET /sales/invoice-chain/verify?terminalId=` — one counter's invoice hash chain. */
+export interface InvoiceChainCheckDto {
+  readonly terminalId: string;
+  /** Invoices in the chain (those issued before chaining began are not counted). */
+  readonly checked: number;
+  readonly intact: boolean;
+  /** The first link that does not match, or the head when the newest invoice is missing. */
+  readonly brokenAt: { readonly seq: number | null; readonly invoiceNo: string } | null;
 }

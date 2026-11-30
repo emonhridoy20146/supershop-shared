@@ -32,5 +32,6 @@ export * from "./schemas/promotions";
 export * from "./schemas/customers";
 export * from "./schemas/accounting";
 export * from "./schemas/vat";
+export * from "./schemas/reports";
 export * from "./schemas/sales";
 export * from "./pricing";

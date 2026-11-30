@@ -825,31 +825,36 @@ export interface HeldCartDto {
 // ---------------------------------------------------------------------------------------------
 // Counter activity (POS-02, POS-21): bills cancelled before payment and removed lines
 
-export const POS_EVENT_TYPES = ["bill_cancelled", "line_removed"] as const;
+/** RPT-06: `drawer_opened` is a no-sale opening of the cash drawer (it has no lines). */
+export const POS_EVENT_TYPES = ["bill_cancelled", "line_removed", "drawer_opened"] as const;
 export type PosEventType = (typeof POS_EVENT_TYPES)[number];
 
-export const posEventInputSchema = z.strictObject({
-  id: idSchema,
-  type: z.enum(POS_EVENT_TYPES),
-  /** When it happened on the counter (an offline counter sends its events later). */
-  occurredAt: instantSchema,
-  /** The counter's id of the bill, so the events of one bill can be read together. */
-  cartId: idSchema,
-  lines: z
-    .array(
-      z.strictObject({
-        variantId: idSchema,
-        qtyMilli: positiveMilliQtySchema,
-        /** The unit price the counter showed; the line's value is worked out by the server. */
-        unitPricePaisa: nonNegativePaisaSchema,
-      }),
-    )
-    .min(1)
-    .max(200),
-  reason: textSchema(300),
-  /** A manager's approval, when the counter asked for one. */
-  approvalId: idSchema.nullable().default(null),
-});
+export const posEventInputSchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(POS_EVENT_TYPES),
+    /** When it happened on the counter (an offline counter sends its events later). */
+    occurredAt: instantSchema,
+    /** The counter's id of the bill, so the events of one bill can be read together. */
+    cartId: idSchema,
+    lines: z
+      .array(
+        z.strictObject({
+          variantId: idSchema,
+          qtyMilli: positiveMilliQtySchema,
+          /** The unit price the counter showed; the line's value is worked out by the server. */
+          unitPricePaisa: nonNegativePaisaSchema,
+        }),
+      )
+      .max(200),
+    reason: textSchema(300),
+    /** A manager's approval, when the counter asked for one. */
+    approvalId: idSchema.nullable().default(null),
+  })
+  .refine((event) => (event.type === "drawer_opened") === (event.lines.length === 0), {
+    error: "A drawer open has no lines; a cancelled bill or removed line has at least one",
+    path: ["lines"],
+  });
 
 export const recordPosEventsBodySchema = z.strictObject({
   events: z.array(posEventInputSchema).min(1).max(100),

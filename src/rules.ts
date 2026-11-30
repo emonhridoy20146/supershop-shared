@@ -238,6 +238,8 @@ export const BUSINESS_RULES = {
   STATUTORY_IN_FORCE: "STATUTORY_IN_FORCE",
   /** INV-11: a receipt or transfer would take the branch above its legal holding. */
   HOLDING_LIMIT: "HOLDING_LIMIT",
+  /** CRD-22: the provision already matches what is owed; there is nothing to post. */
+  PROVISION_UNCHANGED: "PROVISION_UNCHANGED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

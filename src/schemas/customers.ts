@@ -3,7 +3,7 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
-import { addPaisa } from "../money";
+import { addPaisa, percentOf, type Paisa } from "../money";
 import {
   activeFilterSchema,
   basisPointsSchema,
@@ -486,6 +486,8 @@ export interface CreditAccountDto {
   };
   readonly status: CreditAccountStatus;
   readonly statusReason: string | null;
+  /** CRD-18: the hold was put on automatically and comes off once cleared. Always set by the API. */
+  readonly autoHold?: boolean;
   readonly limitPaisa: number;
   readonly termsDays: number;
   readonly graceDays: number;
@@ -786,3 +788,63 @@ export const creditWriteOffBodySchema = z.strictObject({
     .optional(),
   reason: textSchema(300),
 });
+
+// ---------------------------------------------------------------------------------------------
+// CRD-22: doubtful-debt provision (separate from write-off)
+
+export const creditProvisionBodySchema = z.strictObject({
+  id: idSchema,
+  /** Defaults to today. */
+  asOf: businessDateSchema.optional(),
+  reason: textSchema(300),
+});
+
+export const creditProvisionListQuerySchema = listQuerySchema({
+  sort: ["asOf"],
+  defaultSort: "-asOf",
+});
+
+export const creditProvisionPreviewQuerySchema = z.strictObject({
+  asOf: businessDateSchema.optional(),
+});
+
+export interface CreditProvisionBucketDto {
+  readonly bucket: CreditAgeingBucket;
+  readonly outstandingPaisa: number;
+  readonly rateBp: number;
+  readonly requiredPaisa: number;
+}
+
+export interface CreditProvisionBranchDto {
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly requiredPaisa: number;
+  readonly currentPaisa: number;
+  readonly changePaisa: number;
+}
+
+export interface CreditProvisionPreviewDto {
+  readonly asOf: string;
+  /** Rates in force, by bucket (`credit.provisionRatesBp`). */
+  readonly buckets: readonly CreditProvisionBucketDto[];
+  /** The provision is held by branch, like the receivables it covers. */
+  readonly branches: readonly CreditProvisionBranchDto[];
+  /** What the provision should be now. */
+  readonly requiredPaisa: number;
+  /** What the provision account holds now. */
+  readonly currentPaisa: number;
+  /** Posted as expense (positive) or released (negative). */
+  readonly changePaisa: number;
+}
+
+export interface CreditProvisionDto extends CreditProvisionPreviewDto {
+  readonly id: string;
+  readonly reason: string;
+  readonly journalEntryId: string;
+  readonly createdBy: { readonly id: string; readonly name: string } | null;
+  readonly createdAt: string;
+}
+
+/** The provision a bucket needs: its outstanding × its rate, half up. */
+export function provisionFor(outstandingPaisa: Paisa, rateBp: number): Paisa {
+  return percentOf(outstandingPaisa, rateBp);
+}

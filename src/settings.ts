@@ -113,6 +113,30 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000),
     defaultValue: 1000,
   }),
+  "credit.autoHold": define({
+    label: "Put accounts on hold automatically",
+    description:
+      "Credit accounts overdue beyond their grace days or above their limit go on hold, and come off hold by themselves when cleared (CRD-18).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "credit.provisionRatesBp": define({
+    label: "Doubtful-debt provision rates",
+    description:
+      "Share of what is owed that is provided for, by the age of the bill (CRD-22): 0–7, 8–15, 16–30, 31–60 and over 60 days.",
+    group: "credit",
+    branchOverride: false,
+    schema: z.strictObject({
+      d0to7: z.int().min(0).max(10_000),
+      d8to15: z.int().min(0).max(10_000),
+      d16to30: z.int().min(0).max(10_000),
+      d31to60: z.int().min(0).max(10_000),
+      over60: z.int().min(0).max(10_000),
+    }),
+    defaultValue: { d0to7: 0, d8to15: 0, d16to30: 500, d31to60: 2500, over60: 5000 },
+  }),
   "credit.offlineCapPaisa": define({
     label: "Offline credit cap per customer",
     description: "Most credit a desktop POS may give one customer while offline.",

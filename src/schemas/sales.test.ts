@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { PAYMENT_METHODS } from "../pricing/constants";
 import type { CartCharge, DiscountKind, PriceSource } from "../pricing/types";
+import { canMoveOrder, ORDER_STATUSES } from "./orders";
 import {
   CASH_MOVEMENT_TYPE_LABELS,
   CASH_MOVEMENT_TYPES,
@@ -46,5 +47,16 @@ describe("cash counts", () => {
     expect(() => denominationTotal({ "3": 1 })).toThrow(RangeError);
     expect(denominationCountSchema.safeParse({ "1000": 1, "7": 2 }).success).toBe(false);
     expect(denominationCountSchema.safeParse({ "100": -1 }).success).toBe(false);
+  });
+});
+
+describe("online order workflow (ONL-05)", () => {
+  it("allows only the workflow's moves", () => {
+    expect(canMoveOrder("placed", "confirmed")).toBe(true);
+    expect(canMoveOrder("packed", "delivered")).toBe(true);
+    expect(canMoveOrder("delivered", "returned")).toBe(true);
+    expect(canMoveOrder("placed", "packed")).toBe(false);
+    expect(canMoveOrder("cancelled", "confirmed")).toBe(false);
+    for (const status of ORDER_STATUSES) expect(canMoveOrder(status, status)).toBe(false);
   });
 });

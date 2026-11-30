@@ -177,6 +177,8 @@ export const createCategoryBodySchema = z.strictObject({
   imageFileId: idSchema.nullable().default(null),
   /** CUS-03: purchases in this category (and below it) earn no loyalty points. */
   pointsExcluded: z.boolean().default(false),
+  /** PRC-17: no promotion discounts items of this category (or its sub-categories). */
+  promotionExcluded: z.boolean().default(false),
 });
 export type CreateCategoryBody = z.input<typeof createCategoryBodySchema>;
 
@@ -188,6 +190,7 @@ export const updateCategoryBodySchema = z
     sortOrder: z.int().min(0).max(100_000).optional(),
     imageFileId: idSchema.nullable().optional(),
     pointsExcluded: z.boolean().optional(),
+    promotionExcluded: z.boolean().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -221,6 +224,8 @@ export interface CategoryDto {
   readonly image: FileRefDto | null;
   /** Earns no loyalty points (this category's own flag; one above it also excludes it). */
   readonly pointsExcluded: boolean;
+  /** PRC-17. Always set by the API. */
+  readonly promotionExcluded?: boolean;
   readonly isActive: boolean;
   readonly productCount: number;
   readonly childCount: number;
@@ -444,6 +449,8 @@ export const createProductBodySchema = z
     bfsaNo: complianceShape.bfsaNo.default(null),
     bfsaValidUntil: complianceShape.bfsaValidUntil.default(null),
     restrictedClass: complianceShape.restrictedClass.default(null),
+    /** PRC-17: no promotion discounts this product. */
+    promotionExcluded: z.boolean().default(false),
     searchAliases: searchAliasesSchema.default([]),
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS_PER_PRODUCT),
   })
@@ -477,6 +484,7 @@ export const updateProductBodySchema = z
     bfsaNo: complianceShape.bfsaNo.optional(),
     bfsaValidUntil: complianceShape.bfsaValidUntil.optional(),
     restrictedClass: complianceShape.restrictedClass.optional(),
+    promotionExcluded: z.boolean().optional(),
     searchAliases: searchAliasesSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
@@ -686,6 +694,8 @@ export interface ProductDto {
   readonly bfsaNo: string | null;
   readonly bfsaValidUntil: string | null;
   readonly restrictedClass: RestrictedClass | null;
+  /** PRC-17. Always set by the API. */
+  readonly promotionExcluded?: boolean;
   readonly searchAliases: readonly string[];
   readonly variants: readonly VariantDto[];
   readonly images: readonly ProductImageDto[];

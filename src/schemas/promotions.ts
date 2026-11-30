@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { paisa } from "../money";
 import { PAYMENT_METHODS, SALE_CHANNELS } from "../pricing/constants";
+import type { PriceSource } from "../pricing/types";
 import {
   basisPointsSchema,
   businessDateSchema,
@@ -664,8 +665,20 @@ export interface GovernmentPriceDto {
   readonly maxPricePaisa: number;
   readonly effectiveFrom: string;
   readonly reference: string;
+  /** Always set by the API. */
+  readonly isActive?: boolean;
+  readonly variant?: { readonly id: string; readonly sku: string; readonly name: string };
   readonly createdAt: string;
 }
+
+export const governmentPriceListQuerySchema = listQuerySchema({
+  sort: ["effectiveFrom", "maxPricePaisa"],
+  defaultSort: "-effectiveFrom",
+  filters: {
+    variantId: idSchema.optional(),
+    status: z.enum(["active", "inactive", "all"]).default("active"),
+  },
+});
 
 // ---------------------------------------------------------------------------------------------
 // Per-customer purchase limits during shortages (PRC-20)
@@ -680,3 +693,59 @@ export const purchaseLimitBodySchema = z.strictObject({
   reason: nullableTextSchema(300).default(null),
 });
 export type PurchaseLimitBody = z.input<typeof purchaseLimitBodySchema>;
+
+/** Where a limit applies: omit `branchId` for every branch. */
+export const purchaseLimitScopeQuerySchema = z.strictObject({ branchId: idSchema.optional() });
+
+export const purchaseLimitListQuerySchema = listQuerySchema({
+  sort: ["updatedAt"],
+  defaultSort: "-updatedAt",
+  filters: {
+    variantId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    status: z.enum(["active", "inactive", "all"]).default("active"),
+  },
+});
+
+export interface PurchaseLimitDto {
+  readonly id: string;
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  /** Null: every branch. */
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string } | null;
+  readonly limitMilli: number;
+  readonly period: PurchaseLimitPeriod;
+  readonly reason: string | null;
+  readonly isActive: boolean;
+  readonly updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Printable price list per branch (PRC-11)
+
+export const priceListQuerySchema = z.strictObject({
+  /** The acting branch when omitted. */
+  branchId: idSchema.optional(),
+  categoryId: idSchema.optional(),
+});
+
+export interface PriceListRowDto {
+  readonly variantId: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly unitCode: string;
+  /** The shelf price the counter charges: branch, else zone, else base price. */
+  readonly pricePaisa: number;
+  readonly priceSource: PriceSource;
+  readonly mrpPaisa: number | null;
+  readonly governmentMaxPricePaisa: number | null;
+  /** When this price last changed (null: never since it was created). */
+  readonly priceChangedAt: string | null;
+}
+
+export interface PriceListDto {
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly generatedAt: string;
+  /** The latest price change among the rows: the "last updated" time to display. */
+  readonly lastUpdatedAt: string | null;
+  readonly rows: readonly PriceListRowDto[];
+}

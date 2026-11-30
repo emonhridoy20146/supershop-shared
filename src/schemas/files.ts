@@ -1,7 +1,13 @@
 /** Upload purposes and limits (docs/06-security.md §7), shared so the uploader checks the same. */
 import { z } from "zod";
 
-export const FILE_PURPOSES = ["business_logo", "document_attachment", "catalog_image"] as const;
+export const FILE_PURPOSES = [
+  "business_logo",
+  "document_attachment",
+  "catalog_image",
+  "display_image",
+  "payment_qr",
+] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
 
@@ -33,6 +39,20 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     label: "Product or category image",
     maxBytes: 5 * MB,
     accept: ["image/jpeg", "image/png", "image/webp"],
+    visibility: "public",
+  },
+  /** Customer-display logo and idle-screen pictures (CFD-02). */
+  display_image: {
+    label: "Customer display picture",
+    maxBytes: 5 * MB,
+    accept: ["image/jpeg", "image/png", "image/webp"],
+    visibility: "public",
+  },
+  /** A static merchant QR code shown when its payment method is chosen (CFD-04); kept lossless. */
+  payment_qr: {
+    label: "Payment QR code",
+    maxBytes: 2 * MB,
+    accept: ["image/png", "image/webp", "image/jpeg"],
     visibility: "public",
   },
 };

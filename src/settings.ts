@@ -10,7 +10,15 @@ import { z } from "zod";
 import { PAYMENT_METHODS } from "./pricing/constants";
 
 export type SettingGroup =
-  "sales" | "credit" | "pos" | "purchasing" | "inventory" | "loyalty" | "receipt" | "payments";
+  | "sales"
+  | "credit"
+  | "pos"
+  | "purchasing"
+  | "inventory"
+  | "loyalty"
+  | "receipt"
+  | "payments"
+  | "display";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -268,6 +276,48 @@ export const SETTING_DEFINITIONS = {
       .refine((methods) => methods.includes("cash"), { error: "Cash is always taken" }),
     defaultValue: [...PAYMENT_METHODS],
   }),
+  "payments.qrImages": define({
+    label: "Payment QR codes",
+    description:
+      "The merchant QR image (uploaded as a payment QR file) shown on the customer display when that method is chosen (CFD-04).",
+    group: "payments",
+    branchOverride: true,
+    schema: z
+      .array(z.strictObject({ method: z.enum(PAYMENT_ACCOUNT_METHODS), fileId: z.uuidv7() }))
+      .max(10)
+      .refine((rows) => new Set(rows.map((row) => row.method)).size === rows.length, {
+        error: "One QR code per method",
+      }),
+    defaultValue: [] as { method: PaymentAccountMethod; fileId: string }[],
+  }),
+  "display.logoFileId": define({
+    label: "Customer display logo",
+    description:
+      "Shown on the customer display while no bill is open (CFD-02). Empty: the business logo.",
+    group: "display",
+    branchOverride: true,
+    schema: z.union([z.literal(""), z.uuidv7()]),
+    defaultValue: "" as string,
+  }),
+  "display.idleImageFileIds": define({
+    label: "Customer display pictures",
+    description: "Promotional pictures the idle customer display rotates through (CFD-02).",
+    group: "display",
+    branchOverride: true,
+    schema: z
+      .array(z.uuidv7())
+      .max(12)
+      .refine((ids) => new Set(ids).size === ids.length, { error: "List each picture once" }),
+    defaultValue: [] as string[],
+  }),
+  "display.idleImageSeconds": define({
+    label: "Seconds per picture",
+    description: "How long each idle picture stays on the customer display.",
+    group: "display",
+    branchOverride: true,
+    schema: z.int().min(3).max(120),
+    defaultValue: 8,
+  }),
   "payments.accounts": define({
     label: "Merchant numbers and accounts",
     description:
@@ -295,6 +345,19 @@ export interface ReceiptSettingsDto {
 export interface PaymentSettingsDto {
   readonly enabledMethods: readonly (typeof PAYMENT_METHODS)[number][];
   readonly accounts: readonly PaymentAccount[];
+  /** CFD-04: merchant QR images per method, with their URLs. Always set by the API. */
+  readonly qrImages?: readonly {
+    readonly method: PaymentAccountMethod;
+    readonly fileId: string;
+    readonly url: string;
+  }[];
+}
+
+/** Customer display of a branch (CFD-02): the `display.*` settings with image URLs. */
+export interface CustomerDisplaySettingsDto {
+  readonly logo: { readonly fileId: string; readonly url: string } | null;
+  readonly idleImages: readonly { readonly fileId: string; readonly url: string }[];
+  readonly idleImageSeconds: number;
 }
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

@@ -470,6 +470,12 @@ export const updateVariantBodySchema = z
     mrpPaisa: positivePaisaSchema.nullable().optional(),
     isDefault: z.literal(true).optional(),
     sortOrder: z.int().min(0).max(10_000).optional(),
+    /** CAT-06: the five-digit code the shop's scales print on labels; unique across SKUs. */
+    scaleCode: z
+      .string()
+      .regex(/^\d{5}$/, { error: "Use the five digits the scale prints" })
+      .nullable()
+      .optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -592,6 +598,8 @@ export interface VariantDto {
   readonly isDefault: boolean;
   readonly status: ProductStatus;
   readonly sortOrder: number;
+  /** CAT-06: code printed on scale labels. Always set by the API. */
+  readonly scaleCode?: string | null;
   readonly barcodes: readonly BarcodeDto[];
   readonly packs: readonly PackDto[];
   /** Present when the request names a branch (`X-Branch-Id`). */

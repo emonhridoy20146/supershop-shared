@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { paisa, type Paisa } from "../money";
 import { PAYMENT_METHODS, type PaymentMethod } from "../pricing/constants";
-import type { PaymentSettingsDto, ReceiptSettingsDto } from "../settings";
+import type { ScaleBarcodeFormat } from "../barcode";
+import type {
+  CustomerDisplaySettingsDto,
+  PaymentSettingsDto,
+  ReceiptSettingsDto,
+} from "../settings";
 import type {
   CartCharge,
   DiscountKind,
@@ -13,11 +18,13 @@ import type {
 import {
   dateRangeQueryShape,
   idSchema,
+  instantSchema,
   isOrderedDateRange,
   listQuerySchema,
   nonNegativePaisaSchema,
   nullableTextSchema,
   ORDERED_RANGE_ERROR,
+  positiveMilliQtySchema,
   positivePaisaSchema,
   textSchema,
 } from "./common";
@@ -266,6 +273,8 @@ export interface ShiftReportDto {
 export interface PosCatalogItemDto extends PricingItem {
   readonly barcodes: readonly { readonly code: string; readonly packQtyMilli: number }[];
   readonly unitCode: string;
+  /** CAT-06: the code scale labels carry for this SKU. Always set by the API. */
+  readonly scaleCode?: string | null;
   /** CAT-09: a bundle's components (they leave stock when it sells). */
   readonly bundle: {
     readonly components: readonly { variantId: string; qtyMilli: number }[];
@@ -288,6 +297,18 @@ export interface PosCatalogDto {
   readonly payments?: PaymentSettingsDto;
   /** The branch's receipt layout (ORG-06). Always set by the API. */
   readonly receipt?: ReceiptSettingsDto;
+  /** CFD-02: the branch's customer display. Always set by the API. */
+  readonly display?: CustomerDisplaySettingsDto;
+  /** CAT-06: how this branch's scale labels are read, for `resolveScan()`. Always set. */
+  readonly scaleFormats?: readonly ScaleBarcodeFormat[];
+}
+
+/** A counter a cashier can open a shift on (`GET /pos/terminals`). */
+export interface PosTerminalDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly type: "web" | "desktop";
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -738,4 +759,74 @@ export interface HeldCartDto {
   readonly terminal: { readonly id: string; readonly code: string };
   readonly cashier: { readonly id: string; readonly name: string };
   readonly createdAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Counter activity (POS-02, POS-21): bills cancelled before payment and removed lines
+
+export const POS_EVENT_TYPES = ["bill_cancelled", "line_removed"] as const;
+export type PosEventType = (typeof POS_EVENT_TYPES)[number];
+
+export const posEventInputSchema = z.strictObject({
+  id: idSchema,
+  type: z.enum(POS_EVENT_TYPES),
+  /** When it happened on the counter (an offline counter sends its events later). */
+  occurredAt: instantSchema,
+  /** The counter's id of the bill, so the events of one bill can be read together. */
+  cartId: idSchema,
+  lines: z
+    .array(
+      z.strictObject({
+        variantId: idSchema,
+        qtyMilli: positiveMilliQtySchema,
+        /** The unit price the counter showed; the line's value is worked out by the server. */
+        unitPricePaisa: nonNegativePaisaSchema,
+      }),
+    )
+    .min(1)
+    .max(200),
+  reason: textSchema(300),
+  /** A manager's approval, when the counter asked for one. */
+  approvalId: idSchema.nullable().default(null),
+});
+
+export const recordPosEventsBodySchema = z.strictObject({
+  events: z.array(posEventInputSchema).min(1).max(100),
+});
+export type RecordPosEventsBody = z.input<typeof recordPosEventsBodySchema>;
+
+export const posEventListQuerySchema = listQuerySchema({
+  sort: ["occurredAt", "amountPaisa"],
+  defaultSort: "-occurredAt",
+  filters: {
+    ...dateRangeQueryShape,
+    branchId: idSchema.optional(),
+    terminalId: idSchema.optional(),
+    cashierId: idSchema.optional(),
+    shiftId: idSchema.optional(),
+    type: z.enum(POS_EVENT_TYPES).optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface PosEventDto {
+  readonly id: string;
+  readonly type: PosEventType;
+  readonly occurredAt: string;
+  readonly recordedAt: string;
+  readonly businessDate: string;
+  readonly cartId: string;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly terminal: { readonly id: string; readonly code: string } | null;
+  readonly shift: { readonly id: string; readonly number: string } | null;
+  readonly cashier: { readonly id: string; readonly name: string };
+  readonly lines: readonly {
+    readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+    readonly qtyMilli: number;
+    readonly unitPricePaisa: number;
+    readonly amountPaisa: number;
+  }[];
+  /** Value of the lines at the prices shown (Σ unit price × quantity). */
+  readonly amountPaisa: number;
+  readonly reason: string;
+  readonly approvalId: string | null;
 }

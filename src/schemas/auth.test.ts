@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  otpRequestBodySchema,
+  otpVerifyBodySchema,
   isCommonPassword,
   isWeakPin,
   PASSWORD_MAX_LENGTH,
@@ -76,6 +78,21 @@ describe("auth request schemas", () => {
     ).toBe(true);
     expect(
       changePasswordBodySchema.safeParse({ currentPassword: "old", newPassword: "1234567890" })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("customer sign-in by SMS code (AUTH-04)", () => {
+  it("takes a Bangladeshi mobile number and a 6-digit code", () => {
+    expect(otpRequestBodySchema.parse({ phone: "+880 1712-345678" }).phone).toBe("01712345678");
+    expect(otpRequestBodySchema.safeParse({ phone: "029123456" }).success).toBe(false);
+    expect(otpVerifyBodySchema.parse({ phone: "01712345678", code: "012345" }).client).toBe("web");
+    expect(otpVerifyBodySchema.safeParse({ phone: "01712345678", code: "12345" }).success).toBe(
+      false,
+    );
+    expect(
+      otpVerifyBodySchema.safeParse({ phone: "01712345678", code: "123456", client: "desktop" })
         .success,
     ).toBe(false);
   });

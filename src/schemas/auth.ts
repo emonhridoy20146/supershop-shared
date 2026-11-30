@@ -3,6 +3,7 @@
  * returns. Checks that need the account (password contains the name …) live in the API.
  */
 import { z } from "zod";
+import { bdMobileSchema } from "./common";
 
 export const STAFF_PASSWORD_MIN_LENGTH = 10;
 /** argon2 accepts longer input, but nobody types this much; it also caps hashing cost. */
@@ -136,6 +137,26 @@ export const loginBodySchema = z.strictObject({
 });
 export type LoginBody = z.input<typeof loginBodySchema>;
 
+/** AUTH-04: a customer asks for a sign-in code by SMS. */
+export const otpRequestBodySchema = z.strictObject({
+  phone: bdMobileSchema,
+});
+
+/** AUTH-04: the customer signs in with the code; a first sign-in may give a name. */
+export const otpVerifyBodySchema = z.strictObject({
+  phone: bdMobileSchema,
+  code: z.string().regex(/^\d{6}$/, { error: "Enter the 6-digit code" }),
+  client: z.enum(["web", "mobile"]).default("web"),
+  name: z.string().trim().min(1).max(80).optional(),
+});
+
+/** The same answer whether or not the number belongs to a customer (docs/06 §1). */
+export interface OtpRequestResultDto {
+  readonly expiresAt: string;
+  /** Seconds before another code may be asked for. */
+  readonly resendAfterSeconds: number;
+}
+
 export const changePasswordBodySchema = z.strictObject({
   currentPassword: passwordInputSchema,
   newPassword: passwordSchema,
@@ -178,6 +199,13 @@ export interface MeDto {
     readonly createdAt: string;
     readonly expiresAt: string;
   };
+  /** AUTH-04: a customer's own record; null for staff and suppliers. Always set by the API. */
+  readonly customer?: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  } | null;
 }
 
 /** Sign-in result. `token` is present only for desktop and mobile clients. */

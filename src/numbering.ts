@@ -2,13 +2,18 @@
  * Document numbers (docs/07-business-rules.md §6). Pure formatting, shared by the API and the
  * offline desktop POS, which issues invoice numbers from its own series.
  *
- * - Terminal series (invoices): `[PREFIX-]{BRANCH}-{TERMINAL}-{YYMM}-{NNNNNN}` → `MN-C1-2612-000482`
- * - Branch series (everything else): `{PREFIX}-{BRANCH}-{YYMM}-{NNNNNN}` → `PO-MN-2612-000012`
+ * - Terminal series (invoices): `[PREFIX-]{BRANCH}-{TERMINAL}-{FY}-{NNNNNN}` → `MN-C1-2627-000482`
+ * - Branch series (everything else): `{PREFIX}-{BRANCH}-{FY}-{NNNNNN}` → `PO-MN-2627-000012`
  *
- * The counter is gapless per series and never reused; `YYMM` is only a readable stamp from the
- * business date and does not restart the counter.
+ * Every series counts per fiscal year (ORG-16): the counter starts again at 1 on the first day of
+ * the fiscal year, gapless and never reused within it, and `{FY}` is the fiscal-year code
+ * (`fiscalYearOf().code`, `2627` for FY 2026-27). Numbers formatted without a fiscal year keep the
+ * older `{YYMM}` stamp of the business date.
  */
 import { yymmOf } from "./dates";
+
+/** A fiscal-year code as it appears in a document number. */
+export const FISCAL_YEAR_CODE_PATTERN = /^\d{4}$/;
 
 export const DOCUMENT_TYPES = [
   "sale",
@@ -83,19 +88,25 @@ export interface DocumentNumberParts {
   readonly businessDate: string;
   readonly number: number;
   readonly padding: number;
+  /** Fiscal-year code (`2627`); when set it takes the place of the `YYMM` stamp (ORG-16). */
+  readonly fiscalYear?: string | undefined;
 }
 
 export function formatDocumentNumber(parts: DocumentNumberParts): string {
-  const { prefix, branchCode, terminalCode, businessDate, number, padding } = parts;
+  const { prefix, branchCode, terminalCode, businessDate, number, padding, fiscalYear } = parts;
   if (!Number.isSafeInteger(number) || number < 1) {
     throw new RangeError(`document number must be a positive integer, got ${number}`);
   }
   if (!SERIES_PREFIX_PATTERN.test(prefix)) throw new RangeError(`invalid prefix: "${prefix}"`);
+  if (fiscalYear !== undefined && !FISCAL_YEAR_CODE_PATTERN.test(fiscalYear)) {
+    throw new RangeError(`invalid fiscal year code: "${fiscalYear}"`);
+  }
+  const stamp = yymmOf(businessDate);
   const segments = [
     prefix,
     branchCode,
     terminalCode ?? "",
-    yymmOf(businessDate),
+    fiscalYear ?? stamp,
     String(number).padStart(padding, "0"),
   ];
   return segments.filter((segment) => segment !== "").join("-");

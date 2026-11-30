@@ -70,3 +70,47 @@ export function yymmOf(date: string): string {
   assertBusinessDate(date);
   return `${date.slice(2, 4)}${date.slice(5, 7)}`;
 }
+
+/** The fiscal year starts on 1 July in Bangladesh (ORG-16); the business can change the month. */
+export const DEFAULT_FISCAL_YEAR_START_MONTH = 7;
+
+export interface FiscalYear {
+  /** Calendar year in which the fiscal year starts (2026 for 1 Jul 2026 – 30 Jun 2027). */
+  readonly startYear: number;
+  /** First business date of the fiscal year. */
+  readonly startsOn: string;
+  /** Last business date of the fiscal year. */
+  readonly endsOn: string;
+  /**
+   * Four digits used in document numbers: start and end year, two digits each (`2627`). The
+   * second half is always 13 or more (start years from 2012), so a code is never a `YYMM`.
+   */
+  readonly code: string;
+  /** For people: `FY 2026-27` (a fiscal year that is a calendar year: `FY 2026`). */
+  readonly label: string;
+}
+
+/** The fiscal year a business date belongs to, for a fiscal year that starts on day 1 of `startMonth`. */
+export function fiscalYearOf(
+  date: string,
+  startMonth: number = DEFAULT_FISCAL_YEAR_START_MONTH,
+): FiscalYear {
+  assertBusinessDate(date);
+  if (!Number.isInteger(startMonth) || startMonth < 1 || startMonth > 12) {
+    throw new RangeError(`fiscal year start month must be 1–12, got ${startMonth}`);
+  }
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  const startYear = month >= startMonth ? year : year - 1;
+  const endYear = startMonth === 1 ? startYear : startYear + 1;
+  const startsOn = `${String(startYear).padStart(4, "0")}-${String(startMonth).padStart(2, "0")}-01`;
+  const next = `${String(startYear + 1).padStart(4, "0")}-${String(startMonth).padStart(2, "0")}-01`;
+  const yy = (value: number) => String(value % 100).padStart(2, "0");
+  return {
+    startYear,
+    startsOn,
+    endsOn: addBusinessDays(next, -1),
+    code: `${yy(startYear)}${yy(endYear)}`,
+    label: startMonth === 1 ? `FY ${startYear}` : `FY ${startYear}-${yy(endYear)}`,
+  };
+}

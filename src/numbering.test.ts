@@ -47,6 +47,42 @@ describe("formatDocumentNumber", () => {
     ).toBe("GRN-AB-2701-12345678");
   });
 
+  it("carries the fiscal year in place of the month when given (ORG-16)", () => {
+    expect(
+      formatDocumentNumber({
+        prefix: "",
+        branchCode: "MN",
+        terminalCode: "C1",
+        businessDate: "2027-06-30",
+        fiscalYear: "2627",
+        number: 1,
+        padding: 6,
+      }),
+    ).toBe("MN-C1-2627-000001");
+    expect(
+      formatDocumentNumber({
+        prefix: "SR",
+        branchCode: "MN",
+        businessDate: "2026-07-01",
+        fiscalYear: "2627",
+        number: 7,
+        padding: 4,
+      }),
+    ).toBe("SR-MN-2627-0007");
+  });
+
+  it("rejects a malformed fiscal year code", () => {
+    const base = {
+      prefix: "",
+      branchCode: "MN",
+      businessDate: "2026-12-05",
+      padding: 6,
+      number: 1,
+    };
+    expect(() => formatDocumentNumber({ ...base, fiscalYear: "26-27" })).toThrow(RangeError);
+    expect(() => formatDocumentNumber({ ...base, fiscalYear: "" })).toThrow(RangeError);
+  });
+
   it("rejects invalid numbers, prefixes and dates", () => {
     const base = { prefix: "", branchCode: "MN", businessDate: "2026-12-05", padding: 6 };
     expect(() => formatDocumentNumber({ ...base, number: 0 })).toThrow(RangeError);

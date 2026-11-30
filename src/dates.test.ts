@@ -7,6 +7,7 @@ import {
   businessDaysBetween,
   isBusinessDate,
   yymmOf,
+  fiscalYearOf,
 } from "./dates";
 
 describe("isBusinessDate", () => {
@@ -85,5 +86,48 @@ describe("yymmOf", () => {
   it("formats the year and month for document numbers", () => {
     expect(yymmOf("2026-12-01")).toBe("2612");
     expect(yymmOf("2030-01-31")).toBe("3001");
+  });
+});
+
+describe("fiscalYearOf", () => {
+  it("puts July to June in one fiscal year (ORG-16)", () => {
+    expect(fiscalYearOf("2026-07-01")).toEqual({
+      startYear: 2026,
+      startsOn: "2026-07-01",
+      endsOn: "2027-06-30",
+      code: "2627",
+      label: "FY 2026-27",
+    });
+    expect(fiscalYearOf("2027-06-30").code).toBe("2627");
+    expect(fiscalYearOf("2026-06-30").code).toBe("2526");
+    expect(fiscalYearOf("2026-12-31").startYear).toBe(2026);
+  });
+
+  it("follows the business's start month, including a calendar year", () => {
+    expect(fiscalYearOf("2026-03-31", 4)).toMatchObject({
+      startYear: 2025,
+      startsOn: "2025-04-01",
+      endsOn: "2026-03-31",
+      code: "2526",
+    });
+    expect(fiscalYearOf("2026-11-29", 1)).toMatchObject({
+      startYear: 2026,
+      startsOn: "2026-01-01",
+      endsOn: "2026-12-31",
+      code: "2626",
+      label: "FY 2026",
+    });
+    expect(fiscalYearOf("2028-02-29", 3).endsOn).toBe("2028-02-29");
+  });
+
+  it("crosses the century in the code", () => {
+    expect(fiscalYearOf("2099-08-01").code).toBe("9900");
+  });
+
+  it("rejects bad dates and months", () => {
+    expect(() => fiscalYearOf("2026-02-30")).toThrow(RangeError);
+    expect(() => fiscalYearOf("2026-07-01", 0)).toThrow(RangeError);
+    expect(() => fiscalYearOf("2026-07-01", 13)).toThrow(RangeError);
+    expect(() => fiscalYearOf("2026-07-01", 6.5)).toThrow(RangeError);
   });
 });

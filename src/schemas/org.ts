@@ -529,7 +529,7 @@ export const updateNumberSeriesBodySchema = z
       .toUpperCase()
       .regex(SERIES_PREFIX_PATTERN, { error: "Use up to 6 letters or digits" })
       .optional(),
-    /** Only forward: numbers are never reused (docs/07-business-rules.md §6). */
+    /** Only forward, in the current fiscal year: numbers are never reused (docs/07-business-rules.md §6). */
     nextNumber: z.int().min(1).max(9_999_999_999).optional(),
     padding: z.int().min(4).max(10).optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
@@ -546,10 +546,18 @@ export interface NumberSeriesDto {
   readonly terminal: { readonly id: string; readonly code: string; readonly name: string } | null;
   readonly docType: DocumentType;
   readonly prefix: string;
+  /** Next number in the current fiscal year (`fiscalYear`); the counter restarts each year. */
   readonly nextNumber: number;
   readonly padding: number;
   /** What the next number will look like today. */
   readonly preview: string;
+  /** The fiscal year `nextNumber` belongs to (ORG-16). Always set by the API. */
+  readonly fiscalYear?: {
+    readonly code: string;
+    readonly label: string;
+    readonly startsOn: string;
+    readonly endsOn: string;
+  };
   readonly updatedAt: string;
 }
 

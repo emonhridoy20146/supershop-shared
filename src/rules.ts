@@ -236,6 +236,8 @@ export const BUSINESS_RULES = {
   CUSTOMER_MERGE_BLOCKED: "CUSTOMER_MERGE_BLOCKED",
   /** ORG-14: a value already in force is never removed; enter a new one instead. */
   STATUTORY_IN_FORCE: "STATUTORY_IN_FORCE",
+  /** INV-11: a receipt or transfer would take the branch above its legal holding. */
+  HOLDING_LIMIT: "HOLDING_LIMIT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

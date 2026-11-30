@@ -148,6 +148,15 @@ export const REPORTS = [
     defaultDays: 90,
   },
   {
+    key: "stock_cover",
+    group: "stock",
+    title: "Days of cover and holding limits",
+    description:
+      "Days each product's stock lasts at its recent sales rate, against the branch's legal maximum holding.",
+    filters: ["branch", "category", "days"],
+    defaultDays: 30,
+  },
+  {
     key: "shrinkage",
     group: "stock",
     title: "Shrinkage",

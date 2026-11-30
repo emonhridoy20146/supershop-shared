@@ -535,6 +535,8 @@ export const variantBranchBodySchema = z
     minQtyMilli: nonNegativeMilliQtySchema.nullable(),
     maxQtyMilli: nonNegativeMilliQtySchema.nullable(),
     reorderQtyMilli: nonNegativeMilliQtySchema.nullable(),
+    /** INV-11: the legal maximum holding (anti-hoarding); left out keeps the stored value. */
+    legalMaxQtyMilli: nonNegativeMilliQtySchema.nullable().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine(
@@ -622,6 +624,8 @@ export interface VariantBranchDto {
   readonly minQtyMilli: number | null;
   readonly maxQtyMilli: number | null;
   readonly reorderQtyMilli: number | null;
+  /** INV-11. Always set by the API. */
+  readonly legalMaxQtyMilli?: number | null;
   readonly onHandMilli: number;
   readonly updatedAt: string | null;
 }

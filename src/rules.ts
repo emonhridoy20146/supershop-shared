@@ -232,6 +232,8 @@ export const BUSINESS_RULES = {
   JOURNAL_ACCOUNT_LOCKED: "JOURNAL_ACCOUNT_LOCKED",
   /** VAT-05: the return is not posted, has no VAT, or has its note already. */
   VAT_NOTE_INVALID: "VAT_NOTE_INVALID",
+  /** CUS-06: the customer is merged already, the same one, or still owes on credit. */
+  CUSTOMER_MERGE_BLOCKED: "CUSTOMER_MERGE_BLOCKED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

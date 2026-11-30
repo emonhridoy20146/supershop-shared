@@ -559,6 +559,7 @@ export const PERMISSION_GROUPS = [
     audience: "staff",
     permissions: [
       { key: "dashboard.view", label: "View the dashboard" },
+      { key: "notification.view", label: "See notifications and the approval inbox" },
       { key: "report.sales", label: "Sales reports" },
       { key: "report.stock", label: "Stock reports" },
       { key: "report.purchase", label: "Purchase reports" },
@@ -710,6 +711,7 @@ const OWNER_PERMISSIONS: readonly Permission[] = STAFF_PERMISSIONS;
 
 /** The branch manager's defaults; the area manager starts from the same set. */
 const MANAGER_DEFAULTS: readonly Permission[] = [
+  "notification.view",
   "business.view",
   "branch.view",
   "terminal.view",
@@ -811,6 +813,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   owner: OWNER_PERMISSIONS,
   manager: MANAGER_DEFAULTS,
   cashier: [
+    "notification.view",
     "pos.access",
     "pos.discount",
     "shift.operate",
@@ -822,6 +825,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "customer.create",
   ],
   inventory: [
+    "notification.view",
     "product.view",
     "product.create",
     "product.update",
@@ -849,6 +853,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "report.stock",
   ],
   accountant: [
+    "notification.view",
     "business.view",
     "branch.view",
     "product.view",
@@ -893,6 +898,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   ],
   delivery: ["order.view", "order.deliver"],
   supervisor: [
+    "notification.view",
     "pos.access",
     "pos.discount",
     "drawer.no_sale",
@@ -920,6 +926,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   ],
   area_manager: MANAGER_DEFAULTS,
   category_manager: [
+    "notification.view",
     "product.view",
     "product.create",
     "product.update",
@@ -945,6 +952,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   ],
   picker: ["order.view", "order.pick", "product.view", "stock.view"],
   call_centre_agent: [
+    "notification.view",
     "order.view",
     "order.create",
     "customer.view",
@@ -955,6 +963,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "promotion.view",
   ],
   vat_officer: [
+    "notification.view",
     "business.view",
     "branch.view",
     "vat.view",
@@ -973,6 +982,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "report.export",
   ],
   compliance_officer: [
+    "notification.view",
     "business.view",
     "branch.view",
     "terminal.view",
@@ -989,6 +999,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
     "report.stock",
   ],
   system_admin: [
+    "notification.view",
     "business.view",
     "branch.view",
     "terminal.view",

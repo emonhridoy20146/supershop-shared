@@ -426,3 +426,179 @@ export interface InputCreditTotalsDto {
   readonly blockedVatPaisa: number;
   readonly takenBackVatPaisa: number;
 }
+
+// ---------------------------------------------------------------------------------------------
+// VAT-11: Mushak-6.10 — purchase and sales invoices above the threshold in a month
+
+export const mushak610QuerySchema = z.strictObject({
+  month: vatMonthSchema,
+  branchId: idSchema.optional(),
+});
+
+export const mushak610ExportQuerySchema = mushak610QuerySchema.extend({
+  format: z.enum(["xlsx", "pdf"]).default("xlsx"),
+});
+
+export interface Mushak610RowDto {
+  readonly documentId: string;
+  /** Our number: the goods receipt or the sales invoice. */
+  readonly documentNumber: string | null;
+  /** The supplier's VAT invoice (Mushak-6.3) number; for sales, the invoice number. */
+  readonly invoiceNo: string | null;
+  readonly invoiceDate: string;
+  readonly branch: BranchRefDto;
+  readonly partyName: string | null;
+  readonly partyAddress: string | null;
+  readonly partyBin: string | null;
+  /** The invoice value including VAT. */
+  readonly valuePaisa: number;
+  readonly vatPaisa: number;
+}
+
+export interface Mushak610Dto {
+  readonly month: string;
+  readonly from: string;
+  readonly to: string;
+  readonly branchId: string | null;
+  /** Statutory `vat.mushak610ThresholdPaisa` in force at the month's end. */
+  readonly thresholdPaisa: number;
+  readonly purchases: readonly Mushak610RowDto[];
+  readonly sales: readonly Mushak610RowDto[];
+  readonly totals: {
+    readonly purchaseValuePaisa: number;
+    readonly purchaseVatPaisa: number;
+    readonly salesValuePaisa: number;
+    readonly salesVatPaisa: number;
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// VAT-12: the Mushak-9.1 return
+
+export const vatReturnQuerySchema = z.strictObject({ month: vatMonthSchema });
+
+export const vatReturnExportQuerySchema = vatReturnQuerySchema.extend({
+  format: z.enum(["json", "xlsx"]).default("json"),
+});
+
+/** The version of the 9.1 export file layout; raised when the layout changes. */
+export const VAT_RETURN_FILE_VERSION = "supershop.mushak-9.1/1";
+
+export interface VatReturnDto {
+  readonly fileVersion: typeof VAT_RETURN_FILE_VERSION;
+  readonly month: string;
+  readonly from: string;
+  readonly to: string;
+  /** The day it is due (statutory `vat.returnDueDay` of the next month). */
+  readonly dueDate: string;
+  readonly business: {
+    readonly name: string;
+    readonly bin: string | null;
+    readonly vatRegistered: boolean;
+  };
+  readonly supplies: {
+    /** Standard and reduced-rate supplies, gross of returns. */
+    readonly byRate: readonly VatRateLineDto[];
+    readonly zeroRatedPaisa: number;
+    readonly exemptPaisa: number;
+    readonly outputVatPaisa: number;
+  };
+  readonly purchases: {
+    readonly claimableTaxablePaisa: number;
+    readonly claimableVatPaisa: number;
+    /** Purchases whose VAT cannot be claimed (shown, not credited). */
+    readonly notClaimableVatPaisa: number;
+    readonly inputVatPaisa: number;
+  };
+  readonly increasingAdjustments: {
+    /** Debit notes: input VAT given back on purchase returns. */
+    readonly debitNotesVatPaisa: number;
+    /** Input VAT taken back: large purchases not paid through a bank. */
+    readonly bankPaymentMissingPaisa: number;
+    readonly totalPaisa: number;
+  };
+  readonly decreasingAdjustments: {
+    /** Credit notes: output VAT on sales returns. */
+    readonly creditNotesVatPaisa: number;
+    /** Input VAT claimed late with a Mushak-6.3. */
+    readonly lateClaimsPaisa: number;
+    readonly totalPaisa: number;
+  };
+  /** Output − input + increasing − decreasing; negative is carried forward. */
+  readonly netPayablePaisa: number;
+  readonly notes: { readonly creditNotes: number; readonly debitNotes: number };
+  readonly generatedAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// VAT-09: Mushak-6.2.1 — the combined purchase–sales register of a trader, by product
+
+export const register621QuerySchema = z
+  .strictObject({
+    branchId: idSchema,
+    from: businessDateSchema,
+    to: businessDateSchema,
+    variantId: idSchema.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const register621ExportQuerySchema = z
+  .strictObject({
+    branchId: idSchema,
+    from: businessDateSchema,
+    to: businessDateSchema,
+    variantId: idSchema.optional(),
+    format: z.enum(["csv", "xlsx"]).default("xlsx"),
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface Register621EntryDto {
+  readonly businessDate: string;
+  /** The stock movement type (`purchase`, `sale`, `sale_return`, `transfer_in`, …). */
+  readonly type: string;
+  readonly documentType: string;
+  readonly documentId: string;
+  readonly documentNumber: string | null;
+  readonly documentDate: string | null;
+  readonly partyName: string | null;
+  readonly partyAddress: string | null;
+  readonly partyBin: string | null;
+  readonly qtyInMilli: number;
+  readonly qtyOutMilli: number;
+  /** Purchase or sale value without VAT (purchases, sales and their returns); else null. */
+  readonly taxablePaisa: number | null;
+  readonly vatPaisa: number | null;
+  /** Stock value moved, at cost (signed). */
+  readonly costValuePaisa: number;
+  readonly balanceQtyMilli: number;
+  readonly balanceValuePaisa: number;
+}
+
+export interface Register621ProductDto {
+  readonly variant: {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    readonly unitCode: string;
+  };
+  readonly opening: { readonly qtyMilli: number; readonly valuePaisa: number };
+  readonly entries: readonly Register621EntryDto[];
+  readonly totals: {
+    readonly purchasedQtyMilli: number;
+    readonly purchaseTaxablePaisa: number;
+    readonly purchaseVatPaisa: number;
+    readonly soldQtyMilli: number;
+    readonly salesTaxablePaisa: number;
+    readonly salesVatPaisa: number;
+  };
+  readonly closing: { readonly qtyMilli: number; readonly valuePaisa: number };
+}
+
+/** The 9.1 return for `month` is due on `dueDay` of the next month (the month's last day at most). */
+export function vatReturnDueDate(month: string, dueDay: number): string {
+  const next = monthRange(monthAfter(`${month}-01`, 1));
+  const lastDay = Number(next.to.slice(8, 10));
+  return `${next.from.slice(0, 8)}${String(Math.min(Math.max(dueDay, 1), lastDay)).padStart(2, "0")}`;
+}

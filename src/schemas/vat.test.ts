@@ -4,6 +4,9 @@ import {
   inputClaimDeadline,
   lateInputClaimBodySchema,
   monthAfter,
+  register621QuerySchema,
+  vatReturnDueDate,
+  vatReturnExportQuerySchema,
   monthRange,
   returnedLineVat,
   vatMonthSchema,
@@ -53,5 +56,25 @@ describe("input VAT claim deadline (VAT-16)", () => {
     };
     expect(lateInputClaimBodySchema.safeParse(body).success).toBe(true);
     expect(lateInputClaimBodySchema.safeParse({ ...body, mushakNo: "" }).success).toBe(false);
+  });
+});
+
+describe("Mushak-9.1 due date (VAT-12)", () => {
+  it("falls on the due day of the next month, never past its end", () => {
+    expect(vatReturnDueDate("2026-11", 15)).toBe("2026-12-15");
+    expect(vatReturnDueDate("2026-12", 15)).toBe("2027-01-15");
+    expect(vatReturnDueDate("2027-01", 31)).toBe("2027-02-28");
+  });
+
+  it("asks for a month and a known format", () => {
+    expect(vatReturnExportQuerySchema.parse({ month: "2026-11" }).format).toBe("json");
+    expect(vatReturnExportQuerySchema.safeParse({ month: "2026-13" }).success).toBe(false);
+    expect(
+      register621QuerySchema.safeParse({
+        branchId: "01938a3e-5f1c-7a2b-8c3d-4e5f6a7b8c9d",
+        from: "2026-11-30",
+        to: "2026-11-01",
+      }).success,
+    ).toBe(false);
   });
 });

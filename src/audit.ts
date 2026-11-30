@@ -79,6 +79,7 @@ export const AUDIT_ACTIONS = {
   "price_group.updated": "Renamed a price group",
   "price_group.status_changed": "Activated or deactivated a price group",
   "price_group.regions_changed": "Changed the regions of a price group",
+  "sale.reviewed": "Reviewed a flagged sale",
   "price_tiers.changed": "Changed the quantity price tiers of a SKU",
   "government_price.created": "Recorded a government-fixed maximum price",
   "government_price.deactivated": "Withdrew a government-fixed maximum price",

@@ -400,6 +400,11 @@ export const saleLineInputSchema = z.strictObject({
     .nullable()
     .default(null),
   manualDiscount: manualDiscountSchema.nullable().default(null),
+  /**
+   * POS-28, offline uploads only: the unit price the counter charged. When it differs from the
+   * server's price at `soldAt` the sale keeps it, as a price override flagged for review.
+   */
+  counterUnitPricePaisa: nonNegativePaisaSchema.nullable().default(null),
 });
 
 export const saleChargeInputSchema = z.strictObject({
@@ -440,9 +445,14 @@ export const saleBuyerSchema = z.strictObject({
 });
 export type SaleBuyer = z.output<typeof saleBuyerSchema>;
 
-export const createSaleBodySchema = z.strictObject({
+/** The sale body's fields without the cross-field checks (held carts reuse them). */
+export const saleBodyObjectSchema = z.strictObject({
   /** The sale's id: also the idempotency key (POS-18). */
   id: idSchema,
+  /** POS-28: `offline` for a bill the counter queued while the connection was down. */
+  origin: z.enum(SALE_ORIGINS).default("online"),
+  /** Offline uploads: when the bill was made (required for them, ignored for online sales). */
+  soldAt: instantSchema.nullable().default(null),
   customerId: idSchema.nullable().default(null),
   lines: z.array(saleLineInputSchema).min(1).max(MAX_SALE_LINES),
   charges: z.array(saleChargeInputSchema).max(10).default([]),
@@ -456,7 +466,21 @@ export const createSaleBodySchema = z.strictObject({
   /** POS-32: required on a tax invoice above `sales.buyerDetailsThresholdPaisa`. */
   buyer: saleBuyerSchema.nullable().default(null),
 });
+
+export const createSaleBodySchema = saleBodyObjectSchema
+  .refine((body) => body.origin === "online" || body.soldAt !== null, {
+    error: "An offline bill needs the time it was made",
+    path: ["soldAt"],
+  })
+  .refine(
+    (body) =>
+      body.origin === "offline" || body.lines.every((line) => line.counterUnitPricePaisa === null),
+    { error: "Only offline bills carry the counter's prices", path: ["lines"] },
+  );
 export type CreateSaleBody = z.input<typeof createSaleBodySchema>;
+
+/** POS-28: a manager clears a flagged sale's review with a note. */
+export const reviewSaleBodySchema = z.strictObject({ note: textSchema(500) });
 
 export const saleListQuerySchema = listQuerySchema({
   sort: ["soldAt", "totalPaisa"],
@@ -562,6 +586,8 @@ export interface SaleDto {
   readonly bin: string | null;
   readonly pricingHash: string;
   readonly needsReview: boolean;
+  /** Why the sale was flagged, and its review once a manager cleared it. Always set by the API. */
+  readonly reviewNotes?: Readonly<Record<string, unknown>> | null;
   readonly voidedAt: string | null;
   readonly voidReason: string | null;
   readonly notes: string | null;
@@ -763,8 +789,15 @@ export interface ReceiptDto {
 // Held bills (POS-07): a cashier may put several bills aside and recall them
 
 /** A bill as it stands on the counter: everything of a sale but its payments. */
-export const heldCartSchema = createSaleBodySchema
-  .omit({ id: true, payments: true, expectedTotalPaisa: true, notes: true })
+export const heldCartSchema = saleBodyObjectSchema
+  .omit({
+    id: true,
+    payments: true,
+    expectedTotalPaisa: true,
+    notes: true,
+    origin: true,
+    soldAt: true,
+  })
   .extend({ payments: z.array(salePaymentInputSchema).max(10).default([]) });
 
 export const holdCartBodySchema = z.strictObject({

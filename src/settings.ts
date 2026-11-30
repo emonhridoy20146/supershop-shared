@@ -87,6 +87,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(100_000_000_000),
     defaultValue: 2_500_000,
   }),
+  "sales.offlineMaxAgeHours": define({
+    label: "Offline bills accepted for (hours)",
+    description:
+      "A bill the web POS queued while offline is accepted up to this many hours after it was made (POS-28); older uploads go to a manager.",
+    group: "sales",
+    branchOverride: true,
+    schema: z.int().min(1).max(168),
+    defaultValue: 24,
+  }),
   "sales.returnWindowDays": define({
     label: "Return window (days)",
     description: "Returns after this many days need a manager PIN.",

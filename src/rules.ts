@@ -194,6 +194,12 @@ export const BUSINESS_RULES = {
   PAYMENT_METHOD_DISABLED: "PAYMENT_METHOD_DISABLED",
   /** POS-32: a tax invoice above the threshold needs the buyer's name and address. */
   BUYER_DETAILS_REQUIRED: "BUYER_DETAILS_REQUIRED",
+  /** POS-28: an offline bill uploaded later than `sales.offlineMaxAgeHours`. */
+  OFFLINE_UPLOAD_TOO_OLD: "OFFLINE_UPLOAD_TOO_OLD",
+  /** POS-28: an offline bill made outside the cashier's open shift on this counter. */
+  OFFLINE_OUTSIDE_SHIFT: "OFFLINE_OUTSIDE_SHIFT",
+  /** POS-28, docs/07 §8.8: offline credit above the offline cap (no override). */
+  OFFLINE_CREDIT_CAP: "OFFLINE_CREDIT_CAP",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

@@ -20,7 +20,36 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
+import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
 import { emailSchema } from "./users";
+
+/** CRD-13: who the credit is given to. */
+export const CREDIT_ACCOUNT_TYPES = ["institutional", "staff", "partner", "household"] as const;
+export type CreditAccountType = (typeof CREDIT_ACCOUNT_TYPES)[number];
+export const CREDIT_ACCOUNT_TYPE_LABELS: Readonly<Record<CreditAccountType, string>> = {
+  institutional: "Institution (school, office, mess)",
+  staff: "Staff member",
+  partner: "Business partner",
+  household: "Trusted household",
+};
+
+/** CRD-14: where and how much an account may buy on credit. */
+const creditScopeShape = {
+  accountType: z.enum(CREDIT_ACCOUNT_TYPES),
+  /** Empty: every branch. */
+  allowedBranchIds: z
+    .array(idSchema)
+    .max(200)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "List each branch once" }),
+  allowedChannels: z
+    .array(z.enum(SALE_CHANNELS))
+    .min(1, { error: "Allow at least one channel" })
+    .refine((channels) => new Set(channels).size === channels.length, {
+      error: "List each channel once",
+    }),
+  /** The most one bill may put on credit; null: no per-bill maximum. */
+  maxPerSalePaisa: positivePaisaSchema.nullable(),
+};
 
 /** Points ledger entries (append-only): earned on sales, redeemed as payment, expired, adjusted. */
 export const POINTS_ENTRY_TYPES = [
@@ -344,6 +373,10 @@ export const openCreditAccountBodySchema = z.strictObject({
   limitPaisa: nonNegativePaisaSchema,
   termsDays: creditTermsShape.termsDays.default(30),
   graceDays: creditTermsShape.graceDays.default(0),
+  accountType: creditScopeShape.accountType.default("household"),
+  allowedBranchIds: creditScopeShape.allowedBranchIds.default([]),
+  allowedChannels: creditScopeShape.allowedChannels.default([...SALE_CHANNELS]),
+  maxPerSalePaisa: creditScopeShape.maxPerSalePaisa.default(null),
   reason: textSchema(300),
 });
 export type OpenCreditAccountBody = z.input<typeof openCreditAccountBodySchema>;
@@ -352,6 +385,10 @@ export const updateCreditAccountBodySchema = z
   .strictObject({
     termsDays: creditTermsShape.termsDays.optional(),
     graceDays: creditTermsShape.graceDays.optional(),
+    accountType: creditScopeShape.accountType.optional(),
+    allowedBranchIds: creditScopeShape.allowedBranchIds.optional(),
+    allowedChannels: creditScopeShape.allowedChannels.optional(),
+    maxPerSalePaisa: creditScopeShape.maxPerSalePaisa.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -406,6 +443,8 @@ export const creditAdjustmentBodySchema = z
 export const creditCheckBodySchema = z.strictObject({
   /** The credit part of the bill being rung up. */
   amountPaisa: positivePaisaSchema,
+  /** CRD-14: where the bill is made; the acting branch and the POS when left out. */
+  channel: z.enum(SALE_CHANNELS).default("pos"),
 });
 
 export const creditAccountListQuerySchema = listQuerySchema({
@@ -459,6 +498,13 @@ export interface CreditAccountDto {
   /** True when an open item is past due by more than the grace days: new credit is refused. */
   readonly overdueBlocked: boolean;
   readonly openItemCount: number;
+  /** CRD-13/14/15. Always set by the API. */
+  readonly accountType?: CreditAccountType;
+  readonly allowedBranchIds?: readonly string[];
+  readonly allowedChannels?: readonly SaleChannel[];
+  readonly maxPerSalePaisa?: number | null;
+  /** Credit held by bills put aside at counters (and, later, open app orders). */
+  readonly heldPaisa?: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -511,7 +557,13 @@ export interface CreditItemDto {
   readonly daysOverdue: number;
 }
 
-export type CreditCheckProblem = "CREDIT_ACCOUNT_INACTIVE" | "CREDIT_LIMIT" | "CREDIT_OVERDUE";
+export type CreditCheckProblem =
+  | "CREDIT_ACCOUNT_INACTIVE"
+  | "CREDIT_LIMIT"
+  | "CREDIT_OVERDUE"
+  | "CREDIT_BRANCH_NOT_ALLOWED"
+  | "CREDIT_CHANNEL_NOT_ALLOWED"
+  | "CREDIT_OVER_SALE_MAX";
 
 /** What the POS shows before a credit payment (CRD-03, CRD-04). */
 export interface CreditCheckDto {

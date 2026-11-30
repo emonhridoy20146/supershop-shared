@@ -185,6 +185,11 @@ export const BUSINESS_RULES = {
   CREDIT_ACCOUNT_INACTIVE: "CREDIT_ACCOUNT_INACTIVE",
   CREDIT_LIMIT: "CREDIT_LIMIT",
   CREDIT_OVERDUE: "CREDIT_OVERDUE",
+  /** CRD-14: the account may not buy on credit at this branch or in this channel. */
+  CREDIT_BRANCH_NOT_ALLOWED: "CREDIT_BRANCH_NOT_ALLOWED",
+  CREDIT_CHANNEL_NOT_ALLOWED: "CREDIT_CHANNEL_NOT_ALLOWED",
+  /** CRD-14: one bill above the account's per-bill maximum. */
+  CREDIT_OVER_SALE_MAX: "CREDIT_OVER_SALE_MAX",
   CREDIT_OVERRIDE_CEILING: "CREDIT_OVERRIDE_CEILING",
   /** A payment, return or credit adjustment larger than what the customer owes. */
   CREDIT_EXCEEDS_BALANCE: "CREDIT_EXCEEDS_BALANCE",

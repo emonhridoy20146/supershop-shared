@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { paisa, type Paisa } from "../money";
 import { PAYMENT_METHODS, type PaymentMethod } from "../pricing/constants";
+import type { PaymentSettingsDto, ReceiptSettingsDto } from "../settings";
 import type {
   CartCharge,
   DiscountKind,
@@ -283,6 +284,10 @@ export interface PosCatalogDto {
   readonly items: readonly PosCatalogItemDto[];
   /** Promotions running now or starting within the next 7 days, for this branch. */
   readonly promotions: readonly PricingPromotion[];
+  /** Methods the branch takes and its merchant numbers (ORG-07). Always set by the API. */
+  readonly payments?: PaymentSettingsDto;
+  /** The branch's receipt layout (ORG-06). Always set by the API. */
+  readonly receipt?: ReceiptSettingsDto;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -527,6 +532,8 @@ export interface SaleDto {
   readonly voidedAt: string | null;
   readonly voidReason: string | null;
   readonly notes: string | null;
+  /** Returns against this sale, oldest first. Always set by the API. */
+  readonly returns?: readonly SaleReturnRefDto[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -563,6 +570,27 @@ export const voidSaleBodySchema = z.strictObject({
   approvalId: idSchema,
 });
 export type VoidSaleBody = z.input<typeof voidSaleBodySchema>;
+
+/** Sale returns list (3.16): branch-scoped, newest first by default. */
+export const saleReturnListQuerySchema = listQuerySchema({
+  sort: ["returnedAt", "amountPaisa"],
+  defaultSort: "-returnedAt",
+  filters: {
+    ...dateRangeQueryShape,
+    branchId: idSchema.optional(),
+    customerId: idSchema.optional(),
+    saleId: idSchema.optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+/** A return of a sale, as listed on the sale (`SaleDto.returns`). */
+export interface SaleReturnRefDto {
+  readonly id: string;
+  readonly number: string;
+  readonly returnedAt: string;
+  readonly amountPaisa: number;
+  readonly refundPaisa: number;
+}
 
 export interface SaleReturnDto {
   readonly id: string;
@@ -622,6 +650,8 @@ export interface ReceiptLinkDto {
 /** Everything a receipt prints, in the Mushak-6.3 layout when the business is VAT-registered. */
 export interface ReceiptDto {
   readonly kind: "tax_invoice" | "receipt";
+  /** The sale branch's receipt layout and accounts (ORG-06/07). Always set by the API. */
+  readonly layout?: ReceiptSettingsDto;
   /** VAT-02: the Mushak-6.3 heading fields (null when not VAT-registered). */
   readonly mushak: {
     readonly form: "Mushak-6.3";

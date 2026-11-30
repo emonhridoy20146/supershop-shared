@@ -190,6 +190,8 @@ export const BUSINESS_RULES = {
   CREDIT_EXCEEDS_BALANCE: "CREDIT_EXCEEDS_BALANCE",
   /** The customer already has a credit account. */
   CREDIT_ACCOUNT_EXISTS: "CREDIT_ACCOUNT_EXISTS",
+  /** The branch does not take this payment method (ORG-07, `payments.enabledMethods`). */
+  PAYMENT_METHOD_DISABLED: "PAYMENT_METHOD_DISABLED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

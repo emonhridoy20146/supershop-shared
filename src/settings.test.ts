@@ -35,3 +35,32 @@ describe("settings registry", () => {
     expect(isSettingKey("toString")).toBe(false);
   });
 });
+
+describe("payment and receipt settings (ORG-06, ORG-07)", () => {
+  const methods = SETTING_DEFINITIONS["payments.enabledMethods"].schema;
+  const accounts = SETTING_DEFINITIONS["payments.accounts"].schema;
+
+  it("always takes cash and lists each method once", () => {
+    expect(methods.safeParse(["cash", "bkash"]).success).toBe(true);
+    expect(methods.safeParse(["bkash"]).success).toBe(false);
+    expect(methods.safeParse(["cash", "cash"]).success).toBe(false);
+    expect(methods.safeParse(["cash", "cheque"]).success).toBe(false);
+  });
+
+  it("checks merchant accounts", () => {
+    expect(
+      accounts.safeParse([{ method: "bkash", label: "Main counter", number: "01712-345678" }])
+        .success,
+    ).toBe(true);
+    expect(accounts.safeParse([{ method: "cash", label: "Drawer", number: "123" }]).success).toBe(
+      false,
+    );
+    expect(accounts.safeParse([{ method: "bkash", label: "x", number: "!!" }]).success).toBe(false);
+  });
+
+  it("prints on 58 or 80 mm paper only", () => {
+    const width = SETTING_DEFINITIONS["receipt.paperWidthMm"].schema;
+    expect(width.safeParse(58).success).toBe(true);
+    expect(width.safeParse(76).success).toBe(false);
+  });
+});

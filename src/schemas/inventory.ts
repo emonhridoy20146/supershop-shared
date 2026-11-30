@@ -463,6 +463,15 @@ export const createRepackBodySchema = z
           expiryDate: businessDateSchema.nullable().default(null),
           /** MRP printed on the new packs (CAT-18, CAT-25); the SKU's MRP when empty. */
           mrpPaisa: positivePaisaSchema.nullable().default(null),
+          /**
+           * Net quantity printed on each pack in a measure unit (kg, g, l, ml). Needed when the
+           * input is counted in pieces (a 5 kg bag sold per bag); otherwise the label prints the
+           * content in the input's unit (CAT-25).
+           */
+          labelNet: z
+            .strictObject({ qtyMilli: positiveMilliQtySchema, unitId: idSchema })
+            .nullable()
+            .default(null),
         }),
       )
       .min(1)
@@ -738,6 +747,8 @@ export interface RepackDto {
     readonly variant: LineVariantDto;
     readonly qtyMilli: number;
     readonly contentMilli: number;
+    /** Net quantity printed on each pack, when given in a measure unit (CAT-25). */
+    readonly labelNet?: { readonly qtyMilli: number; readonly unitCode: string } | null;
     readonly batch: BatchRefDto | null;
     /** The MRP of the output batch, when one was printed. */
     readonly mrpPaisa: number | null;

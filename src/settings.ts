@@ -7,8 +7,35 @@
  * branch. Keys are never renamed; add new ones in the task that needs them.
  */
 import { z } from "zod";
+import { PAYMENT_METHODS } from "./pricing/constants";
 
-export type SettingGroup = "sales" | "credit" | "pos" | "purchasing" | "inventory" | "loyalty";
+export type SettingGroup =
+  "sales" | "credit" | "pos" | "purchasing" | "inventory" | "loyalty" | "receipt" | "payments";
+
+/** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
+export const PAYMENT_ACCOUNT_METHODS = [
+  "bkash",
+  "nagad",
+  "rocket",
+  "card",
+  "bangla_qr",
+  "bank",
+] as const satisfies readonly (typeof PAYMENT_METHODS)[number][];
+export type PaymentAccountMethod = (typeof PAYMENT_ACCOUNT_METHODS)[number];
+
+/** A merchant number, bank account or card terminal shown at the counter (ORG-07). */
+export const paymentAccountSchema = z.strictObject({
+  method: z.enum(PAYMENT_ACCOUNT_METHODS),
+  label: z.string().trim().min(1).max(60),
+  /** Merchant wallet number, bank account number or terminal id as printed for customers. */
+  number: z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Za-z][0-9A-Za-z -]{2,39}$/, {
+      error: "Use 3–40 letters, digits, spaces or dashes",
+    }),
+});
+export type PaymentAccount = z.output<typeof paymentAccountSchema>;
 
 export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
   readonly label: string;
@@ -162,7 +189,113 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000_000_000),
     defaultValue: 500_000,
   }),
+  "receipt.headerText": define({
+    label: "Receipt header",
+    description: "Printed under the shop name and address, e.g. a slogan or opening hours.",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.string().trim().max(300),
+    defaultValue: "",
+  }),
+  "receipt.footerText": define({
+    label: "Receipt footer",
+    description: "Printed at the end of every receipt, e.g. the return policy.",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.string().trim().max(500),
+    defaultValue: "Thank you for shopping with us.",
+  }),
+  "receipt.paperWidthMm": define({
+    label: "Receipt paper width",
+    description: "Width of the thermal roll at this branch's printers (POS-08).",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.union([z.literal(58), z.literal(80)]),
+    defaultValue: 80,
+  }),
+  "receipt.showSavings": define({
+    label: "Show savings on the receipt",
+    description: 'Prints "You saved ৳…" from promotions and discounts.',
+    group: "receipt",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "receipt.showPoints": define({
+    label: "Show loyalty points on the receipt",
+    description: "Prints the points earned, redeemed and the balance for an identified customer.",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "receipt.showCashier": define({
+    label: "Show the cashier's name",
+    description: "Prints who served the customer.",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "receipt.showBarcode": define({
+    label: "Print the invoice barcode",
+    description: "A barcode of the invoice number, scanned to find the sale for a return (POS-09).",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "receipt.showReceiptLinkQr": define({
+    label: "Print a QR code to the online receipt",
+    description: "A QR code the customer scans to keep the receipt on their phone.",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "payments.enabledMethods": define({
+    label: "Payment methods taken",
+    description:
+      "Methods the counter accepts (ORG-07). A sale or collection with any other method is refused.",
+    group: "payments",
+    branchOverride: true,
+    schema: z
+      .array(z.enum(PAYMENT_METHODS))
+      .min(1)
+      .refine((methods) => new Set(methods).size === methods.length, {
+        error: "List each method once",
+      })
+      .refine((methods) => methods.includes("cash"), { error: "Cash is always taken" }),
+    defaultValue: [...PAYMENT_METHODS],
+  }),
+  "payments.accounts": define({
+    label: "Merchant numbers and accounts",
+    description:
+      "bKash, Nagad and Rocket merchant numbers, bank accounts and card terminals shown at the counter and on receipts.",
+    group: "payments",
+    branchOverride: true,
+    schema: z.array(paymentAccountSchema).max(20),
+    defaultValue: [],
+  }),
 } as const;
+
+/** Receipt layout of a branch (ORG-06, POS-08): the `receipt.*` settings resolved. */
+export interface ReceiptSettingsDto {
+  readonly headerText: string;
+  readonly footerText: string;
+  readonly paperWidthMm: 58 | 80;
+  readonly showSavings: boolean;
+  readonly showPoints: boolean;
+  readonly showCashier: boolean;
+  readonly showBarcode: boolean;
+  readonly showReceiptLinkQr: boolean;
+}
+
+/** Payment set-up of a branch (ORG-07): the `payments.*` settings resolved. */
+export interface PaymentSettingsDto {
+  readonly enabledMethods: readonly (typeof PAYMENT_METHODS)[number][];
+  readonly accounts: readonly PaymentAccount[];
+}
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
 export type SettingValue<K extends SettingKey> = z.output<

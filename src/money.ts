@@ -114,6 +114,18 @@ export function roundCash(amount: Paisa, stepPaisa = 100): { rounded: Paisa; adj
   return { rounded, adjustment: paisa(rounded - amount) };
 }
 
+/**
+ * The smallest multiple of `stepPaisa` that is at least `amount`, e.g. the next ৳100 note above
+ * a bill (the POS's quick cash buttons). Amounts at or below zero give zero.
+ */
+export function ceilToStep(amount: Paisa, stepPaisa: number): Paisa {
+  assertSafeInt(stepPaisa, "stepPaisa");
+  if (stepPaisa <= 0) throw new RangeError("stepPaisa must be positive");
+  if (amount <= 0) return paisa(0);
+  const step = BigInt(stepPaisa);
+  return paisa(Number(((BigInt(amount) + step - 1n) / step) * step));
+}
+
 /** Split an amount across weights so that the parts sum exactly to the amount (largest remainder). */
 export function allocate(amount: Paisa, weights: readonly number[]): Paisa[] {
   const total = weights.reduce((sum, w) => sum + w, 0);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ceilToStep,
   formatPercentBp,
   formatTakaPlain,
   allocate,
@@ -149,5 +150,20 @@ describe("data-file formats", () => {
     expect(formatPercentBp(5)).toBe("0.05");
     for (let bp = 0; bp <= 10_000; bp += 1) expect(parsePercentBp(formatPercentBp(bp))).toBe(bp);
     expect(() => formatPercentBp(-1)).toThrow(RangeError);
+  });
+});
+
+describe("ceilToStep", () => {
+  it("goes up to the next multiple and keeps exact multiples", () => {
+    expect(ceilToStep(paisa(42_050), 5000)).toBe(45_000);
+    expect(ceilToStep(paisa(42_050), 100_000)).toBe(100_000);
+    expect(ceilToStep(paisa(45_000), 5000)).toBe(45_000);
+    expect(ceilToStep(paisa(1), 100)).toBe(100);
+  });
+
+  it("gives zero for nothing due and refuses a bad step", () => {
+    expect(ceilToStep(paisa(0), 5000)).toBe(0);
+    expect(ceilToStep(paisa(-300), 5000)).toBe(0);
+    expect(() => ceilToStep(paisa(100), 0)).toThrow(RangeError);
   });
 });

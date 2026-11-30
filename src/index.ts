@@ -2,6 +2,7 @@ export * from "./money";
 export * from "./dates";
 export * from "./ids";
 export * from "./phone";
+export * from "./masking";
 export * from "./audit";
 export * from "./errors";
 export * from "./rules";

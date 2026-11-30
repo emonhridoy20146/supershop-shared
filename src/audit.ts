@@ -97,6 +97,8 @@ export const AUDIT_ACTIONS = {
   "customer.address_added": "Added a customer address",
   "customer.address_updated": "Edited a customer address",
   "customer.address_removed": "Removed a customer address",
+  "customer.looked_up": "Looked up a customer by phone or code",
+  "customer.searched": "Searched the customer list",
   "points.adjusted": "Adjusted a customer's loyalty points by hand",
   "points.expired": "Expired unused loyalty points",
   "credit_account.opened": "Opened a credit account",

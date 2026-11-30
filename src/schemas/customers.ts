@@ -241,6 +241,11 @@ export interface CustomerDto {
   readonly addresses: readonly CustomerAddressDto[];
   readonly createdAt: string;
   readonly updatedAt: string;
+  /**
+   * True when the caller lacks `customer.view_details` (AUTH-14): name and phone are masked,
+   * e-mail and notes are null, addresses empty and credit left out. Points stay.
+   */
+  readonly masked?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------

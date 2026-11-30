@@ -337,3 +337,63 @@ export interface ReportCatalogItemDto extends ReportDefinition {
 
 /** Reports return at most this many rows (the totals still cover every row). */
 export const REPORT_MAX_ROWS = 5000;
+
+// ---------------------------------------------------------------------------------------------
+// RPT-01: the owner's dashboard
+
+export const dashboardQuerySchema = z.strictObject({
+  /** The day shown; defaults to today. */
+  date: businessDateSchema.optional(),
+  branchId: idSchema.optional(),
+});
+
+/** One day's selling figures. `grossProfitPaisa` is null without `report.profit`. */
+export interface DashboardDayDto {
+  readonly date: string;
+  readonly salesPaisa: number;
+  readonly bills: number;
+  readonly averageBasketPaisa: number;
+  readonly returnsPaisa: number;
+  readonly grossProfitPaisa: number | null;
+}
+
+export interface DashboardBranchDto {
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly today: DashboardDayDto;
+  readonly yesterday: DashboardDayDto;
+  readonly lastWeek: DashboardDayDto;
+  readonly cashInHandPaisa: number;
+  readonly openShifts: number;
+}
+
+export interface DashboardDto {
+  readonly date: string;
+  readonly branchId: string | null;
+  readonly today: DashboardDayDto;
+  readonly yesterday: DashboardDayDto;
+  /** The same weekday a week before. */
+  readonly lastWeek: DashboardDayDto;
+  /** Tills and safes at the end of the day (from the journal). */
+  readonly cashInHandPaisa: number;
+  /** What credit customers owe now (open bills of the branches). */
+  readonly receivablePaisa: number;
+  /** What is owed to suppliers now (open bills), and advances paid to them. */
+  readonly payablePaisa: number;
+  readonly supplierAdvancesPaisa: number;
+  readonly unverifiedMfs: { readonly count: number; readonly amountPaisa: number };
+  readonly openShifts: number;
+  /** Net sales by hour (0–23) of the day and of the day before. */
+  readonly hourly: readonly {
+    readonly hour: number;
+    readonly todayPaisa: number;
+    readonly yesterdayPaisa: number;
+  }[];
+  readonly topProducts: readonly {
+    readonly variantId: string;
+    readonly name: string;
+    readonly qtyMilli: number;
+    readonly salesPaisa: number;
+  }[];
+  readonly byBranch: readonly DashboardBranchDto[];
+  readonly generatedAt: string;
+}

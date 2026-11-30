@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, type DocumentType } from "../numbering";
 import type { SettingGroup } from "../settings";
+import { SENSITIVE_SITES, type SensitiveSite } from "./catalog";
 import { emailSchema } from "./users";
 import {
   activeFilterSchema,
@@ -230,6 +231,8 @@ const branchProfileShape = {
   closingRuleExempt: z.boolean(),
   closingRuleExemptionRef: nullableTextSchema(200),
   closingRuleExemptUntil: businessDateSchema.nullable(),
+  /** CAT-21: the branch is near a school, hospital or playground, so it sells no tobacco. */
+  nearSensitiveSite: z.enum(SENSITIVE_SITES).nullable(),
 };
 
 /** Rules across fields, checked on the stored result of a create or an update. */
@@ -277,6 +280,7 @@ export const createBranchBodySchema = z
     closingRuleExempt: branchProfileShape.closingRuleExempt.default(false),
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.default(null),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.default(null),
+    nearSensitiveSite: branchProfileShape.nearSensitiveSite.default(null),
   })
   .superRefine((body, ctx) => {
     for (const issue of branchLegalIssues(body)) {
@@ -306,6 +310,7 @@ export const updateBranchBodySchema = z
     closingRuleExempt: branchProfileShape.closingRuleExempt.optional(),
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.optional(),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.optional(),
+    nearSensitiveSite: branchProfileShape.nearSensitiveSite.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -366,6 +371,8 @@ export interface BranchDto {
   readonly vatRegisteredAddress: string | null;
   readonly invoicePrefix: string;
   readonly closingRule: BranchClosingRuleDto;
+  /** CAT-21: near a school, hospital or playground (no tobacco sales). Always set by the API. */
+  readonly nearSensitiveSite?: SensitiveSite | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

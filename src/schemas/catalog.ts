@@ -59,6 +59,36 @@ export const STORAGE_CONDITION_LABELS: Readonly<Record<StorageCondition, string>
  */
 export const RESTRICTED_CLASSES = ["tobacco", "infant_formula", "banned_packaging"] as const;
 export type RestrictedClass = (typeof RESTRICTED_CLASSES)[number];
+
+/** Places near which a branch may not sell tobacco (CAT-21). */
+export const SENSITIVE_SITES = ["school", "hospital", "playground"] as const;
+export type SensitiveSite = (typeof SENSITIVE_SITES)[number];
+
+/**
+ * CAT-21: why a SKU may not be sold at a branch under the tobacco rules, or null. Tobacco sold by
+ * the piece must be a pack of at least two (no single sticks), and no tobacco is sold at a branch
+ * near a school, hospital or playground.
+ */
+export function tobaccoSaleBlock(
+  item: {
+    readonly restrictedClass: RestrictedClass | null;
+    readonly saleType: "piece" | "weight" | "volume";
+    readonly contentCount: number | null;
+  },
+  branchNear: SensitiveSite | null,
+): string | null {
+  if (item.restrictedClass !== "tobacco") return null;
+  if (branchNear !== null) return `Tobacco may not be sold at this branch (near a ${branchNear})`;
+  if (item.saleType === "piece" && (item.contentCount === null || item.contentCount < 2)) {
+    return "Single sticks may not be sold; set the pack size (pieces per pack) of this SKU";
+  }
+  return null;
+}
+
+/** CAT-21: tobacco is listed online without pictures. */
+export function showsImagesOnline(restrictedClass: RestrictedClass | null): boolean {
+  return restrictedClass !== "tobacco";
+}
 export const RESTRICTED_CLASS_LABELS: Readonly<Record<RestrictedClass, string>> = {
   tobacco: "Tobacco",
   infant_formula: "Infant formula (breast-milk substitute)",
@@ -470,6 +500,11 @@ export const updateVariantBodySchema = z
     mrpPaisa: positivePaisaSchema.nullable().optional(),
     isDefault: z.literal(true).optional(),
     sortOrder: z.int().min(0).max(10_000).optional(),
+    /**
+     * Units inside one sold unit, e.g. 20 cigarettes in a pack (CAT-21: tobacco sold by the
+     * piece needs at least 2, so single sticks cannot be sold).
+     */
+    contentCount: z.int().min(1).max(10_000).nullable().optional(),
     /** CAT-06: the five-digit code the shop's scales print on labels; unique across SKUs. */
     scaleCode: z
       .string()
@@ -598,6 +633,8 @@ export interface VariantDto {
   readonly isDefault: boolean;
   readonly status: ProductStatus;
   readonly sortOrder: number;
+  /** CAT-21: units inside one sold unit (cigarettes per pack). Always set by the API. */
+  readonly contentCount?: number | null;
   /** CAT-06: code printed on scale labels. Always set by the API. */
   readonly scaleCode?: string | null;
   readonly barcodes: readonly BarcodeDto[];
@@ -749,4 +786,27 @@ export interface BundleDto {
   /** The bundle's own base price. */
   readonly pricePaisa: number;
   readonly updatedAt: string | null;
+}
+
+/** CAT-24: a scan at receiving or the counter, read on the server (GS1 2D codes included). */
+export const resolveScanBodySchema = z.strictObject({
+  /** The raw scan: a barcode, a GS1 element string (FNC1 as GS, \u001d) or a Digital Link URL. */
+  code: z.string().min(1).max(500),
+});
+
+export interface ResolvedScanDto {
+  /** The SKU the code stands for, or null when no SKU has it. */
+  readonly match: CatalogSearchResultDto | null;
+  /** What a GS1 code carried (batch, expiry, serial…), or null for a plain barcode. */
+  readonly gs1: {
+    readonly gtin: string | null;
+    readonly batch: string | null;
+    readonly expiryDate: string | null;
+    readonly bestBeforeDate: string | null;
+    readonly productionDate: string | null;
+    readonly serial: string | null;
+    readonly netWeightMilli: number | null;
+    readonly pricePaisa: number | null;
+    readonly count: number | null;
+  } | null;
 }

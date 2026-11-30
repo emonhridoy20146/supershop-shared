@@ -95,6 +95,7 @@ describe("branches", () => {
       vatRegistrationType: null,
       vatRegisteredAddress: null,
       invoicePrefix: "",
+      nearSensitiveSite: null,
       closingRuleExempt: false,
       closingRuleExemptionRef: null,
       closingRuleExemptUntil: null,

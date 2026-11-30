@@ -212,6 +212,14 @@ export const BUSINESS_RULES = {
   ACCOUNT_PARENT_TYPE: "ACCOUNT_PARENT_TYPE",
   /** ORG-09: the lock date is never in the future; only the owner moves it back. */
   PERIOD_LOCK_INVALID: "PERIOD_LOCK_INVALID",
+  /** PAY-01: the cash account does not suit the method, branch, or is switched off. */
+  PAYMENT_ACCOUNT_INVALID: "PAYMENT_ACCOUNT_INVALID",
+  /** PAY-01: allocations above the payment, a bill's open amount, or to another supplier's bill. */
+  ALLOCATION_INVALID: "ALLOCATION_INVALID",
+  /** PAY-01: the payment was voided already, or its cheque has left "pending". */
+  PAYMENT_VOIDED: "PAYMENT_VOIDED",
+  /** PAY-06: a cheque moves only from pending to cleared, bounced or cancelled. */
+  CHEQUE_STATUS: "CHEQUE_STATUS",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

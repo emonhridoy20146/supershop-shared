@@ -467,6 +467,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["supplier_payment.view"],
       },
+      {
+        key: "supplier_payment.void",
+        label: "Void supplier payments",
+        sensitive: true,
+        requires: ["supplier_payment.view"],
+      },
       { key: "cash_account.view", label: "View tills, safes, bank and MFS accounts" },
       {
         key: "cash_account.manage",

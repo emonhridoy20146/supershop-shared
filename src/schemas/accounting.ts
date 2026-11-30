@@ -5,9 +5,12 @@ import {
   idSchema,
   ifUnmodifiedSinceSchema,
   isOrderedDateRange,
+  listQuerySchema,
   ORDERED_RANGE_ERROR,
+  positivePaisaSchema,
   textSchema,
 } from "./common";
+import type { BranchRefDto, SupplierRefDto, UserRefDto } from "./purchasing";
 
 /**
  * Money: cash accounts, cheques, the chart of accounts and the journal, expenses, supplier
@@ -221,3 +224,302 @@ export const updatePeriodBodySchema = z
   .refine((body) => body.fiscalYearStartMonth !== undefined || body.periodLockDate !== undefined, {
     error: "Nothing to change",
   });
+
+// ---------------------------------------------------------------------------------------------
+// PAY-01/02/06: supplier payments, payables, cheques
+
+/** The cash account types each supplier-payment method may draw on. */
+export const SUPPLIER_PAYMENT_ACCOUNT_TYPES: Readonly<
+  Record<SupplierPaymentMethod, readonly CashAccountType[]>
+> = {
+  cash: ["till", "safe"],
+  bank: ["bank"],
+  cheque: ["bank"],
+  mfs: ["mfs"],
+};
+
+export const SUPPLIER_PAYMENT_METHOD_LABELS: Readonly<Record<SupplierPaymentMethod, string>> = {
+  cash: "Cash",
+  bank: "Bank transfer",
+  cheque: "Cheque",
+  mfs: "Mobile wallet",
+};
+
+export const allocationInputSchema = z.strictObject({
+  goodsReceiptId: idSchema,
+  amountPaisa: positivePaisaSchema,
+});
+
+const allocationsSchema = z
+  .array(allocationInputSchema)
+  .max(200)
+  .refine((rows) => new Set(rows.map((row) => row.goodsReceiptId)).size === rows.length, {
+    error: "Each bill once",
+  });
+
+/** The cheque written for a cheque payment (PAY-06). */
+export const issuedChequeInputSchema = z
+  .strictObject({
+    bank: textSchema(80),
+    number: issuedChequeNumberSchema(),
+    issueDate: businessDateSchema.optional(),
+    dueDate: businessDateSchema,
+  })
+  .refine((cheque) => cheque.issueDate === undefined || cheque.dueDate >= cheque.issueDate, {
+    error: "The cheque date cannot be before it was written",
+    path: ["dueDate"],
+  });
+
+/**
+ * PAY-01: pay a supplier from one of the branch's cash accounts. Allocations apply it to posted
+ * bills; whatever is left is an advance, applied to later bills with `allocate`.
+ */
+export const createSupplierPaymentBodySchema = z
+  .strictObject({
+    id: idSchema,
+    supplierId: idSchema,
+    method: z.enum(SUPPLIER_PAYMENT_METHODS),
+    cashAccountId: idSchema,
+    amountPaisa: positivePaisaSchema,
+    /** Defaults to today; may be back-dated within the open period. */
+    businessDate: businessDateSchema.optional(),
+    reference: textSchema(80).optional(),
+    note: textSchema(500).optional(),
+    cheque: issuedChequeInputSchema.optional(),
+    allocations: allocationsSchema.default([]),
+  })
+  .refine((body) => (body.method === "cheque") === (body.cheque !== undefined), {
+    error: "Give the cheque details for a cheque payment, and only then",
+    path: ["cheque"],
+  })
+  .refine((body) => body.method === "cash" || body.method === "cheque" || !!body.reference, {
+    error: "Enter the bank or wallet transaction reference",
+    path: ["reference"],
+  });
+export type CreateSupplierPaymentBody = z.input<typeof createSupplierPaymentBodySchema>;
+
+export const allocateSupplierPaymentBodySchema = z.strictObject({
+  allocations: allocationsSchema.refine((rows) => rows.length > 0, { error: "Choose a bill" }),
+});
+
+export const voidSupplierPaymentBodySchema = z.strictObject({
+  reason: textSchema(300),
+});
+
+export const supplierPaymentListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "createdAt", "number", "amountPaisa"],
+  defaultSort: "-createdAt",
+  filters: {
+    supplierId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    method: z.enum(SUPPLIER_PAYMENT_METHODS).optional(),
+    /** `advance`: payments with an amount still unallocated. */
+    state: z.enum(["all", "active", "voided", "advance"]).default("all"),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface SupplierPaymentAllocationDto {
+  readonly id: string;
+  readonly goodsReceipt: {
+    readonly id: string;
+    readonly number: string | null;
+    readonly supplierInvoiceNo: string | null;
+  };
+  readonly amountPaisa: number;
+  readonly createdAt: string;
+}
+
+export interface SupplierPaymentDto {
+  readonly id: string;
+  readonly number: string;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly method: SupplierPaymentMethod;
+  readonly cashAccount: {
+    readonly id: string;
+    readonly name: string;
+    readonly type: CashAccountType;
+  };
+  readonly amountPaisa: number;
+  readonly allocatedPaisa: number;
+  readonly unallocatedPaisa: number;
+  readonly reference: string | null;
+  readonly note: string | null;
+  readonly cheque: ChequeRefDto | null;
+  readonly allocations: readonly SupplierPaymentAllocationDto[];
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+  readonly voidedAt: string | null;
+  readonly voidedBy: UserRefDto | null;
+  readonly voidReason: string | null;
+}
+
+export type SupplierPaymentListItemDto = Omit<SupplierPaymentDto, "allocations">;
+
+/** A posted bill that is not fully paid (PAY-01 allocation, PAY-02 ageing and calendar). */
+export interface OpenBillDto {
+  readonly id: string;
+  readonly number: string | null;
+  readonly supplierInvoiceNo: string | null;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  /** Bill date + the supplier's payment terms. */
+  readonly dueDate: string;
+  readonly totalPaisa: number;
+  readonly returnedPaisa: number;
+  readonly paidPaisa: number;
+  readonly openPaisa: number;
+  /** Days past the due date at `asOf` (0 or less: not yet due). */
+  readonly daysOverdue: number;
+}
+
+export const openBillsQuerySchema = z.strictObject({
+  supplierId: idSchema.optional(),
+  branchId: idSchema.optional(),
+  asOf: businessDateSchema.optional(),
+});
+
+/** PAY-02: payable ageing by days past due. */
+export const PAYABLE_AGEING_BUCKETS = ["notDue", "d1to30", "d31to60", "d61to90", "over90"] as const;
+export type PayableAgeingBucket = (typeof PAYABLE_AGEING_BUCKETS)[number];
+
+export function payableAgeingBucket(daysOverdue: number): PayableAgeingBucket {
+  if (daysOverdue <= 0) return "notDue";
+  if (daysOverdue <= 30) return "d1to30";
+  if (daysOverdue <= 60) return "d31to60";
+  if (daysOverdue <= 90) return "d61to90";
+  return "over90";
+}
+
+export const payableAgeingQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  asOf: businessDateSchema.optional(),
+});
+
+export interface PayableAgeingRowDto {
+  readonly supplier: SupplierRefDto;
+  readonly buckets: Readonly<Record<PayableAgeingBucket, number>>;
+  readonly openPaisa: number;
+  /** Unallocated payments (advances) at the same branches. */
+  readonly advancePaisa: number;
+  readonly bills: number;
+}
+
+export interface PayableAgeingDto {
+  readonly asOf: string;
+  readonly branchId: string | null;
+  readonly rows: readonly PayableAgeingRowDto[];
+  readonly totals: Readonly<Record<PayableAgeingBucket, number>> & {
+    readonly openPaisa: number;
+    readonly advancePaisa: number;
+  };
+}
+
+export const paymentCalendarQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+  })
+  .refine((query) => query.from <= query.to, ORDERED_RANGE_ERROR);
+
+/** PAY-02: what falls due each day — open bills and issued cheques still pending. */
+export interface PaymentCalendarDayDto {
+  readonly date: string;
+  readonly bills: readonly OpenBillDto[];
+  readonly cheques: readonly ChequeDto[];
+  readonly billsPaisa: number;
+  readonly chequesPaisa: number;
+}
+
+export interface PaymentCalendarDto {
+  readonly from: string;
+  readonly to: string;
+  /** Open bills already past due before `from`. */
+  readonly overdue: { readonly bills: number; readonly openPaisa: number };
+  readonly days: readonly PaymentCalendarDayDto[];
+}
+
+/** PAY-06: a cheque received or written outside a supplier payment. */
+export const createChequeBodySchema = z
+  .strictObject({
+    id: idSchema,
+    direction: z.enum(CHEQUE_DIRECTIONS),
+    partyType: z.enum(CHEQUE_PARTY_TYPES),
+    partyId: idSchema.nullable().default(null),
+    partyName: textSchema(120),
+    bank: textSchema(80),
+    number: issuedChequeNumberSchema(),
+    amountPaisa: positivePaisaSchema,
+    issueDate: businessDateSchema,
+    dueDate: businessDateSchema,
+    cashAccountId: idSchema.nullable().default(null),
+    note: textSchema(300).optional(),
+  })
+  .refine((body) => body.dueDate >= body.issueDate, {
+    error: "The cheque date cannot be before it was written",
+    path: ["dueDate"],
+  })
+  .refine((body) => (body.partyType === "other") === (body.partyId === null), {
+    error: "Choose the supplier or customer",
+    path: ["partyId"],
+  });
+
+function issuedChequeNumberSchema() {
+  return z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Za-z-]{4,20}$/, { error: "Use 4–20 letters or digits" });
+}
+
+export const updateChequeStatusBodySchema = z.strictObject({
+  status: z.enum(["cleared", "bounced", "cancelled"]),
+  /** The bank account it cleared into (received) or from (issued), if not set before. */
+  cashAccountId: idSchema.optional(),
+  note: textSchema(300).optional(),
+});
+
+export const chequeListQuerySchema = listQuerySchema({
+  sort: ["dueDate", "issueDate", "createdAt", "amountPaisa"],
+  defaultSort: "dueDate",
+  filters: {
+    direction: z.enum(CHEQUE_DIRECTIONS).optional(),
+    status: z.enum(CHEQUE_STATUSES).optional(),
+    partyType: z.enum(CHEQUE_PARTY_TYPES).optional(),
+    partyId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    dueFrom: businessDateSchema.optional(),
+    dueTo: businessDateSchema.optional(),
+  },
+}).refine((query) => !query.dueFrom || !query.dueTo || query.dueFrom <= query.dueTo, {
+  error: "The start date must be on or before the end date",
+  path: ["dueTo"],
+});
+
+export interface ChequeRefDto {
+  readonly id: string;
+  readonly bank: string;
+  readonly number: string;
+  readonly dueDate: string;
+  readonly status: ChequeStatus;
+}
+
+export interface ChequeDto extends ChequeRefDto {
+  readonly branch: BranchRefDto | null;
+  readonly direction: ChequeDirection;
+  readonly partyType: ChequePartyType;
+  readonly partyId: string | null;
+  readonly partyName: string;
+  readonly amountPaisa: number;
+  readonly issueDate: string;
+  readonly cashAccount: { readonly id: string; readonly name: string } | null;
+  readonly statusChangedAt: string | null;
+  readonly statusNote: string | null;
+  /** The supplier payment it pays, for cheques written through PAY-01. */
+  readonly supplierPaymentId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}

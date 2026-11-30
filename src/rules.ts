@@ -205,6 +205,8 @@ export const BUSINESS_RULES = {
   OFFLINE_OUTSIDE_SHIFT: "OFFLINE_OUTSIDE_SHIFT",
   /** POS-28, docs/07 §8.8: offline credit above the offline cap (no override). */
   OFFLINE_CREDIT_CAP: "OFFLINE_CREDIT_CAP",
+  /** ACC-01: a posting names a ledger account that was switched off. */
+  ACCOUNT_INACTIVE: "ACCOUNT_INACTIVE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

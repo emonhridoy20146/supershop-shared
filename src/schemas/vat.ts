@@ -8,6 +8,7 @@ import {
   ORDERED_RANGE_ERROR,
   textSchema,
 } from "./common";
+import { binSchema } from "./org";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
 
 /**
@@ -176,6 +177,13 @@ export const createVatNoteBodySchema = z.strictObject({
   sourceId: idSchema,
   /** Shown on the note; defaults to the return's reason. */
   reason: textSchema(300).optional(),
+  /**
+   * VAT-14: the recipient, when the return does not carry it. Required (with the address and
+   * BIN) when the note's VAT is above the statutory threshold.
+   */
+  partyName: textSchema(150).optional(),
+  partyAddress: textSchema(300).optional(),
+  partyBin: binSchema.optional(),
 });
 
 export const vatNoteListQuerySchema = listQuerySchema({
@@ -215,6 +223,8 @@ export interface VatNoteDto {
   readonly businessDate: string;
   readonly partyName: string | null;
   readonly partyBin: string | null;
+  /** VAT-14. Always set by the API. */
+  readonly partyAddress?: string | null;
   readonly originalDocumentNo: string | null;
   readonly originalDocumentDate: string | null;
   readonly reason: string;

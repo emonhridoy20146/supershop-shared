@@ -260,6 +260,9 @@ export const createTransferBodySchema = z
 
 export const dispatchTransferBodySchema = z.strictObject({
   fromLocationId: idSchema.nullable().default(null),
+  /** VAT-10: printed on the Mushak-6.5 challan that travels with the goods. */
+  vehicleNo: textSchema(30).nullable().optional(),
+  carrierName: textSchema(100).nullable().optional(),
   lines: z
     .array(
       z.strictObject({
@@ -636,7 +639,48 @@ export interface TransferDto {
   readonly cancelledBy: UserRefDto | null;
   readonly cancelledAt: string | null;
   readonly cancelReason: string | null;
+  /** VAT-10: the Mushak-6.5 challan number, issued at dispatch. Always set by the API. */
+  readonly challanNo?: string | null;
+  /** Always set by the API. */
+  readonly vehicleNo?: string | null;
+  /** Always set by the API. */
+  readonly carrierName?: string | null;
   readonly updatedAt: string;
+}
+
+/** VAT-10: one line of a Mushak-6.5 transfer challan. */
+export interface TransferChallanLineDto {
+  readonly lineNo: number;
+  readonly sku: string;
+  readonly description: string;
+  readonly unit: string;
+  readonly qtyMilli: number;
+  /** At the sender's average cost. */
+  readonly unitValuePaisa: number;
+  readonly valuePaisa: number;
+}
+
+export interface ChallanPartyDto {
+  readonly code: string;
+  readonly name: string;
+  readonly address: string | null;
+  readonly bin: string | null;
+}
+
+/** VAT-10: the Mushak-6.5 central-registration transfer challan of a dispatched transfer. */
+export interface TransferChallanDto {
+  readonly transferId: string;
+  readonly transferNumber: string;
+  readonly challanNo: string;
+  readonly business: { readonly name: string; readonly bin: string | null };
+  readonly from: ChallanPartyDto;
+  readonly to: ChallanPartyDto;
+  readonly issuedAt: string;
+  readonly vehicleNo: string | null;
+  readonly carrierName: string | null;
+  readonly lines: readonly TransferChallanLineDto[];
+  readonly totalValuePaisa: number;
+  readonly issuedBy: UserRefDto | null;
 }
 
 export interface AdjustmentLineDto {

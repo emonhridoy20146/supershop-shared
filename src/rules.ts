@@ -240,6 +240,8 @@ export const BUSINESS_RULES = {
   HOLDING_LIMIT: "HOLDING_LIMIT",
   /** CRD-22: the provision already matches what is owed; there is nothing to post. */
   PROVISION_UNCHANGED: "PROVISION_UNCHANGED",
+  /** VAT-14: a note above the threshold needs the recipient's name, address and BIN. */
+  VAT_NOTE_RECIPIENT_REQUIRED: "VAT_NOTE_RECIPIENT_REQUIRED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

@@ -35,5 +35,6 @@ export * from "./schemas/vat";
 export * from "./schemas/reports";
 export * from "./schemas/jobs";
 export * from "./schemas/notifications";
+export * from "./schemas/statutory";
 export * from "./schemas/sales";
 export * from "./pricing";

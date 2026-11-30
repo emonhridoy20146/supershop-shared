@@ -234,6 +234,8 @@ export const BUSINESS_RULES = {
   VAT_NOTE_INVALID: "VAT_NOTE_INVALID",
   /** CUS-06: the customer is merged already, the same one, or still owes on credit. */
   CUSTOMER_MERGE_BLOCKED: "CUSTOMER_MERGE_BLOCKED",
+  /** ORG-14: a value already in force is never removed; enter a new one instead. */
+  STATUTORY_IN_FORCE: "STATUTORY_IN_FORCE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

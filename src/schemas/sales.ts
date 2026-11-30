@@ -17,6 +17,7 @@ import type {
 } from "../pricing/types";
 import { binSchema } from "./org";
 import {
+  bdMobileSchema,
   dateRangeQueryShape,
   idSchema,
   instantSchema,
@@ -700,6 +701,8 @@ export interface SaleReturnDto {
 export const createReceiptLinkBodySchema = z.strictObject({
   /** How long the link opens the receipt (default 30 days, at most 90). */
   validDays: z.int().min(1).max(90).default(30),
+  /** NTF-02: also send the link by SMS to this mobile number. */
+  smsTo: bdMobileSchema.optional(),
 });
 
 export const receiptTokenParamSchema = z.strictObject({
@@ -712,6 +715,8 @@ export interface ReceiptLinkDto {
   /** The web path that shows the receipt (`/r/<token>`). */
   readonly path: string;
   readonly expiresAt: string;
+  /** When `smsTo` was given: the SMS and its status (`sent`, `failed`, `skipped`). */
+  readonly sms?: { readonly id: string; readonly status: string } | null;
 }
 
 /** Everything a receipt prints, in the Mushak-6.3 layout when the business is VAT-registered. */

@@ -18,7 +18,8 @@ export type SettingGroup =
   | "loyalty"
   | "receipt"
   | "payments"
-  | "display";
+  | "display"
+  | "sms";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -112,6 +113,31 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(0).max(10_000),
     defaultValue: 1000,
+  }),
+  "sms.monthlyBudgetPaisa": define({
+    label: "Monthly SMS budget",
+    description:
+      "What SMS may cost in a month (NTF-04). Above it, order updates and other messages are skipped; sign-in codes are always sent. Owners are alerted at 80 % and 100 %.",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(0).max(100_000_000),
+    defaultValue: 200_000,
+  }),
+  "sms.costPerSegmentPaisa": define({
+    label: "Cost of one SMS part",
+    description: "What the gateway charges per SMS part (160 plain or 70 Unicode characters).",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 35,
+  }),
+  "sms.ownerDailySummary": define({
+    label: "Send the owner a daily summary by SMS",
+    description: "Each evening the owner gets the day's sales, bills, cash in hand and receivable.",
+    group: "sms",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: false,
   }),
   "credit.autoHold": define({
     label: "Put accounts on hold automatically",

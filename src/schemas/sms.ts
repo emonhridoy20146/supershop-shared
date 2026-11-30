@@ -2,6 +2,14 @@
  * SMS (NTF-01, NTF-02, NTF-04; phase 5): one gateway behind an adapter, templates, a log with
  * status and cost, and a monthly budget. Stored values: add new ones, never rename one.
  */
+import { z } from "zod";
+import {
+  bdMobileSchema,
+  businessDateSchema,
+  isOrderedDateRange,
+  listQuerySchema,
+  ORDERED_RANGE_ERROR,
+} from "./common";
 
 export const SMS_STATUSES = ["queued", "sent", "delivered", "failed", "skipped"] as const;
 export type SmsStatus = (typeof SMS_STATUSES)[number];
@@ -9,3 +17,178 @@ export type SmsStatus = (typeof SMS_STATUSES)[number];
 /** Transactional messages are always sent within the budget; marketing needs consent. */
 export const SMS_PURPOSES = ["otp", "transactional", "marketing"] as const;
 export type SmsPurpose = (typeof SMS_PURPOSES)[number];
+
+/** NTF-02: the messages the system sends. Stored values: add new ones, never rename one. */
+export const SMS_TEMPLATE_KEYS = [
+  "otp",
+  "order_confirmed",
+  "order_out_for_delivery",
+  "order_delivered",
+  "due_reminder",
+  "receipt_link",
+  "owner_daily_summary",
+] as const;
+export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
+
+export interface SmsTemplateDefinition {
+  readonly label: string;
+  readonly purpose: SmsPurpose;
+  /** The `{placeholders}` the text may use; the API fills them in. */
+  readonly placeholders: readonly string[];
+  readonly defaultBody: string;
+}
+
+export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinition>> = {
+  otp: {
+    label: "Sign-in code",
+    purpose: "otp",
+    placeholders: ["shop", "code", "minutes"],
+    defaultBody: "{code} is your {shop} code. It expires in {minutes} minutes. Do not share it.",
+  },
+  order_confirmed: {
+    label: "Order confirmed",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "slot"],
+    defaultBody: "{shop}: Hi {name}, your order {order} of {total} is confirmed. Delivery: {slot}.",
+  },
+  order_out_for_delivery: {
+    label: "Order out for delivery",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "rider"],
+    defaultBody:
+      "{shop}: Your order {order} is on its way with {rider}. Please keep {total} ready.",
+  },
+  order_delivered: {
+    label: "Order delivered",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total"],
+    defaultBody: "{shop}: Your order {order} was delivered. Thank you for shopping with us.",
+  },
+  due_reminder: {
+    label: "Credit due reminder",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "amount", "due_date"],
+    defaultBody: "{shop}: Dear {name}, {amount} on your account is due on {due_date}. Thank you.",
+  },
+  receipt_link: {
+    label: "Receipt link",
+    purpose: "transactional",
+    placeholders: ["shop", "invoice", "total", "link"],
+    defaultBody: "{shop}: Receipt {invoice} for {total}: {link}",
+  },
+  owner_daily_summary: {
+    label: "Owner's daily summary",
+    purpose: "transactional",
+    placeholders: ["shop", "date", "sales", "bills", "cash", "receivable"],
+    defaultBody:
+      "{shop} {date}: sales {sales} in {bills} bills, cash in hand {cash}, receivable {receivable}.",
+  },
+};
+
+const PLACEHOLDER = /\{([a-z_]+)\}/g;
+
+/** The placeholders a text uses. */
+export function smsPlaceholdersOf(body: string): string[] {
+  return [...new Set([...body.matchAll(PLACEHOLDER)].map((match) => match[1] ?? ""))];
+}
+
+/** Placeholders in `body` that the template does not offer. */
+export function unknownSmsPlaceholders(key: SmsTemplateKey, body: string): string[] {
+  const allowed = SMS_TEMPLATES[key].placeholders;
+  return smsPlaceholdersOf(body).filter((name) => !allowed.includes(name));
+}
+
+/** Fills in the placeholders; one the caller did not give is left empty. */
+export function renderSmsTemplate(body: string, values: Readonly<Record<string, string>>): string {
+  return body
+    .replace(PLACEHOLDER, (_, name: string) => values[name] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// GSM 03.38 basic set (and the extension characters, which take two places).
+const GSM_BASIC =
+  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM_EXTENDED = "^{}\\[~]|€";
+
+/** How many SMS parts a text takes: GSM-7 160 (153 per part), else Unicode 70 (67 per part). */
+export function smsSegments(text: string): number {
+  let septets = 0;
+  for (const character of text) {
+    if (GSM_BASIC.includes(character)) septets += 1;
+    else if (GSM_EXTENDED.includes(character)) septets += 2;
+    else {
+      const units = [...text].length;
+      return units <= 70 ? 1 : Math.ceil(units / 67);
+    }
+  }
+  return septets <= 160 ? 1 : Math.ceil(septets / 153);
+}
+
+export const smsMessageListQuerySchema = listQuerySchema({
+  sort: ["createdAt"],
+  defaultSort: "-createdAt",
+  filters: {
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+    status: z.enum(SMS_STATUSES).optional(),
+    purpose: z.enum(SMS_PURPOSES).optional(),
+    template: z.enum(SMS_TEMPLATE_KEYS).optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const smsTemplateKeyParamSchema = z.strictObject({ key: z.enum(SMS_TEMPLATE_KEYS) });
+
+/** `body: null` goes back to the default text. */
+export const updateSmsTemplateBodySchema = z.strictObject({
+  body: z.string().trim().min(1).max(480).nullable(),
+});
+
+export const smsBudgetQuerySchema = z.strictObject({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { error: "Use a month as YYYY-MM" })
+    .optional(),
+});
+
+/** Who a receipt link goes to by SMS (POST /sales/:id/receipt-link). */
+export const smsRecipientSchema = bdMobileSchema;
+
+export interface SmsMessageDto {
+  readonly id: string;
+  /** Masked (`0171****678`). */
+  readonly toPhone: string;
+  readonly template: string;
+  readonly purpose: SmsPurpose;
+  readonly body: string;
+  readonly status: SmsStatus;
+  readonly provider: string;
+  readonly segments: number;
+  readonly costPaisa: number;
+  readonly error: string | null;
+  readonly relatedType: string | null;
+  readonly relatedId: string | null;
+  readonly createdAt: string;
+  readonly sentAt: string | null;
+}
+
+export interface SmsBudgetDto {
+  readonly month: string;
+  readonly budgetPaisa: number;
+  readonly spentPaisa: number;
+  readonly remainingPaisa: number;
+  /** Spent ÷ budget in basis points; 0 when there is no budget. */
+  readonly usedBp: number;
+  readonly counts: Readonly<Record<SmsStatus, number>>;
+}
+
+export interface SmsTemplateDto {
+  readonly key: SmsTemplateKey;
+  readonly label: string;
+  readonly purpose: SmsPurpose;
+  readonly placeholders: readonly string[];
+  readonly body: string;
+  readonly defaultBody: string;
+  readonly isDefault: boolean;
+  readonly updatedAt: string | null;
+}

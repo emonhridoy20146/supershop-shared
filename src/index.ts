@@ -9,6 +9,7 @@ export * from "./rules";
 export * from "./roles";
 export * from "./permissions";
 export * from "./numbering";
+export * from "./invoice-chain";
 export * from "./settings";
 export * from "./schemas/common";
 export * from "./schemas/auth";

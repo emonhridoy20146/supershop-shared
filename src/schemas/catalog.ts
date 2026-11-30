@@ -435,6 +435,8 @@ export const createProductBodySchema = z
     baseUnitId: idSchema,
     saleType: z.enum(SALE_TYPES),
     vatRateBp: basisPointsSchema,
+    /** VAT-17: exempt supply (no output VAT, unlike a 0 % rate); counts for input-credit apportionment. */
+    vatExempt: z.boolean().default(false),
     hsCode: hsCodeSchema.nullable().default(null),
     trackExpiry: z.boolean().default(false),
     shelfLifeDays: z.int().min(1).max(3650).nullable().default(null),
@@ -470,6 +472,7 @@ export const updateProductBodySchema = z
     brandId: idSchema.nullable().optional(),
     description: nullableTextSchema(4000).optional(),
     vatRateBp: basisPointsSchema.optional(),
+    vatExempt: z.boolean().optional(),
     hsCode: hsCodeSchema.nullable().optional(),
     trackExpiry: z.boolean().optional(),
     shelfLifeDays: z.int().min(1).max(3650).nullable().optional(),
@@ -696,6 +699,8 @@ export interface ProductDto {
   readonly restrictedClass: RestrictedClass | null;
   /** PRC-17. Always set by the API. */
   readonly promotionExcluded?: boolean;
+  /** VAT-17. Always set by the API. */
+  readonly vatExempt?: boolean;
   readonly searchAliases: readonly string[];
   readonly variants: readonly VariantDto[];
   readonly images: readonly ProductImageDto[];

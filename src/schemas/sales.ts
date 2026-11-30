@@ -520,6 +520,8 @@ export interface SaleLineDto {
   readonly billDiscountPaisa: number;
   readonly netPaisa: number;
   readonly vatRateBp: number;
+  /** VAT-17: an exempt supply (no VAT, unlike a 0 % rate). Always set by the API. */
+  readonly vatExempt?: boolean;
   readonly vatPaisa: number;
   readonly returnedMilli: number;
   /** Only with `cost.view`. */

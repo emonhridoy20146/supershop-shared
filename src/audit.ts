@@ -146,6 +146,7 @@ export const AUDIT_ACTIONS = {
   "journal.reversed": "Reversed a journal entry",
   "credit.written_off": "Wrote off a bad debt",
   "vat_note.created": "Issued a VAT credit or debit note",
+  "job.run_requested": "Ran a background job by hand",
   "cheque.status_changed": "Changed a cheque's status",
   "supplier.updated": "Edited a supplier",
   "supplier.deactivated": "Deactivated a supplier",

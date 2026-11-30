@@ -1,3 +1,14 @@
+import { z } from "zod";
+import {
+  businessDateSchema,
+  dateRangeQueryShape,
+  idSchema,
+  ifUnmodifiedSinceSchema,
+  isOrderedDateRange,
+  ORDERED_RANGE_ERROR,
+  textSchema,
+} from "./common";
+
 /**
  * Money: cash accounts, cheques, the chart of accounts and the journal, expenses, supplier
  * payments (phase 4; docs/03-database.md "Cash, bank, accounting", docs/07 §12–13).
@@ -126,3 +137,87 @@ export const CASH_ACCOUNT_LEDGER: Readonly<Record<CashAccountType, SystemAccount
   bank: "bank",
   mfs: "mfs_clearing",
 };
+
+// ---------------------------------------------------------------------------------------------
+// Chart of accounts endpoints (ACC-01)
+
+export const accountCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{3,8}$/, { error: "Use 3–8 digits" });
+
+export const createAccountBodySchema = z.strictObject({
+  id: idSchema,
+  code: accountCodeSchema,
+  name: textSchema(120),
+  type: z.enum(ACCOUNT_TYPES),
+  parentId: idSchema.nullable().default(null),
+});
+export type CreateAccountBody = z.input<typeof createAccountBodySchema>;
+
+/** The type never changes: postings already made depend on it. */
+export const updateAccountBodySchema = z
+  .strictObject({
+    code: accountCodeSchema.optional(),
+    name: textSchema(120).optional(),
+    parentId: idSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+
+export interface AccountDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly type: AccountType;
+  readonly parentId: string | null;
+  /** Set on the accounts automatic postings use; they cannot be switched off. */
+  readonly systemKey: SystemAccountKey | null;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** ACC-06 (core): debits and credits per account over a period, optionally for one branch. */
+export const trialBalanceQuerySchema = z
+  .strictObject({
+    ...dateRangeQueryShape,
+    branchId: idSchema.optional(),
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface TrialBalanceRowDto {
+  readonly account: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly type: AccountType;
+  };
+  readonly debitPaisa: number;
+  readonly creditPaisa: number;
+  /** debit − credit (positive: a debit balance). */
+  readonly balancePaisa: number;
+}
+
+export interface TrialBalanceDto {
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly branchId: string | null;
+  readonly rows: readonly TrialBalanceRowDto[];
+  readonly totalDebitPaisa: number;
+  readonly totalCreditPaisa: number;
+}
+
+/** ORG-09: the fiscal year and the date up to which the books are closed (docs/07 §13). */
+export const updatePeriodBodySchema = z
+  .strictObject({
+    fiscalYearStartMonth: z.int().min(1).max(12).optional(),
+    periodLockDate: businessDateSchema.nullable().optional(),
+    reason: textSchema(300),
+  })
+  .refine((body) => body.fiscalYearStartMonth !== undefined || body.periodLockDate !== undefined, {
+    error: "Nothing to change",
+  });

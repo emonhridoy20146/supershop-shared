@@ -80,6 +80,9 @@ export const AUDIT_ACTIONS = {
   "price_group.status_changed": "Activated or deactivated a price group",
   "price_group.regions_changed": "Changed the regions of a price group",
   "sale.reviewed": "Reviewed a flagged sale",
+  "account.created": "Added an account to the chart of accounts",
+  "account.updated": "Changed an account of the chart of accounts",
+  "period.updated": "Changed the fiscal year or the period lock date",
   "price_tiers.changed": "Changed the quantity price tiers of a SKU",
   "government_price.created": "Recorded a government-fixed maximum price",
   "government_price.deactivated": "Withdrew a government-fixed maximum price",
@@ -189,6 +192,7 @@ export const AUDIT_ACTIONS = {
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export const AUDIT_ENTITY_TYPES = {
+  account: "Ledger account",
   user: "User",
   role: "Role",
   session: "Session",

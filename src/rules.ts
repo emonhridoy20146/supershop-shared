@@ -207,6 +207,11 @@ export const BUSINESS_RULES = {
   OFFLINE_CREDIT_CAP: "OFFLINE_CREDIT_CAP",
   /** ACC-01: a posting names a ledger account that was switched off. */
   ACCOUNT_INACTIVE: "ACCOUNT_INACTIVE",
+  /** ACC-01: system accounts stay active; a parent must be of the same type. */
+  ACCOUNT_SYSTEM: "ACCOUNT_SYSTEM",
+  ACCOUNT_PARENT_TYPE: "ACCOUNT_PARENT_TYPE",
+  /** ORG-09: the lock date is never in the future; only the owner moves it back. */
+  PERIOD_LOCK_INVALID: "PERIOD_LOCK_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

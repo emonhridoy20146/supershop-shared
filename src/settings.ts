@@ -78,6 +78,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: true,
   }),
+  "sales.buyerDetailsThresholdPaisa": define({
+    label: "Buyer details above",
+    description:
+      "Tax invoices above this total must carry the buyer's name and address, and the BIN of a registered buyer (POS-32, Mushak-6.3).",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(0).max(100_000_000_000),
+    defaultValue: 2_500_000,
+  }),
   "sales.returnWindowDays": define({
     label: "Return window (days)",
     description: "Returns after this many days need a manager PIN.",

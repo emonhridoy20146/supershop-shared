@@ -15,6 +15,7 @@ import type {
   PricingPromotion,
   PricingRules,
 } from "../pricing/types";
+import { binSchema } from "./org";
 import {
   dateRangeQueryShape,
   idSchema,
@@ -430,6 +431,15 @@ export const salePaymentInputSchema = z.union([
   }),
 ]);
 
+/** POS-32: the buyer printed on a tax invoice above the threshold (Mushak-6.3 buyer fields). */
+export const saleBuyerSchema = z.strictObject({
+  name: textSchema(120),
+  address: textSchema(300),
+  /** Registered buyers' BIN (9 or 13 digits); individuals have none. */
+  bin: binSchema.nullable().default(null),
+});
+export type SaleBuyer = z.output<typeof saleBuyerSchema>;
+
 export const createSaleBodySchema = z.strictObject({
   /** The sale's id: also the idempotency key (POS-18). */
   id: idSchema,
@@ -443,6 +453,8 @@ export const createSaleBodySchema = z.strictObject({
   /** What the counter showed; the server prices the sale again and refuses a difference. */
   expectedTotalPaisa: nonNegativePaisaSchema,
   notes: nullableTextSchema(500).default(null),
+  /** POS-32: required on a tax invoice above `sales.buyerDetailsThresholdPaisa`. */
+  buyer: saleBuyerSchema.nullable().default(null),
 });
 export type CreateSaleBody = z.input<typeof createSaleBodySchema>;
 
@@ -555,6 +567,12 @@ export interface SaleDto {
   readonly notes: string | null;
   /** Returns against this sale, oldest first. Always set by the API. */
   readonly returns?: readonly SaleReturnRefDto[];
+  /** POS-32: the buyer on a tax invoice above the threshold. Always set by the API. */
+  readonly buyer?: {
+    readonly name: string;
+    readonly address: string;
+    readonly bin: string | null;
+  } | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -733,6 +751,12 @@ export interface ReceiptDto {
   readonly printCount: number;
   /** Printed as a barcode: the return counter scans it. */
   readonly barcode: string;
+  /** POS-32: printed in the buyer block of Mushak-6.3. Always set by the API. */
+  readonly buyer?: {
+    readonly name: string;
+    readonly address: string;
+    readonly bin: string | null;
+  } | null;
 }
 
 // ---------------------------------------------------------------------------------------------

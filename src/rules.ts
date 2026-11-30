@@ -192,6 +192,8 @@ export const BUSINESS_RULES = {
   CREDIT_ACCOUNT_EXISTS: "CREDIT_ACCOUNT_EXISTS",
   /** The branch does not take this payment method (ORG-07, `payments.enabledMethods`). */
   PAYMENT_METHOD_DISABLED: "PAYMENT_METHOD_DISABLED",
+  /** POS-32: a tax invoice above the threshold needs the buyer's name and address. */
+  BUYER_DETAILS_REQUIRED: "BUYER_DETAILS_REQUIRED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

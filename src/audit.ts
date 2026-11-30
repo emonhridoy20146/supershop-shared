@@ -144,6 +144,7 @@ export const AUDIT_ACTIONS = {
   "owner_transaction.created": "Recorded an owner drawing or capital",
   "journal.created": "Posted a manual journal entry",
   "journal.reversed": "Reversed a journal entry",
+  "credit.written_off": "Wrote off a bad debt",
   "cheque.status_changed": "Changed a cheque's status",
   "supplier.updated": "Edited a supplier",
   "supplier.deactivated": "Deactivated a supplier",

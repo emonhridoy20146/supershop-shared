@@ -663,3 +663,126 @@ export interface CustomerPaymentDto {
   readonly createdBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// CRD-07/09/12: ageing, overdue list, statement, write-off
+
+/** CRD-07: age of each open bill in days since its date. */
+export const CREDIT_AGEING_BUCKETS = ["d0to7", "d8to15", "d16to30", "d31to60", "over60"] as const;
+export type CreditAgeingBucket = (typeof CREDIT_AGEING_BUCKETS)[number];
+
+export const CREDIT_AGEING_BUCKET_LABELS: Readonly<Record<CreditAgeingBucket, string>> = {
+  d0to7: "0–7 days",
+  d8to15: "8–15 days",
+  d16to30: "16–30 days",
+  d31to60: "31–60 days",
+  over60: "Over 60 days",
+};
+
+export function creditAgeingBucket(ageDays: number): CreditAgeingBucket {
+  if (ageDays <= 7) return "d0to7";
+  if (ageDays <= 15) return "d8to15";
+  if (ageDays <= 30) return "d16to30";
+  if (ageDays <= 60) return "d31to60";
+  return "over60";
+}
+
+export const creditAgeingQuerySchema = z.strictObject({
+  /** Bills made at this branch (one limit applies everywhere; this narrows the report). */
+  branchId: idSchema.optional(),
+  asOf: businessDateSchema.optional(),
+});
+
+export interface CreditAgeingRowDto {
+  readonly customer: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  };
+  readonly buckets: Readonly<Record<CreditAgeingBucket, number>>;
+  readonly outstandingPaisa: number;
+  readonly overduePaisa: number;
+  readonly oldestDueDate: string | null;
+  readonly items: number;
+}
+
+export interface CreditAgeingDto {
+  readonly asOf: string;
+  readonly branchId: string | null;
+  readonly rows: readonly CreditAgeingRowDto[];
+  readonly totals: Readonly<Record<CreditAgeingBucket, number>> & {
+    readonly outstandingPaisa: number;
+    readonly overduePaisa: number;
+  };
+}
+
+export const creditOverdueQuerySchema = listQuerySchema({
+  sort: ["dueDate", "outstandingPaisa"],
+  defaultSort: "dueDate",
+  filters: {
+    branchId: idSchema.optional(),
+    /** At least this many days past due. */
+    minDaysOverdue: z.coerce.number().int().min(1).max(3650).default(1),
+  },
+});
+
+export interface CreditOverdueItemDto extends CreditItemDto {
+  readonly customer: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  };
+}
+
+/** CRD-09: a statement for a period, printable and shareable as a PDF. */
+export const customerStatementQuerySchema = z
+  .strictObject({
+    ...dateRangeQueryShape,
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface CustomerStatementDto {
+  readonly business: {
+    readonly name: string;
+    readonly address: string | null;
+    readonly phone: string | null;
+    readonly bin: string | null;
+  };
+  readonly customer: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly phone: string | null;
+  };
+  readonly from: string | null;
+  readonly to: string;
+  readonly limitPaisa: number;
+  readonly openingBalancePaisa: number;
+  readonly debitsPaisa: number;
+  readonly creditsPaisa: number;
+  readonly closingBalancePaisa: number;
+  readonly entries: readonly CustomerLedgerEntryDto[];
+  /** What is open on `to`, with its age. */
+  readonly openItems: readonly CreditItemDto[];
+  readonly ageing: Readonly<Record<CreditAgeingBucket, number>>;
+  readonly generatedAt: string;
+}
+
+/**
+ * CRD-12: write off bad debt (owner). Names the bills and amounts, or writes off everything the
+ * customer owes when `items` is left out.
+ */
+export const creditWriteOffBodySchema = z.strictObject({
+  id: idSchema,
+  items: z
+    .array(z.strictObject({ itemId: idSchema, amountPaisa: positivePaisaSchema }))
+    .min(1)
+    .max(200)
+    .refine((rows) => new Set(rows.map((row) => row.itemId)).size === rows.length, {
+      error: "Each bill once",
+    })
+    .optional(),
+  reason: textSchema(300),
+});

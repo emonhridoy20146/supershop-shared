@@ -5,6 +5,9 @@ import {
   createCashAccountBodySchema,
   createCashTransferBodySchema,
   createChequeBodySchema,
+  createExpenseBodySchema,
+  createJournalEntryBodySchema,
+  recurringDueDates,
   MFS_VERIFY_METHODS,
   createSupplierPaymentBodySchema,
   DEFAULT_CHART_OF_ACCOUNTS,
@@ -168,5 +171,73 @@ describe("cash accounts and transfers (PAY-03, PAY-04, PAY-05)", () => {
 
   it("verifies wallets and Bangla QR", () => {
     expect(MFS_VERIFY_METHODS).toEqual(["bkash", "nagad", "rocket", "bangla_qr"]);
+  });
+});
+
+describe("expenses and journals (ACC-03, ACC-05, ACC-08)", () => {
+  it("names the staff member exactly for salaries and advances", () => {
+    const base = { id: ID, categoryId: ID, amountPaisa: 1000, cashAccountId: ID };
+    expect(createExpenseBodySchema.safeParse(base).success).toBe(true);
+    expect(createExpenseBodySchema.safeParse({ ...base, kind: "salary" }).success).toBe(false);
+    expect(
+      createExpenseBodySchema.safeParse({ ...base, kind: "salary", staffUserId: ID2 }).success,
+    ).toBe(true);
+    expect(createExpenseBodySchema.safeParse({ ...base, staffUserId: ID2 }).success).toBe(false);
+  });
+
+  it("generates each month's due date once, from creation or the last run", () => {
+    expect(
+      recurringDueDates({
+        dayOfMonth: 5,
+        createdOn: "2026-09-10",
+        lastGeneratedOn: null,
+        today: "2026-11-30",
+      }),
+    ).toEqual(["2026-10-05", "2026-11-05"]);
+    expect(
+      recurringDueDates({
+        dayOfMonth: 28,
+        createdOn: "2026-01-01",
+        lastGeneratedOn: "2026-11-28",
+        today: "2027-01-28",
+      }),
+    ).toEqual(["2026-12-28", "2027-01-28"]);
+    expect(
+      recurringDueDates({
+        dayOfMonth: 1,
+        createdOn: "2026-11-01",
+        lastGeneratedOn: null,
+        today: "2026-11-01",
+      }),
+    ).toEqual(["2026-11-01"]);
+  });
+
+  it("balances manual journals and keeps each line to one side", () => {
+    const entry = {
+      id: ID,
+      businessDate: "2026-11-30",
+      branchId: null,
+      memo: "Depreciation",
+      lines: [
+        { accountId: ID, debitPaisa: 500 },
+        { accountId: ID2, creditPaisa: 500 },
+      ],
+    };
+    expect(createJournalEntryBodySchema.safeParse(entry).success).toBe(true);
+    expect(
+      createJournalEntryBodySchema.safeParse({
+        ...entry,
+        lines: [
+          { accountId: ID, debitPaisa: 500 },
+          { accountId: ID2, creditPaisa: 499 },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      createJournalEntryBodySchema.safeParse({
+        ...entry,
+        lines: [{ accountId: ID, debitPaisa: 500, creditPaisa: 500 }, { accountId: ID2 }],
+      }).success,
+    ).toBe(false);
   });
 });

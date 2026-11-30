@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addPaisa, paisa } from "../money";
 import {
   businessDateSchema,
   dateRangeQueryShape,
@@ -724,3 +725,323 @@ export const verifyMfsPaymentsBodySchema = z.strictObject({
     .max(500)
     .refine((keys) => new Set(keys).size === keys.length, { error: "Each payment once" }),
 });
+
+// ---------------------------------------------------------------------------------------------
+// ACC-03/04/05/08: expenses, recurring expenses, owner drawings and capital, manual journals
+
+export const EXPENSE_KIND_LABELS: Readonly<Record<ExpenseKind, string>> = {
+  expense: "Expense",
+  salary: "Salary",
+  staff_advance: "Staff advance",
+};
+
+/** Created on first use; the owner adds more, each on an expense account. */
+export const DEFAULT_EXPENSE_CATEGORIES: readonly {
+  readonly name: string;
+  readonly systemKey: SystemAccountKey;
+}[] = [
+  { name: "Rent", systemKey: "rent" },
+  { name: "Salaries and wages", systemKey: "salaries" },
+  { name: "Electricity, water and gas", systemKey: "utilities" },
+  { name: "General expenses", systemKey: "general_expenses" },
+];
+
+export const createExpenseCategoryBodySchema = z.strictObject({
+  id: idSchema,
+  name: textSchema(80),
+  /** An expense account of the chart. */
+  accountId: idSchema,
+});
+
+export const updateExpenseCategoryBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    accountId: idSchema.optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (body) =>
+      body.name !== undefined || body.accountId !== undefined || body.isActive !== undefined,
+    { error: "Nothing to change" },
+  );
+
+export interface ExpenseCategoryDto {
+  readonly id: string;
+  readonly name: string;
+  readonly account: { readonly id: string; readonly code: string; readonly name: string };
+  readonly isActive: boolean;
+}
+
+export const createExpenseBodySchema = z
+  .strictObject({
+    id: idSchema,
+    kind: z.enum(EXPENSE_KINDS).default("expense"),
+    categoryId: idSchema,
+    amountPaisa: positivePaisaSchema,
+    cashAccountId: idSchema,
+    businessDate: businessDateSchema.optional(),
+    payee: textSchema(120).optional(),
+    /** ACC-08: whose salary or advance. */
+    staffUserId: idSchema.optional(),
+    note: textSchema(500).optional(),
+    attachmentFileId: idSchema.optional(),
+  })
+  .refine((body) => (body.kind === "expense") === (body.staffUserId === undefined), {
+    error: "Choose the staff member for a salary or advance, and only then",
+    path: ["staffUserId"],
+  });
+export type CreateExpenseBody = z.input<typeof createExpenseBodySchema>;
+
+export const reverseDocumentBodySchema = z.strictObject({
+  reason: textSchema(300),
+});
+
+export const expenseListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "createdAt", "amountPaisa"],
+  defaultSort: "-businessDate",
+  filters: {
+    branchId: idSchema.optional(),
+    kind: z.enum(EXPENSE_KINDS).optional(),
+    categoryId: idSchema.optional(),
+    staffUserId: idSchema.optional(),
+    state: z.enum(["all", "active", "reversed"]).default("all"),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface ExpenseDto {
+  readonly id: string;
+  readonly number: string;
+  readonly branch: BranchRefDto;
+  readonly kind: ExpenseKind;
+  readonly category: { readonly id: string; readonly name: string };
+  readonly businessDate: string;
+  readonly amountPaisa: number;
+  readonly cashAccount: {
+    readonly id: string;
+    readonly name: string;
+    readonly type: CashAccountType;
+  };
+  readonly payee: string | null;
+  readonly staff: UserRefDto | null;
+  readonly note: string | null;
+  readonly attachment: { readonly id: string; readonly url: string } | null;
+  readonly recurringId: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+  readonly reversedAt: string | null;
+  readonly reversedBy: UserRefDto | null;
+  readonly reversalReason: string | null;
+}
+
+/** Expenses that repeat monthly; generated on their day (or the next run after it). */
+export const createRecurringExpenseBodySchema = z.strictObject({
+  id: idSchema,
+  categoryId: idSchema,
+  amountPaisa: positivePaisaSchema,
+  dayOfMonth: z.int().min(1).max(28),
+  cashAccountId: idSchema,
+  payee: textSchema(120).optional(),
+  note: textSchema(500).optional(),
+});
+
+export const updateRecurringExpenseBodySchema = z
+  .strictObject({
+    categoryId: idSchema.optional(),
+    amountPaisa: positivePaisaSchema.optional(),
+    dayOfMonth: z.int().min(1).max(28).optional(),
+    cashAccountId: idSchema.optional(),
+    payee: textSchema(120).nullable().optional(),
+    note: textSchema(500).nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    error: "Nothing to change",
+  });
+
+export const recurringExpenseListQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  status: z.enum(["active", "inactive", "all"]).default("active"),
+});
+
+export interface RecurringExpenseDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly category: { readonly id: string; readonly name: string };
+  readonly amountPaisa: number;
+  readonly dayOfMonth: number;
+  readonly cashAccount: {
+    readonly id: string;
+    readonly name: string;
+    readonly type: CashAccountType;
+  };
+  readonly payee: string | null;
+  readonly note: string | null;
+  readonly isActive: boolean;
+  readonly lastGeneratedOn: string | null;
+  /** The next date it will be generated for. */
+  readonly nextDueOn: string;
+}
+
+export const generateRecurringBodySchema = z.strictObject({
+  branchId: idSchema.optional(),
+});
+
+export interface GenerateRecurringResultDto {
+  readonly created: number;
+  readonly expenseIds: readonly string[];
+  /** Due items that could not be generated (e.g. the safe was short), with the reason. */
+  readonly skipped: readonly { readonly recurringId: string; readonly reason: string }[];
+}
+
+/** The day a monthly item falls on in a month (`dayOfMonth` ≤ 28, so every month has it). */
+export function recurringDueDate(yearMonth: string, dayOfMonth: number): string {
+  if (!/^\d{4}-\d{2}$/.test(yearMonth)) throw new RangeError("yearMonth is YYYY-MM");
+  if (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) {
+    throw new RangeError("dayOfMonth is 1–28");
+  }
+  return `${yearMonth}-${String(dayOfMonth).padStart(2, "0")}`;
+}
+
+/**
+ * The due dates from the month after `lastGeneratedOn` (or the month of `createdOn`, on or after
+ * that day) up to `today`, oldest first.
+ */
+export function recurringDueDates(input: {
+  readonly dayOfMonth: number;
+  readonly createdOn: string;
+  readonly lastGeneratedOn: string | null;
+  readonly today: string;
+}): string[] {
+  const out: string[] = [];
+  let month = (input.lastGeneratedOn ?? input.createdOn).slice(0, 7);
+  if (input.lastGeneratedOn) month = nextMonth(month);
+  for (let guard = 0; guard < 240; guard += 1) {
+    const due = recurringDueDate(month, input.dayOfMonth);
+    if (due > input.today) break;
+    if (input.lastGeneratedOn !== null || due >= input.createdOn) out.push(due);
+    month = nextMonth(month);
+  }
+  return out;
+}
+
+function nextMonth(yearMonth: string): string {
+  const year = Number(yearMonth.slice(0, 4));
+  const month = Number(yearMonth.slice(5, 7));
+  return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+}
+
+/** ACC-04 */
+export const createOwnerTransactionBodySchema = z.strictObject({
+  id: idSchema,
+  type: z.enum(OWNER_TRANSACTION_TYPES),
+  cashAccountId: idSchema,
+  amountPaisa: positivePaisaSchema,
+  businessDate: businessDateSchema.optional(),
+  note: textSchema(300).optional(),
+});
+
+export const ownerTransactionListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "createdAt", "amountPaisa"],
+  defaultSort: "-businessDate",
+  filters: {
+    branchId: idSchema.optional(),
+    type: z.enum(OWNER_TRANSACTION_TYPES).optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface OwnerTransactionDto {
+  readonly id: string;
+  readonly number: string;
+  readonly branch: BranchRefDto | null;
+  readonly type: OwnerTransactionType;
+  readonly cashAccount: {
+    readonly id: string;
+    readonly name: string;
+    readonly type: CashAccountType;
+  };
+  readonly amountPaisa: number;
+  readonly businessDate: string;
+  readonly note: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+/**
+ * ACC-05: accounts a manual journal may not touch — their balances belong to a sub-ledger
+ * (stock, customer and supplier ledgers, drawers, store credit) and a journal would part them.
+ */
+export const SUBLEDGER_ACCOUNT_KEYS = [
+  "inventory",
+  "accounts_receivable",
+  "accounts_payable",
+  "supplier_advances",
+  "store_credit",
+  "cash_tills",
+] as const satisfies readonly SystemAccountKey[];
+
+const journalLineInputSchema = z
+  .strictObject({
+    accountId: idSchema,
+    debitPaisa: nonNegativePaisaSchema.default(paisa(0)),
+    creditPaisa: nonNegativePaisaSchema.default(paisa(0)),
+    memo: textSchema(200).optional(),
+    branchId: idSchema.nullable().optional(),
+  })
+  .refine((line) => line.debitPaisa > 0 !== line.creditPaisa > 0, {
+    error: "Each line is a debit or a credit",
+  });
+
+export const createJournalEntryBodySchema = z
+  .strictObject({
+    id: idSchema,
+    businessDate: businessDateSchema,
+    /** Null: a company-level entry. */
+    branchId: idSchema.nullable(),
+    memo: textSchema(300),
+    lines: z.array(journalLineInputSchema).min(2).max(100),
+  })
+  .refine(
+    (body) =>
+      addPaisa(...body.lines.map((line) => line.debitPaisa)) ===
+      addPaisa(...body.lines.map((line) => line.creditPaisa)),
+    { error: "Debits and credits must be equal", path: ["lines"] },
+  );
+export type CreateJournalEntryBody = z.input<typeof createJournalEntryBodySchema>;
+
+export const journalEntryListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "postedAt", "number"],
+  defaultSort: "-postedAt",
+  filters: {
+    branchId: idSchema.optional(),
+    sourceType: textSchema(40).optional(),
+    accountId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface JournalLineDto {
+  readonly lineNo: number;
+  readonly account: { readonly id: string; readonly code: string; readonly name: string };
+  readonly branchId: string | null;
+  readonly debitPaisa: number;
+  readonly creditPaisa: number;
+  readonly memo: string | null;
+}
+
+export interface JournalEntryDto {
+  readonly id: string;
+  readonly number: string;
+  readonly businessDate: string;
+  readonly branch: BranchRefDto | null;
+  readonly sourceType: string;
+  readonly sourceId: string | null;
+  readonly memo: string | null;
+  readonly reversalOfId: string | null;
+  readonly reversedById: string | null;
+  readonly postedAt: string;
+  readonly postedBy: UserRefDto | null;
+  readonly totalPaisa: number;
+  readonly lines: readonly JournalLineDto[];
+}

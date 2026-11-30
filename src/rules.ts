@@ -224,6 +224,12 @@ export const BUSINESS_RULES = {
   TRANSFER_ACCOUNT_INVALID: "TRANSFER_ACCOUNT_INVALID",
   /** PAY-05: the payment is not an MFS payment, or was verified already. */
   MFS_VERIFY_INVALID: "MFS_VERIFY_INVALID",
+  /** ACC-03: the category is switched off or not on an expense account. */
+  EXPENSE_CATEGORY_INVALID: "EXPENSE_CATEGORY_INVALID",
+  /** ACC-03/05: the document was reversed already. */
+  ALREADY_REVERSED: "ALREADY_REVERSED",
+  /** ACC-05: a manual journal names a sub-ledger account or one switched off. */
+  JOURNAL_ACCOUNT_LOCKED: "JOURNAL_ACCOUNT_LOCKED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

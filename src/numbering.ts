@@ -34,6 +34,8 @@ export const DOCUMENT_TYPES = [
   "expense",
   "cash_transfer",
   "owner_transaction",
+  "vat_credit_note",
+  "vat_debit_note",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -63,6 +65,8 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   expense: "Expense",
   cash_transfer: "Cash or bank transfer",
   owner_transaction: "Owner drawing or capital",
+  vat_credit_note: "VAT credit note",
+  vat_debit_note: "VAT debit note",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -85,6 +89,8 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   expense: "EX",
   cash_transfer: "CT",
   owner_transaction: "OW",
+  vat_credit_note: "CN",
+  vat_debit_note: "DN",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

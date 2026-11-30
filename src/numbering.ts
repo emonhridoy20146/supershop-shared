@@ -31,6 +31,9 @@ export const DOCUMENT_TYPES = [
   "journal",
   "online_order",
   "shift",
+  "expense",
+  "cash_transfer",
+  "owner_transaction",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -57,6 +60,9 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   journal: "Journal entry",
   online_order: "Online order",
   shift: "Cashier shift",
+  expense: "Expense",
+  cash_transfer: "Cash or bank transfer",
+  owner_transaction: "Owner drawing or capital",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -76,6 +82,9 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   journal: "JV",
   online_order: "ORD",
   shift: "SH",
+  expense: "EX",
+  cash_transfer: "CT",
+  owner_transaction: "OW",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { addMonths } from "../dates";
-import { allocate, divRoundHalfUp, paisa, type Paisa } from "../money";
+import { allocate, divRoundHalfUp, paisa, parseTaka, type Paisa } from "../money";
 import {
   businessDateSchema,
   ifUnmodifiedSinceSchema,
@@ -474,4 +474,237 @@ export interface LoanDto {
   readonly nextDue: LoanInstalmentDto | null;
   readonly schedule: readonly LoanInstalmentDto[];
   readonly createdAt: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.12: bank statement import and reconciliation (FIN-03)
+
+/** Rows a statement file may hold. */
+export const MAX_BANK_STATEMENT_ROWS = 5000;
+
+/**
+ * A statement date as banks print them: `2026-11-05`, `05/11/2026`, `05-11-2026`, `05.11.2026`
+ * (day first, as in Bangladesh) or `05-Nov-2026` / `5 Nov 2026`. Returns `YYYY-MM-DD` or null.
+ */
+export function parseStatementDate(text: string): string | null {
+  const value = text.trim();
+  const months = [
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+  ];
+  let year: number;
+  let month: number;
+  let day: number;
+  let match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (match) {
+    [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else if ((match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(value))) {
+    [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else if ((match = /^(\d{1,2})[\s-]([A-Za-z]{3})[A-Za-z]*[\s-,]+(\d{4})$/.exec(value))) {
+    const index = months.indexOf((match[2] ?? "").toLowerCase());
+    if (index < 0) return null;
+    [day, month, year] = [Number(match[1]), index + 1, Number(match[3])];
+  } else {
+    return null;
+  }
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * A statement amount: `1,25,000.50`, `-500`, `(500.00)` for a negative, an optional `Cr`/`Dr`
+ * suffix (Dr negative), blank for none. Throws on anything else.
+ */
+export function parseStatementAmount(text: string): Paisa | null {
+  let value = text.trim().replace(/\s+/g, " ");
+  if (value === "" || value === "-") return null;
+  let negative = false;
+  const suffix = /\s*(cr|dr)\.?$/i.exec(value);
+  if (suffix) {
+    negative = (suffix[1] ?? "").toLowerCase() === "dr";
+    value = value.slice(0, suffix.index).trim();
+  }
+  const bracketed = /^\((.*)\)$/.exec(value);
+  if (bracketed) {
+    negative = true;
+    value = bracketed[1] ?? "";
+  }
+  const amount = parseTaka(value.replace(/^(?:BDT|Tk\.?)\s*/i, ""));
+  return paisa(negative ? -Math.abs(amount) : amount);
+}
+
+/** Days between two business dates (b − a). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+export interface BankMatchCandidate {
+  readonly journalLineId: string;
+  readonly businessDate: string;
+  readonly amountPaisa: number;
+  readonly text: string;
+}
+
+/**
+ * FIN-03 matching rule: the same signed amount within `windowDays`; a candidate whose memo
+ * carries the line's reference (cheque or transaction number) comes first, then the nearest
+ * date, then the earliest. Returns the ranked candidates.
+ */
+export function rankBankCandidates<T extends BankMatchCandidate>(
+  line: {
+    readonly valueDate: string;
+    readonly amountPaisa: number;
+    readonly reference: string | null;
+  },
+  candidates: readonly T[],
+  windowDays: number,
+): T[] {
+  const reference = line.reference?.trim().toLowerCase() ?? "";
+  const scored = candidates
+    .filter(
+      (candidate) =>
+        candidate.amountPaisa === line.amountPaisa &&
+        Math.abs(daysBetween(line.valueDate, candidate.businessDate)) <= windowDays,
+    )
+    .map((candidate) => ({
+      candidate,
+      hasReference:
+        reference.length >= 3 && candidate.text.toLowerCase().includes(reference) ? 0 : 1,
+      gap: Math.abs(daysBetween(line.valueDate, candidate.businessDate)),
+    }));
+  scored.sort(
+    (a, b) =>
+      a.hasReference - b.hasReference ||
+      a.gap - b.gap ||
+      a.candidate.businessDate.localeCompare(b.candidate.businessDate) ||
+      a.candidate.journalLineId.localeCompare(b.candidate.journalLineId),
+  );
+  return scored.map((entry) => entry.candidate);
+}
+
+const multipartPaisa = z
+  .string()
+  .trim()
+  .regex(/^-?\d{1,15}$/, { error: "Whole paisa" })
+  .transform((value) => paisa(Number(value)));
+
+/** multipart/form-data fields that come with the statement file. */
+export const importBankStatementBodySchema = z.strictObject({
+  cashAccountId: idSchema,
+  /** Needed when the file has no balance column. */
+  openingPaisa: multipartPaisa.optional(),
+  closingPaisa: multipartPaisa.optional(),
+});
+
+export const autoMatchBankStatementBodySchema = z.strictObject({
+  windowDays: z.int().min(0).max(31).default(7),
+});
+
+export const bankLineParamsSchema = z.strictObject({ id: idSchema, lineId: idSchema });
+
+export const matchBankLineBodySchema = z.strictObject({ journalLineId: idSchema });
+
+export const ignoreBankLineBodySchema = z.strictObject({ reason: textSchema(300) });
+
+/** Books a line the books do not have yet (bank charges, interest) and matches it. */
+export const postBankLineBodySchema = z.strictObject({
+  /** The other side: an income or expense account of the chart. */
+  accountId: idSchema,
+  memo: textSchema(200),
+});
+
+export const bankStatementListQuerySchema = listQuerySchema({
+  sort: ["periodTo"],
+  defaultSort: "-periodTo",
+  filters: {
+    cashAccountId: idSchema.optional(),
+    reconciled: z.enum(["yes", "no", "all"]).default("all"),
+  },
+});
+
+export const bankCandidatesQuerySchema = z.strictObject({
+  windowDays: z.coerce.number().int().min(0).max(366).default(31),
+  /** Any amount (for a manual match across a split); default the line's own amount. */
+  anyAmount: z.enum(["true", "false"]).default("false"),
+});
+
+export interface BankJournalLineDto {
+  readonly journalLineId: string;
+  readonly journalEntryId: string;
+  readonly businessDate: string;
+  readonly sourceType: string | null;
+  readonly memo: string | null;
+  /** Into the bank is positive. */
+  readonly amountPaisa: number;
+}
+
+export interface BankStatementLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly valueDate: string;
+  readonly description: string;
+  readonly reference: string | null;
+  readonly amountPaisa: number;
+  readonly balancePaisa: number | null;
+  readonly status: BankLineStatus;
+  readonly match: BankJournalLineDto | null;
+  readonly matchedAt: string | null;
+}
+
+export interface BankStatementDto {
+  readonly id: string;
+  readonly cashAccount: {
+    readonly id: string;
+    readonly name: string;
+    readonly branchId: string | null;
+  };
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly openingPaisa: number;
+  readonly closingPaisa: number;
+  readonly counts: {
+    readonly unmatched: number;
+    readonly matched: number;
+    readonly ignored: number;
+  };
+  readonly importedAt: string;
+  readonly importedBy: UserRefDto;
+  readonly reconciledAt: string | null;
+  readonly reconciledBy: UserRefDto | null;
+  /** On the single-statement view only. */
+  readonly lines?: readonly BankStatementLineDto[];
+}
+
+/** FIN-03: the reconciliation at the statement's end. */
+export interface BankReconciliationDto {
+  readonly statementId: string;
+  readonly periodTo: string;
+  readonly statementClosingPaisa: number;
+  /** The bank account's balance in the books at the statement's last day. */
+  readonly bookBalancePaisa: number;
+  /** Book entries up to the last day not on any statement yet (cheques not presented …). */
+  readonly outstanding: readonly BankJournalLineDto[];
+  readonly outstandingPaisa: number;
+  /** Statement lines neither matched nor ignored. */
+  readonly unmatchedLines: readonly BankStatementLineDto[];
+  readonly unmatchedPaisa: number;
+  /** book + unmatched statement lines − outstanding − statement closing: 0 when it all agrees. */
+  readonly differencePaisa: number;
 }

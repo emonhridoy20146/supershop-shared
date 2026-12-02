@@ -350,6 +350,16 @@ export const BUSINESS_RULES = {
   ASSET_NOT_ACTIVE: "ASSET_NOT_ACTIVE",
   /** FIN-09: instalments are paid in order, once. */
   LOAN_INSTALMENT: "LOAN_INSTALMENT",
+  /** FIN-03: the statement does not add up (opening + lines ≠ closing, or a running balance). */
+  BANK_STATEMENT_UNBALANCED: "BANK_STATEMENT_UNBALANCED",
+  /** FIN-03: the account already has a statement covering some of these days. */
+  BANK_STATEMENT_OVERLAP: "BANK_STATEMENT_OVERLAP",
+  /** FIN-03: a match needs the same amount, on this bank account, not matched elsewhere. */
+  BANK_MATCH_INVALID: "BANK_MATCH_INVALID",
+  /** FIN-03: every line must be matched or ignored before the statement is reconciled. */
+  BANK_NOT_RECONCILED: "BANK_NOT_RECONCILED",
+  /** FIN-03: a reconciled statement does not change. */
+  BANK_STATEMENT_LOCKED: "BANK_STATEMENT_LOCKED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

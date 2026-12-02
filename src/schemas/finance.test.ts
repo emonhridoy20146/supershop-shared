@@ -4,11 +4,16 @@ import {
   createFixedAssetBodySchema,
   createLandedCostBodySchema,
   createLoanBodySchema,
+  daysBetween,
   depreciationThrough,
   disposeFixedAssetBodySchema,
+  importBankStatementBodySchema,
   loanSchedule,
   monthsInclusive,
+  parseStatementAmount,
+  parseStatementDate,
   previewLandedCostBodySchema,
+  rankBankCandidates,
 } from "./finance";
 
 const ID = "0194f1c2-7a3b-7c00-8000-000000000001";
@@ -185,5 +190,57 @@ describe("loan schedule (FIN-09)", () => {
         cashAccountId: ID2,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("bank statements (FIN-03)", () => {
+  it("reads the dates banks print, day first", () => {
+    expect(parseStatementDate("2026-11-05")).toBe("2026-11-05");
+    expect(parseStatementDate("05/11/2026")).toBe("2026-11-05");
+    expect(parseStatementDate("5.11.2026")).toBe("2026-11-05");
+    expect(parseStatementDate("05-Nov-2026")).toBe("2026-11-05");
+    expect(parseStatementDate("5 November 2026")).toBe("2026-11-05");
+    expect(parseStatementDate("31/02/2026")).toBeNull();
+    expect(parseStatementDate("11/2026")).toBeNull();
+    expect(parseStatementDate("05-Xyz-2026")).toBeNull();
+  });
+
+  it("reads amounts with grouping, brackets and Dr/Cr", () => {
+    expect(parseStatementAmount("1,25,000.50")).toBe(12_500_050);
+    expect(parseStatementAmount("(500.00)")).toBe(-50_000);
+    expect(parseStatementAmount("500 Dr")).toBe(-50_000);
+    expect(parseStatementAmount("BDT 75.5 Cr")).toBe(7550);
+    expect(parseStatementAmount("")).toBeNull();
+    expect(parseStatementAmount("-")).toBeNull();
+    expect(() => parseStatementAmount("12.345")).toThrow();
+  });
+
+  it("matches the same amount in the window, the reference first, then the nearest day", () => {
+    expect(daysBetween("2026-11-28", "2026-12-02")).toBe(4);
+    const candidates = [
+      { journalLineId: "a", businessDate: "2026-11-01", amountPaisa: -50_000, text: "Rent" },
+      { journalLineId: "b", businessDate: "2026-11-04", amountPaisa: -50_000, text: "Supplier" },
+      { journalLineId: "c", businessDate: "2026-11-09", amountPaisa: -50_000, text: "Chq 004512" },
+      { journalLineId: "d", businessDate: "2026-11-05", amountPaisa: -40_000, text: "Chq 004512" },
+      { journalLineId: "e", businessDate: "2026-12-30", amountPaisa: -50_000, text: "Late" },
+    ];
+    const line = { valueDate: "2026-11-05", amountPaisa: -50_000, reference: "004512" };
+    expect(rankBankCandidates(line, candidates, 7).map((c) => c.journalLineId)).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+    expect(
+      rankBankCandidates({ ...line, reference: null }, candidates, 2).map((c) => c.journalLineId),
+    ).toEqual(["b"]);
+  });
+
+  it("takes opening and closing as whole paisa from the upload form", () => {
+    expect(
+      importBankStatementBodySchema.parse({ cashAccountId: ID, openingPaisa: "-1500" }),
+    ).toEqual({ cashAccountId: ID, openingPaisa: -1500 });
+    expect(
+      importBankStatementBodySchema.safeParse({ cashAccountId: ID, closingPaisa: "12.5" }).success,
+    ).toBe(false);
   });
 });

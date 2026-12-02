@@ -4,6 +4,7 @@
  * the client sends only what was chosen.
  */
 import { z } from "zod";
+import { BD_DISTRICTS, BD_DIVISION_NAMES, divisionOfDistrict } from "../bd-address";
 import {
   bdMobileSchema,
   businessDateSchema,
@@ -42,14 +43,18 @@ export const storeProductParamSchema = z.strictObject({
 export const storeZoneMatchQuerySchema = z
   .strictObject({
     area: z.string().trim().min(1).max(100).optional(),
+    /** ONL-35: the upazila/thana, matched against zone area names when the area is not. */
+    upazila: z.string().trim().min(1).max(80).optional(),
     postcode: z
       .string()
       .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
       .optional(),
   })
-  .refine((query) => query.area !== undefined || query.postcode !== undefined, {
-    error: "Give an area or a postcode",
-  });
+  .refine(
+    (query) =>
+      query.area !== undefined || query.upazila !== undefined || query.postcode !== undefined,
+    { error: "Give an area, an upazila or a postcode" },
+  );
 
 export const storeSlotQuerySchema = z.strictObject({
   branchId: idSchema,
@@ -158,16 +163,33 @@ export const putCartBodySchema = z.strictObject({
   lines: cartLinesSchema,
 });
 
-/** ONL-35 (simple form until 5.E3): where to deliver. */
-export const storeAddressSchema = z.strictObject({
-  line: textSchema(200),
-  area: textSchema(100),
-  postcode: z
-    .string()
-    .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
-    .optional(),
-  landmark: textSchema(100).optional(),
-});
+/**
+ * ONL-35: where to deliver — division → district → upazila/thana → union/area → postcode, with a
+ * landmark. `line` is the house, road or village; `area` the union, ward or area. Division,
+ * district and upazila are optional for older clients; a district must be in its division.
+ */
+export const storeAddressSchema = z
+  .strictObject({
+    line: textSchema(200),
+    area: textSchema(100),
+    upazila: textSchema(80).optional(),
+    district: z
+      .enum(BD_DISTRICTS as [string, ...string[]], { error: "Choose a district" })
+      .optional(),
+    division: z.enum(BD_DIVISION_NAMES, { error: "Choose a division" }).optional(),
+    postcode: z
+      .string()
+      .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
+      .optional(),
+    landmark: textSchema(100).optional(),
+  })
+  .refine(
+    (address) =>
+      !address.district ||
+      !address.division ||
+      divisionOfDistrict(address.district) === address.division,
+    { error: "This district is not in that division", path: ["district"] },
+  );
 export type StoreAddress = z.infer<typeof storeAddressSchema>;
 
 const checkoutShape = {
@@ -331,3 +353,18 @@ export const storeOrderListQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+/** ONL-34: what the storefront shows about the business and its published terms. */
+export interface StoreLegalDto {
+  readonly legalName: string | null;
+  readonly tradeLicenceNo: string | null;
+  readonly vatRegistered: boolean;
+  /** VAT registration number (BIN), when registered. */
+  readonly bin: string | null;
+  readonly tin: string | null;
+  /** Digital Business Identity (DBID) for online sellers. */
+  readonly dbid: string | null;
+  readonly refundPolicy: string;
+  readonly returnPolicy: string;
+  readonly deliveryTerms: string;
+}

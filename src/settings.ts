@@ -149,6 +149,30 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(1_000_000),
     defaultValue: 5_000,
   }),
+  "online.refundPolicy": define({
+    label: "Refund policy",
+    description: "Published on the storefront and in the app (ONL-34).",
+    group: "online",
+    branchOverride: false,
+    schema: z.string().trim().max(4000),
+    defaultValue: "",
+  }),
+  "online.returnPolicy": define({
+    label: "Return policy",
+    description: "Published on the storefront and in the app (ONL-34).",
+    group: "online",
+    branchOverride: false,
+    schema: z.string().trim().max(4000),
+    defaultValue: "",
+  }),
+  "online.deliveryTerms": define({
+    label: "Delivery terms",
+    description: "Delivery areas, times and charges as published on the storefront (ONL-34).",
+    group: "online",
+    branchOverride: false,
+    schema: z.string().trim().max(4000),
+    defaultValue: "",
+  }),
   "sms.monthlyBudgetPaisa": define({
     label: "Monthly SMS budget",
     description:

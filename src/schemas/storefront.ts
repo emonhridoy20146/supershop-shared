@@ -16,6 +16,7 @@ import {
 import { BANNER_PLACEMENTS, WEEKDAYS, type BannerPlacement } from "./orders";
 import type { FileRefDto } from "./org";
 import { timeOfDaySchema } from "./promotions";
+import type { StoreLegalDto } from "./store";
 
 export interface StorefrontBranchRefDto {
   readonly id: string;
@@ -301,6 +302,8 @@ export interface StoreInfoDto {
   readonly phone: string | null;
   readonly email: string | null;
   readonly website: string | null;
+  /** ONL-34: trade licence, VAT registration, TIN, DBID and published terms. Always set by the API. */
+  readonly legal?: StoreLegalDto;
 }
 
 export interface StoreAccountDto {

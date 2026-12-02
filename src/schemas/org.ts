@@ -52,6 +52,8 @@ export const businessUpdateBodySchema = z
     bin: binSchema.nullable().optional(),
     tin: tinSchema.nullable().optional(),
     tradeLicenceNo: nullableTextSchema(50).optional(),
+    /** ONL-34: Digital Business Identity number (online sellers). */
+    dbid: nullableTextSchema(50).optional(),
     vatRegistered: z.boolean().optional(),
     defaultVatRateBp: basisPointsSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
@@ -78,6 +80,8 @@ export interface BusinessDto {
   readonly bin: string | null;
   readonly tin: string | null;
   readonly tradeLicenceNo: string | null;
+  /** ONL-34. Always set by the API. */
+  readonly dbid?: string | null;
   readonly vatRegistered: boolean;
   readonly defaultVatRateBp: number;
   /** Shelf prices and MRP always include VAT (docs/07-business-rules.md §3). */

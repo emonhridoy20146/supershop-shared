@@ -314,6 +314,20 @@ export const BUSINESS_RULES = {
   SERIAL_DUPLICATE: "SERIAL_DUPLICATE",
   /** WMS-11: more serials than units in stock without one. */
   SERIALS_EXCEED_STOCK: "SERIALS_EXCEED_STOCK",
+
+  // Procurement (phase 6)
+  /** SRM-01: a line has no supplier (no preferred one, none chosen). */
+  SUPPLIER_NOT_CHOSEN: "SUPPLIER_NOT_CHOSEN",
+  /** SRM-01/02: no cost is known for the supplier and product; give one. */
+  COST_UNKNOWN: "COST_UNKNOWN",
+  /** SRM-01: nothing approved is left to order. */
+  NOTHING_TO_ORDER: "NOTHING_TO_ORDER",
+  /** SRM-02: the supplier was not invited to this RFQ. */
+  SUPPLIER_NOT_INVITED: "SUPPLIER_NOT_INVITED",
+  /** SRM-02: a line can only go to a supplier that quoted it. */
+  NOT_QUOTED: "NOT_QUOTED",
+  /** SRM-11: the person who prepared a price list cannot approve it. */
+  SAME_PREPARER: "SAME_PREPARER",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

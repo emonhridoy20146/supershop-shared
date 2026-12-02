@@ -42,6 +42,8 @@ export const DOCUMENT_TYPES = [
   "pick_list",
   "shipment",
   "gate_pass",
+  "requisition",
+  "rfq",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -79,6 +81,8 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   pick_list: "Pick list",
   shipment: "Shipment / dispatch note",
   gate_pass: "Gate pass",
+  requisition: "Purchase requisition",
+  rfq: "Request for quotation",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -109,6 +113,8 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   pick_list: "PK",
   shipment: "SHP",
   gate_pass: "GP",
+  requisition: "REQ",
+  rfq: "RFQ",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

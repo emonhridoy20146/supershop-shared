@@ -63,6 +63,7 @@ describe("auth request schemas", () => {
       identifier: "owner",
       password: "x",
       client: "web",
+      audience: "staff",
     });
     expect(loginBodySchema.safeParse({ identifier: "", password: "x" }).success).toBe(false);
     expect(

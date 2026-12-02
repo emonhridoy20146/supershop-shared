@@ -134,6 +134,11 @@ export const loginBodySchema = z.strictObject({
   password: passwordInputSchema,
   /** `web` gets an httpOnly cookie; `desktop` and `mobile` get a bearer token. */
   client: z.enum(SESSION_CLIENTS).default("web"),
+  /**
+   * AUTH-05: `supplier` signs in a supplier-portal user by phone or e-mail; `staff` (default) by
+   * phone or username. A phone may belong to a staff member and a supplier user at once (D-027).
+   */
+  audience: z.enum(["staff", "supplier"]).default("staff"),
 });
 export type LoginBody = z.input<typeof loginBodySchema>;
 

@@ -7,6 +7,7 @@ export const FILE_PURPOSES = [
   "catalog_image",
   "display_image",
   "payment_qr",
+  "banner_image",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -53,6 +54,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     label: "Payment QR code",
     maxBytes: 2 * MB,
     accept: ["image/png", "image/webp", "image/jpeg"],
+    visibility: "public",
+  },
+  /** Storefront and customer-display banners (ONL-13), wide pictures re-encoded to WebP. */
+  banner_image: {
+    label: "Banner picture",
+    maxBytes: 5 * MB,
+    accept: ["image/jpeg", "image/png", "image/webp"],
     visibility: "public",
   },
 };

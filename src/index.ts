@@ -41,3 +41,4 @@ export * from "./pricing";
 export * from "./schemas/orders";
 export * from "./schemas/sms";
 export * from "./schemas/store";
+export * from "./schemas/storefront";

@@ -258,6 +258,10 @@ export const BUSINESS_RULES = {
   COD_MISMATCH: "COD_MISMATCH",
   /** ONL-08: the person cannot deliver for this branch. */
   RIDER_INVALID: "RIDER_INVALID",
+  /** ONL-02: open orders are booked into this slot's window; add a new slot instead. */
+  DELIVERY_SLOT_BOOKED: "DELIVERY_SLOT_BOOKED",
+  /** ONL-13: only active products sold online can be featured. */
+  PRODUCT_NOT_ONLINE: "PRODUCT_NOT_ONLINE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

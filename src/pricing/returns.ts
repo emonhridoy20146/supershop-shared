@@ -65,13 +65,15 @@ export function refundForReturn(input: {
 }
 
 /** Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4). */
-export type RefundChannel = "cash" | "store_credit";
+export type RefundChannel = "cash" | "store_credit" | "cod";
 
 export interface RefundPlan {
   readonly pointsRestored: number;
   readonly pointsRestoredValuePaisa: number;
   /** Taken off the customer's credit balance first (§8.6). */
   readonly creditReductionPaisa: number;
+  /** Taken off the cash on delivery still to collect (an online order back before it is paid). */
+  readonly codReductionPaisa: number;
   /** Money given back per original payment method and where it goes. */
   readonly refunds: readonly {
     readonly againstMethod: PaymentMethod;
@@ -110,6 +112,8 @@ export function planRefund(input: {
   };
   /** The customer's outstanding credit balance now; null = no credit account. */
   readonly creditBalancePaisa: number | null;
+  /** Cash on delivery of the sale not yet collected; null or 0 = none (refunds go back in cash). */
+  readonly codDuePaisa?: number | null;
   readonly nonCashRefundTo?: RefundChannel;
   /** Round the cash part to this step (`sales.cashRoundingStepPaisa`); null = exact. */
   readonly cashRoundingStepPaisa?: number | null;
@@ -168,12 +172,22 @@ export function planRefund(input: {
       : method === "store_credit" || method === "gift_card"
         ? "store_credit"
         : nonCashTo;
+  // Cash on delivery not yet collected is simply asked for less; what was collected goes back
+  // in cash.
+  let codRoom = Math.max(0, input.codDuePaisa ?? 0);
+  type Refund = RefundPlan["refunds"][number];
   const refunds = methods
-    .map((method, at) => ({
-      againstMethod: method,
-      to: channelOf(method),
-      amountPaisa: shares[at] ?? 0,
-    }))
+    .flatMap((method, at): Refund[] => {
+      const amount = shares[at] ?? 0;
+      if (method !== "cod")
+        return [{ againstMethod: method, to: channelOf(method), amountPaisa: amount }];
+      const reduced = Math.min(amount, codRoom);
+      codRoom -= reduced;
+      return [
+        { againstMethod: method, to: "cod", amountPaisa: reduced },
+        { againstMethod: method, to: "cash", amountPaisa: amount - reduced },
+      ];
+    })
     .filter((refund) => refund.amountPaisa > 0);
   if (money > 0 && totalWeight === 0) {
     refunds.push({ againstMethod: "cash", to: "cash", amountPaisa: money });
@@ -189,6 +203,9 @@ export function planRefund(input: {
     pointsRestored,
     pointsRestoredValuePaisa,
     creditReductionPaisa,
+    codReductionPaisa: refunds
+      .filter((r) => r.to === "cod")
+      .reduce((sum, r) => sum + r.amountPaisa, 0),
     refunds,
     cashPaisa: cashExact + cashRoundingPaisa,
     storeCreditPaisa: refunds

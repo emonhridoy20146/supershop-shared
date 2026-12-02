@@ -442,6 +442,12 @@ export interface RegionDto {
 
 export const TERMINAL_TYPES = ["web", "desktop"] as const;
 export type TerminalType = (typeof TERMINAL_TYPES)[number];
+/**
+ * Every terminal type stored. `online`: the one virtual counter per branch whose invoice series
+ * and hash chain online orders are billed in when packed (D-122); made by the API, never listed
+ * among the counters or chosen by a client.
+ */
+export const TERMINAL_TYPE_VALUES = [...TERMINAL_TYPES, "online"] as const;
 
 export const terminalCodeSchema = z
   .string()

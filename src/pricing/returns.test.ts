@@ -167,3 +167,41 @@ describe("return window and voids (docs/07 §9.3, §9.6)", () => {
     );
   });
 });
+
+describe("online orders returned before or after the cash is collected (D-122)", () => {
+  const sale = {
+    netPaisa: 51_000,
+    payments: [{ method: "cod" as const, amountPaisa: 51_000 }],
+    changePaisa: 0,
+    pointsRedeemed: 0,
+    pointsRedeemedValuePaisa: 0,
+  };
+
+  it("asks the rider for less while the cash on delivery is still due", () => {
+    const plan = planRefund({
+      refundPaisa: 51_000,
+      sale,
+      creditBalancePaisa: null,
+      codDuePaisa: 51_000,
+    });
+    expect(plan).toMatchObject({ codReductionPaisa: 51_000, cashPaisa: 0, storeCreditPaisa: 0 });
+    expect(plan.refunds).toEqual([{ againstMethod: "cod", to: "cod", amountPaisa: 51_000 }]);
+  });
+
+  it("gives cash back for what was already collected", () => {
+    const collected = planRefund({
+      refundPaisa: 20_000,
+      sale,
+      creditBalancePaisa: null,
+      codDuePaisa: 0,
+    });
+    expect(collected).toMatchObject({ codReductionPaisa: 0, cashPaisa: 20_000 });
+    const part = planRefund({
+      refundPaisa: 20_000,
+      sale,
+      creditBalancePaisa: null,
+      codDuePaisa: 5_000,
+    });
+    expect(part).toMatchObject({ codReductionPaisa: 5_000, cashPaisa: 15_000 });
+  });
+});

@@ -119,6 +119,11 @@ export type OverrideType = (typeof OVERRIDE_TYPES)[number];
 /** Where refunded money goes (docs/07 §9.4, D-060): cash from the drawer or store credit. */
 export const REFUND_CHANNELS = ["cash", "store_credit"] as const;
 export type RefundChannelValue = (typeof REFUND_CHANNELS)[number];
+/**
+ * Every channel a refund is recorded under. `cod`: the cash on delivery still to collect is
+ * reduced (an online order that comes back before it is paid, D-122); never chosen by a client.
+ */
+export const REFUND_CHANNEL_VALUES = [...REFUND_CHANNELS, "cod"] as const;
 
 // ---------------------------------------------------------------------------------------------
 // Shifts and the cash drawer (POS-11, POS-12, docs/07 §10)
@@ -686,7 +691,8 @@ export interface SaleReturnDto {
   readonly cashRoundingPaisa: number;
   readonly refunds: readonly {
     readonly againstMethod: PaymentMethod;
-    readonly to: RefundChannelValue;
+    /** `cod`: taken off the cash on delivery still to collect (D-122). */
+    readonly to: RefundChannelValue | "cod";
     readonly amountPaisa: number;
   }[];
   readonly pointsReversed: number;

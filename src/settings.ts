@@ -7,7 +7,7 @@
  * branch. Keys are never renamed; add new ones in the task that needs them.
  */
 import { z } from "zod";
-import { PAYMENT_METHODS } from "./pricing/constants";
+import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 
 export type SettingGroup =
   | "sales"
@@ -430,13 +430,13 @@ export const SETTING_DEFINITIONS = {
     group: "payments",
     branchOverride: true,
     schema: z
-      .array(z.enum(PAYMENT_METHODS))
+      .array(z.enum(COUNTER_PAYMENT_METHODS))
       .min(1)
       .refine((methods) => new Set(methods).size === methods.length, {
         error: "List each method once",
       })
       .refine((methods) => methods.includes("cash"), { error: "Cash is always taken" }),
-    defaultValue: [...PAYMENT_METHODS],
+    defaultValue: [...COUNTER_PAYMENT_METHODS],
   }),
   "payments.qrImages": define({
     label: "Payment QR codes",

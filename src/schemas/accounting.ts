@@ -67,6 +67,7 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "bank",
   "mfs_clearing",
   "card_clearing",
+  "cod_receivable",
   "accounts_receivable",
   "doubtful_debt_provision",
   "inventory",
@@ -109,6 +110,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "1110", name: "Cash in safe", type: "asset", systemKey: "cash_safe" },
   { code: "1120", name: "Bank accounts", type: "asset", systemKey: "bank" },
   { code: "1130", name: "MFS and QR receipts", type: "asset", systemKey: "mfs_clearing" },
+  {
+    code: "1135",
+    name: "Cash on delivery to collect",
+    type: "asset",
+    systemKey: "cod_receivable",
+  },
   { code: "1140", name: "Card receipts", type: "asset", systemKey: "card_clearing" },
   {
     code: "1200",
@@ -1009,6 +1016,8 @@ export const SUBLEDGER_ACCOUNT_KEYS = [
   "cash_tills",
   // Balanced by the posting service between branches (D-119); never posted by hand.
   "inter_branch",
+  // Online orders: posted at packing, cleared at delivery settlement (D-122).
+  "cod_receivable",
 ] as const satisfies readonly SystemAccountKey[];
 
 const journalLineInputSchema = z

@@ -149,6 +149,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(1_000_000),
     defaultValue: 5_000,
   }),
+  "online.weighedOverPickBp": define({
+    label: "Weighed items: allowed over-weight",
+    description:
+      "A weighed product (rice, fish, meat) may be picked up to this much over the ordered weight; the customer pays for what is weighed (ONL-22).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(5_000),
+    defaultValue: 1_000,
+  }),
   "online.refundPolicy": define({
     label: "Refund policy",
     description: "Published on the storefront and in the app (ONL-34).",

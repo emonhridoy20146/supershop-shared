@@ -258,6 +258,8 @@ export const BUSINESS_RULES = {
   COD_MISMATCH: "COD_MISMATCH",
   /** ONL-08: the person cannot deliver for this branch. */
   RIDER_INVALID: "RIDER_INVALID",
+  /** ONL-19: the customer chose "leave it out", or a call first, for this product. */
+  SUBSTITUTION_NOT_ALLOWED: "SUBSTITUTION_NOT_ALLOWED",
   /** ONL-02: open orders are booked into this slot's window; add a new slot instead. */
   DELIVERY_SLOT_BOOKED: "DELIVERY_SLOT_BOOKED",
   /** ONL-13: only active products sold online can be featured. */

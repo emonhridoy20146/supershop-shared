@@ -15,6 +15,8 @@ import {
 import {
   ORDER_FULFILMENTS,
   ORDER_PAYMENT_METHODS,
+  SUBSTITUTION_PREFERENCES,
+  type SubstitutionPreference,
   type OrderFulfilment,
   type OrderPaymentMethod,
   type OrderStatus,
@@ -151,7 +153,14 @@ export interface StoreProductDto {
 // Cart and checkout (signed-in customers)
 
 const cartLinesSchema = z
-  .array(z.strictObject({ variantId: idSchema, qtyMilli: positiveMilliQtySchema }))
+  .array(
+    z.strictObject({
+      variantId: idSchema,
+      qtyMilli: positiveMilliQtySchema,
+      /** ONL-19: this product's own substitution choice (else the order's). */
+      substitution: z.enum(SUBSTITUTION_PREFERENCES).optional(),
+    }),
+  )
   .max(100)
   .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length, {
     error: "A product is listed twice",
@@ -204,6 +213,8 @@ const checkoutShape = {
   pointsToRedeem: z.int().min(0).max(10_000_000).default(0),
   note: textSchema(300).optional(),
   contactName: textSchema(80).optional(),
+  /** ONL-19: what to do when a product is out at picking. */
+  substitutionPreference: z.enum(SUBSTITUTION_PREFERENCES).default("call_me"),
 };
 
 const checkoutRefine = (body: {
@@ -240,6 +251,8 @@ export interface StoreCartLineDto {
   readonly stock: StoreStockDto;
   /** False when it is out of stock, not sold online, or blocked here. */
   readonly available: boolean;
+  /** ONL-19: the line's own choice, if any. Always set by the API. */
+  readonly substitution?: SubstitutionPreference | null;
 }
 
 export interface StoreCartDto {
@@ -316,7 +329,11 @@ export interface StoreOrderDto {
     readonly qtyMilli: number;
     readonly unitPricePaisa: number;
     readonly lineTotalPaisa: number;
+    /** ONL-19. Always set by the API. */
+    readonly substitution?: SubstitutionPreference;
   }[];
+  /** ONL-19. Always set by the API. */
+  readonly substitutionPreference?: SubstitutionPreference;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

@@ -87,6 +87,18 @@ export const ORDER_ITEM_STATUSES = [
 ] as const;
 export type OrderItemStatus = (typeof ORDER_ITEM_STATUSES)[number];
 
+/**
+ * ONL-19: what the customer wants when a product is out at picking — the shop calls first, sends
+ * a similar product, or leaves it out. Chosen for the order, and for any line differently.
+ */
+export const SUBSTITUTION_PREFERENCES = ["call_me", "send_similar", "skip"] as const;
+export type SubstitutionPreference = (typeof SUBSTITUTION_PREFERENCES)[number];
+export const SUBSTITUTION_PREFERENCE_LABELS: Readonly<Record<SubstitutionPreference, string>> = {
+  call_me: "Call me first",
+  send_similar: "Send something similar",
+  skip: "Leave it out",
+};
+
 /** ONL-13 */
 export const BANNER_PLACEMENTS = ["store_home", "customer_display"] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
@@ -144,6 +156,8 @@ export const pickOrderBodySchema = z.strictObject({
         itemId: idSchema,
         pickedMilli: nonNegativeMilliQtySchema,
         substituteVariantId: idSchema.nullable().default(null),
+        /** ONL-19: for "call me first", the customer agreed to the substitute on the phone. */
+        customerApproved: z.boolean().default(false),
         note: textSchema(200).optional(),
       }),
     )
@@ -200,6 +214,8 @@ export interface OrderItemDto {
   readonly substitute: { readonly id: string; readonly sku: string; readonly name: string } | null;
   readonly status: OrderItemStatus;
   readonly note: string | null;
+  /** ONL-19: the line's own choice, else the order's. Always set by the API. */
+  readonly substitution?: SubstitutionPreference;
 }
 
 export interface OrderEventDto {
@@ -224,6 +240,8 @@ export interface OrderDto {
   readonly slot: { readonly startTime: string; readonly endTime: string } | null;
   readonly source: OrderSource;
   readonly paymentMethod: OrderPaymentMethod;
+  /** ONL-19. Always set by the API. */
+  readonly substitutionPreference?: SubstitutionPreference;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

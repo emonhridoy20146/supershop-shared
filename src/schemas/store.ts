@@ -323,6 +323,8 @@ export interface StoreQuoteDto {
   readonly etaAt?: string | null;
   /** VAT-22: the VAT inside the delivery fee. Always set by the API. */
   readonly deliveryVatPaisa?: number;
+  /** VAT-22: the delivery charge\'s VAT rate. Always set by the API. */
+  readonly deliveryVatRateBp?: number;
   readonly problems: readonly {
     readonly code: CheckoutProblem;
     readonly message: string;
@@ -357,6 +359,8 @@ export interface StoreOrderDto {
   readonly etaAt?: string | null;
   /** VAT-22: the VAT inside the delivery fee (the sale's once packed). Always set by the API. */
   readonly deliveryVatPaisa?: number;
+  /** VAT-22: the delivery charge\'s VAT rate. Always set by the API. */
+  readonly deliveryVatRateBp?: number;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

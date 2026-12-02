@@ -775,7 +775,14 @@ export interface ReceiptDto {
     /** VAT-17: exempt by law (not 0 %); printed as "VAT exempt". Set by the API once it sends it. */
     readonly vatExempt?: boolean;
   }[];
-  readonly charges: readonly { readonly name: string; readonly amountPaisa: number }[];
+  readonly charges: readonly {
+    readonly name: string;
+    readonly amountPaisa: number;
+    /** VAT-22: a charge (home delivery) is its own VATable line. Always set by the API. */
+    readonly type?: SaleChargeType;
+    readonly vatRateBp?: number;
+    readonly vatPaisa?: number;
+  }[];
   readonly totals: SaleDto["totals"];
   readonly vatBreakdown: SaleDto["vatBreakdown"];
   readonly payments: readonly {

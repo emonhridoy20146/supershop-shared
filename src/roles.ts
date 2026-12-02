@@ -131,6 +131,39 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     audience: "staff",
     locked: false,
   },
+  // Phase 6 (task 6.1).
+  {
+    key: "warehouse",
+    name: "Warehouse",
+    description:
+      "Distribution centre work: bins, put-away, quality checks, picking, packing, dispatch, receiving and bin counts.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "purchaser",
+    name: "Purchaser",
+    description:
+      "Requisitions, quotations, purchase orders, supplier price lists, trade terms, claims and consignment.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "hr",
+    name: "HR",
+    description:
+      "Employees, rosters, attendance, leave and payroll preparation. Payroll approval stays with the owner.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "auditor",
+    name: "Auditor",
+    description:
+      "Read-only access to the books, VAT, stock and the audit log, and the auditor export. Changes nothing.",
+    audience: "staff",
+    locked: false,
+  },
   {
     key: "supplier",
     name: "Supplier",
@@ -169,6 +202,10 @@ export const STAFF_ROLES = [
   "vat_officer",
   "compliance_officer",
   "system_admin",
+  "warehouse",
+  "purchaser",
+  "hr",
+  "auditor",
 ] as const satisfies readonly Role[];
 
 export const OWNER_ROLE = "owner" satisfies Role;

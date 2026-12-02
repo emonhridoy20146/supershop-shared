@@ -63,7 +63,12 @@ describe("permission catalogue", () => {
   });
 
   it("splits permissions by audience", () => {
-    expect(permissionsForAudience("supplier")).toEqual(["supplier_portal.access"]);
+    expect(permissionsForAudience("supplier")).toEqual([
+      "supplier_portal.access",
+      "supplier_portal.respond",
+      "supplier_portal.asn",
+      "supplier_portal.documents",
+    ]);
     expect(permissionsForAudience("customer")).toEqual(["store.order", "store.account"]);
     expect(STAFF_PERMISSIONS).not.toContain("supplier_portal.access");
     expect(
@@ -140,7 +145,8 @@ describe("default role permissions", () => {
     expect(accountant).toContain("sale.view");
     expect(accountant).not.toContain("stock.adjust");
     expect(accountant).not.toContain("pos.access");
-    expect(delivery).toEqual(["order.view", "order.deliver"]);
+    // Every staff role has employee self-service (6.1).
+    expect([...delivery].sort()).toEqual(["hr.self", "order.deliver", "order.view"]);
   });
 });
 
@@ -192,7 +198,13 @@ describe("AUTH-10 roles", () => {
     expect(roles.category_manager).toEqual(
       expect.arrayContaining(["product.price.update", "promotion.manage", "category.manage"]),
     );
-    expect(roles.picker).toEqual(["order.view", "order.pick", "product.view", "stock.view"]);
+    expect([...roles.picker].sort()).toEqual([
+      "hr.self",
+      "order.pick",
+      "order.view",
+      "product.view",
+      "stock.view",
+    ]);
     expect(roles.call_centre_agent).toContain("order.create");
     expect(roles.call_centre_agent).not.toContain("pos.access");
     expect(roles.vat_officer).toEqual(expect.arrayContaining(["vat.export", "vat.note.create"]));
@@ -287,5 +299,42 @@ describe("resolvePermissions", () => {
 
   it("returns nothing for no roles", () => {
     expect(resolvePermissions([]).size).toBe(0);
+  });
+});
+
+describe("phase-6 roles (task 6.1)", () => {
+  it("gives the warehouse, purchaser, HR and auditor roles their work, closed under requires", () => {
+    const roles = DEFAULT_ROLE_PERMISSIONS;
+    expect(roles.warehouse).toEqual(
+      expect.arrayContaining([
+        "putaway.perform",
+        "pick.perform",
+        "shipment.dispatch",
+        "bin.manage",
+      ]),
+    );
+    expect(roles.warehouse).not.toContain("cost.view");
+    expect(roles.purchaser).toEqual(
+      expect.arrayContaining(["requisition.approve", "rfq.award", "po.create", "claim.manage"]),
+    );
+    // Price-list approval and rebate settlement stay with the owner by default.
+    expect(roles.purchaser).not.toContain("price_list.approve");
+    expect(roles.purchaser).not.toContain("rebate.settle");
+    expect(roles.hr).toEqual(expect.arrayContaining(["employee.manage", "payroll.run"]));
+    expect(roles.hr).not.toContain("payroll.approve");
+    expect(roles.auditor).toEqual(
+      expect.arrayContaining(["audit_export.run", "report.accounting"]),
+    );
+    expect(
+      roles.auditor.some((p) => /\.(create|update|manage|post|adjust|approve|settle)$/.test(p)),
+    ).toBe(false);
+    for (const [role, granted] of Object.entries(roles)) {
+      expect([...withRequiredPermissions(granted)].sort(), role).toEqual([...granted].sort());
+    }
+    expect(roles.cashier).toContain("hr.self");
+    // Phase 6 gives no existing role a permission it did not have before, except its new work.
+    expect(roles.cashier).not.toContain("stock.view");
+    expect(roles.vat_officer).not.toContain("account.view");
+    expect(roles.supplier).not.toContain("hr.self");
   });
 });

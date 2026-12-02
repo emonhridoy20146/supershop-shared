@@ -44,3 +44,7 @@ export * from "./schemas/sms";
 export * from "./schemas/store";
 export * from "./schemas/storefront";
 export * from "./schemas/supplier-portal";
+export * from "./schemas/warehouse";
+export * from "./schemas/procurement";
+export * from "./schemas/finance";
+export * from "./schemas/hr";

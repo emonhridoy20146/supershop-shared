@@ -43,3 +43,12 @@ describe("SMS parts (NTF-04)", () => {
     expect(smsSegments(`Total ৳${"a".repeat(130)}`)).toBe(3);
   });
 });
+
+describe("SMS routes (NTF-05)", () => {
+  it("sends codes and transactional messages masked, promotions non-masked", async () => {
+    const { smsRouteFor } = await import("./sms");
+    expect(smsRouteFor("otp")).toBe("masking");
+    expect(smsRouteFor("transactional")).toBe("masking");
+    expect(smsRouteFor("marketing")).toBe("non_masking");
+  });
+});

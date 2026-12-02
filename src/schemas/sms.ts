@@ -18,6 +18,21 @@ export type SmsStatus = (typeof SMS_STATUSES)[number];
 export const SMS_PURPOSES = ["otp", "transactional", "marketing"] as const;
 export type SmsPurpose = (typeof SMS_PURPOSES)[number];
 
+/**
+ * NTF-05: two gateway routes. Masking (the shop's name as the sender) carries sign-in codes and
+ * transactional messages; non-masking (a numeric sender) carries promotional ones.
+ */
+export const SMS_ROUTES = ["masking", "non_masking"] as const;
+export type SmsRoute = (typeof SMS_ROUTES)[number];
+export const SMS_ROUTE_LABELS: Readonly<Record<SmsRoute, string>> = {
+  masking: "Masking (shop name)",
+  non_masking: "Non-masking (number)",
+};
+
+export function smsRouteFor(purpose: SmsPurpose): SmsRoute {
+  return purpose === "marketing" ? "non_masking" : "masking";
+}
+
 /** NTF-02: the messages the system sends. Stored values: add new ones, never rename one. */
 export const SMS_TEMPLATE_KEYS = [
   "otp",
@@ -169,6 +184,7 @@ export const smsMessageListQuerySchema = listQuerySchema({
     to: businessDateSchema.optional(),
     status: z.enum(SMS_STATUSES).optional(),
     purpose: z.enum(SMS_PURPOSES).optional(),
+    route: z.enum(SMS_ROUTES).optional(),
     template: z.enum(SMS_TEMPLATE_KEYS).optional(),
   },
 }).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
@@ -196,6 +212,8 @@ export interface SmsMessageDto {
   readonly toPhone: string;
   readonly template: string;
   readonly purpose: SmsPurpose;
+  /** NTF-05. Always set by the API. */
+  readonly route?: SmsRoute;
   readonly body: string;
   readonly status: SmsStatus;
   readonly provider: string;

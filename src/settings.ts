@@ -269,6 +269,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000),
     defaultValue: 35,
   }),
+  "sms.nonMaskingCostPerSegmentPaisa": define({
+    label: "Cost of one promotional SMS part",
+    description:
+      "What the gateway charges per part on the non-masking (promotional) route (NTF-05).",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 25,
+  }),
   "sms.ownerDailySummary": define({
     label: "Send the owner a daily summary by SMS",
     description: "Each evening the owner gets the day's sales, bills, cash in hand and receivable.",

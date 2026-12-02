@@ -8,6 +8,7 @@ import {
   pointsToRestore,
   pointsToReverse,
   pointsValuePaisa,
+  pointsWorthPaisa,
   redemptionProblems,
 } from "./loyalty";
 import type { LoyaltyRule } from "./types";
@@ -127,5 +128,15 @@ describe("expiry (docs/07 §11.3)", () => {
       lots: [{ lotId: "l2", points: 40 }],
     });
     expect(expiringPoints({ lots, usedPoints: 200, today: "2028-01-01" }).points).toBe(0);
+  });
+});
+
+describe("pointsWorthPaisa", () => {
+  it("values points from one point's worth", () => {
+    expect(pointsWorthPaisa(30, 100)).toBe(3000);
+    expect(pointsWorthPaisa(0, 100)).toBe(0);
+    expect(() => pointsWorthPaisa(-1, 100)).toThrow(RangeError);
+    expect(() => pointsWorthPaisa(1.5, 100)).toThrow(RangeError);
+    expect(() => pointsWorthPaisa(Number.MAX_SAFE_INTEGER, 2)).toThrow(RangeError);
   });
 });

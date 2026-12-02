@@ -54,6 +54,18 @@ export function pointsValuePaisa(points: number, rule: LoyaltyRule): number {
 }
 
 /**
+ * What a number of points pays, from the value of one point alone (the storefront's account
+ * summary gives that, not the whole rule). Same arithmetic as `pointsValuePaisa`.
+ */
+export function pointsWorthPaisa(points: number, redeemValuePaisa: number): number {
+  assertCount(points, "points");
+  assertCount(redeemValuePaisa, "redeemValuePaisa");
+  const value = points * redeemValuePaisa;
+  if (!Number.isSafeInteger(value)) throw new RangeError("points value out of range");
+  return value;
+}
+
+/**
  * The most points the customer can redeem on a bill: a multiple of the minimum, within the
  * balance, worth no more than the bill total (docs/07 §11.2).
  */

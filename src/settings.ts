@@ -166,6 +166,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(15).max(1440),
     defaultValue: 60,
   }),
+  "online.riderCashLimitPaisa": define({
+    label: "Cash a rider may hold",
+    description:
+      "Orders are not sent out with a rider whose cash in hand (collected, not yet handed in, plus orders out with them) would pass this. 0 = no limit (ONL-32).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(100_000_000_00),
+    defaultValue: 2_000_000,
+  }),
   "online.weighedOverPickBp": define({
     label: "Weighed items: allowed over-weight",
     description:

@@ -258,6 +258,10 @@ export const BUSINESS_RULES = {
   COD_MISMATCH: "COD_MISMATCH",
   /** ONL-08: the person cannot deliver for this branch. */
   RIDER_INVALID: "RIDER_INVALID",
+  /** ONL-32: the rider would hold more cash than allowed; hand in first. */
+  RIDER_CASH_LIMIT: "RIDER_CASH_LIMIT",
+  /** ONL-32: a deposit is one rider's cash. */
+  COD_RIDERS_MIXED: "COD_RIDERS_MIXED",
   /** ONL-19: the customer chose "leave it out", or a call first, for this product. */
   SUBSTITUTION_NOT_ALLOWED: "SUBSTITUTION_NOT_ALLOWED",
   /** ONL-02: open orders are booked into this slot's window; add a new slot instead. */

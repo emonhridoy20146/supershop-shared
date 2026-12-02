@@ -11,6 +11,7 @@ import {
   nonNegativeMilliQtySchema,
   nonNegativePaisaSchema,
   ORDERED_RANGE_ERROR,
+  positiveMilliQtySchema,
   textSchema,
 } from "./common";
 
@@ -111,6 +112,31 @@ export const DELIVERY_SPEED_LABELS: Readonly<Record<DeliverySpeed, string>> = {
   next_day: "Next day",
 };
 
+/** ONL-31: why goods come back from the door (all or part of an order). */
+export const ORDER_RETURN_REASONS = [
+  "customer_refused",
+  "not_at_home",
+  "damaged",
+  "wrong_item",
+  "quality",
+  "expired",
+  "late",
+  "address_wrong",
+  "other",
+] as const;
+export type OrderReturnReason = (typeof ORDER_RETURN_REASONS)[number];
+export const ORDER_RETURN_REASON_LABELS: Readonly<Record<OrderReturnReason, string>> = {
+  customer_refused: "Customer refused",
+  not_at_home: "Customer not at home",
+  damaged: "Damaged",
+  wrong_item: "Wrong item",
+  quality: "Quality problem",
+  expired: "Expired or near expiry",
+  late: "Delivered too late",
+  address_wrong: "Wrong address",
+  other: "Other",
+};
+
 /** ONL-13 */
 export const BANNER_PLACEMENTS = ["store_home", "customer_display"] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
@@ -186,9 +212,34 @@ export const assignOrderBodySchema = z.strictObject({ userId: idSchema });
 export const deliverOrderBodySchema = z.strictObject({
   codCollectedPaisa: nonNegativePaisaSchema,
   note: textSchema(300).optional(),
+  /**
+   * ONL-31: products the customer did not accept at the door. They come back (a partial return of
+   * the sale) and the cash to collect is recalculated before it is checked.
+   */
+  rejected: z
+    .array(
+      z.strictObject({
+        variantId: idSchema,
+        qtyMilli: positiveMilliQtySchema,
+        reason: z.enum(ORDER_RETURN_REASONS),
+      }),
+    )
+    .max(100)
+    .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length, {
+      error: "A product is listed twice",
+    })
+    .default([]),
+});
+
+/** ONL-31: the rider asks for the order to be taken back, with a reason code. */
+export const returnRequestBodySchema = z.strictObject({
+  reason: z.enum(ORDER_RETURN_REASONS),
+  note: textSchema(300).optional(),
 });
 
 export const returnOrderBodySchema = z.strictObject({
+  /** ONL-31 (default other). */
+  reasonCode: z.enum(ORDER_RETURN_REASONS).default("other"),
   reason: textSchema(300),
   /** Goods back on the shelf (default) or to the damaged location. */
   restock: z.boolean().default(true),
@@ -202,7 +253,55 @@ export const codSettlementBodySchema = z.strictObject({
     .min(1)
     .max(100)
     .refine((ids) => new Set(ids).size === ids.length, { error: "An order is listed twice" }),
+  /**
+   * ONL-32: the cash the rider actually handed over, counted by the cashier. Left out = exactly
+   * what the orders took. A difference is the rider's variance.
+   */
+  countedPaisa: nonNegativePaisaSchema.optional(),
 });
+
+/** ONL-32: the riders' deposits and their variances. */
+export const codDepositListQuerySchema = listQuerySchema({
+  sort: ["createdAt"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    riderId: idSchema.optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+    withVariance: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface CodDepositDto {
+  readonly id: string;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly rider: { readonly id: string; readonly name: string } | null;
+  readonly cashier: { readonly id: string; readonly name: string };
+  readonly shiftId: string;
+  readonly businessDate: string;
+  readonly orderCount: number;
+  readonly expectedPaisa: number;
+  readonly countedPaisa: number;
+  /** Counted − expected: negative is short. */
+  readonly variancePaisa: number;
+  readonly createdAt: string;
+}
+
+/** Totals of the listed deposits per rider. */
+export interface CodDepositReportDto {
+  readonly deposits: readonly CodDepositDto[];
+  readonly riders: readonly {
+    readonly rider: { readonly id: string; readonly name: string } | null;
+    readonly deposits: number;
+    readonly expectedPaisa: number;
+    readonly countedPaisa: number;
+    readonly variancePaisa: number;
+  }[];
+}
 
 export const codDueQuerySchema = z.strictObject({
   branchId: idSchema.optional(),
@@ -260,6 +359,15 @@ export interface OrderDto {
   readonly etaAt?: string | null;
   /** ONL-20: when the customer was told it is late. Always set by the API. */
   readonly delayNotifiedAt?: string | null;
+  /** ONL-31: the rider's request to take it back. Always set by the API. */
+  readonly returnRequest?: {
+    readonly reason: OrderReturnReason;
+    readonly note: string | null;
+    readonly at: string;
+    readonly by: { readonly id: string; readonly name: string } | null;
+  } | null;
+  /** ONL-31: the cash due was reduced by goods refused at the door. Always set by the API. */
+  readonly rejectedPaisa?: number;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;
@@ -295,6 +403,10 @@ export interface CodSettlementDto {
     readonly codCollectedPaisa: number;
   }[];
   readonly totalPaisa: number;
+  /** ONL-32. Always set by the API. */
+  readonly countedPaisa?: number;
+  readonly variancePaisa?: number;
+  readonly rider?: { readonly id: string; readonly name: string } | null;
 }
 
 /** `GET /orders/cod-held`: cash on delivery a rider has taken and not yet handed in (ONL-08). */

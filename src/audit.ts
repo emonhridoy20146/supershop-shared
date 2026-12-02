@@ -163,6 +163,7 @@ export const AUDIT_ACTIONS = {
   "order.cancelled": "Cancelled an online order",
   "order.returned": "Took an online order back",
   "order.cod_settled": "Handed in cash on delivery",
+  "order.return_requested": "Asked to bring an online order back",
   "delivery_zone.created": "Added a delivery zone",
   "delivery_zone.updated": "Edited a delivery zone",
   "delivery_zone.deactivated": "Deactivated a delivery zone",

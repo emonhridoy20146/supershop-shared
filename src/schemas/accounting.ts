@@ -865,6 +865,8 @@ export const createExpenseBodySchema = z
     staffUserId: idSchema.optional(),
     note: textSchema(500).optional(),
     attachmentFileId: idSchema.optional(),
+    /** FIN-05: the department the expense is charged to. */
+    costCentreId: idSchema.optional(),
   })
   .refine((body) => (body.kind === "expense") === (body.staffUserId === undefined), {
     error: "Choose the staff member for a salary or advance, and only then",
@@ -906,6 +908,12 @@ export interface ExpenseDto {
   readonly staff: UserRefDto | null;
   readonly note: string | null;
   readonly attachment: { readonly id: string; readonly url: string } | null;
+  /** FIN-05. Always set by the API. */
+  readonly costCentre?: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+  } | null;
   readonly recurringId: string | null;
   readonly createdBy: UserRefDto | null;
   readonly createdAt: string;
@@ -1072,6 +1080,8 @@ const journalLineInputSchema = z
     creditPaisa: nonNegativePaisaSchema.default(paisa(0)),
     memo: textSchema(200).optional(),
     branchId: idSchema.nullable().optional(),
+    /** FIN-05: the cost centre (department) the line belongs to. */
+    costCentreId: idSchema.nullable().optional(),
   })
   .refine((line) => line.debitPaisa > 0 !== line.creditPaisa > 0, {
     error: "Each line is a debit or a credit",
@@ -1112,6 +1122,12 @@ export interface JournalLineDto {
   readonly debitPaisa: number;
   readonly creditPaisa: number;
   readonly memo: string | null;
+  /** FIN-05. Always set by the API. */
+  readonly costCentre?: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+  } | null;
 }
 
 export interface JournalEntryDto {

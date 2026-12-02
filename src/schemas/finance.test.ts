@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  budgetVariance,
   capitalisedShare,
+  createCostCentreBodySchema,
+  pettyCashEntryBodySchema,
+  setBudgetsBodySchema,
   createFixedAssetBodySchema,
   createLandedCostBodySchema,
   createLoanBodySchema,
@@ -241,6 +245,53 @@ describe("bank statements (FIN-03)", () => {
     ).toEqual({ cashAccountId: ID, openingPaisa: -1500 });
     expect(
       importBankStatementBodySchema.safeParse({ cashAccountId: ID, closingPaisa: "12.5" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("budgets, cost centres and petty cash (FIN-04, 05, 11)", () => {
+  it("calls income above and expense below budget favourable", () => {
+    expect(budgetVariance("income", 100_000, 120_000)).toEqual({
+      variancePaisa: 20_000,
+      usedBp: 12_000,
+    });
+    expect(budgetVariance("expense", 100_000, 120_000)).toEqual({
+      variancePaisa: -20_000,
+      usedBp: 12_000,
+    });
+    expect(budgetVariance("expense", 30_000, 10_000)).toEqual({
+      variancePaisa: 20_000,
+      usedBp: 3333,
+    });
+    expect(budgetVariance("expense", 0, 500)).toEqual({ variancePaisa: -500, usedBp: null });
+  });
+
+  it("checks codes, budget rows and petty cash entries", () => {
+    expect(createCostCentreBodySchema.parse({ id: ID, code: "ops-1", name: "Operations" })).toEqual(
+      {
+        id: ID,
+        code: "OPS-1",
+        name: "Operations",
+        branchId: null,
+      },
+    );
+    expect(createCostCentreBodySchema.safeParse({ id: ID, code: "O", name: "X" }).success).toBe(
+      false,
+    );
+    const row = { accountId: ID, month: 7, amountPaisa: 5000 };
+    expect(setBudgetsBodySchema.safeParse({ fiscalYear: 2026, rows: [row, row] }).success).toBe(
+      false,
+    );
+    expect(
+      setBudgetsBodySchema.safeParse({ fiscalYear: 2026, rows: [row, { ...row, month: 8 }] })
+        .success,
+    ).toBe(true);
+    expect(
+      pettyCashEntryBodySchema.parse({ id: ID, type: "top_up", sourceCashAccountId: ID2 }),
+    ).toEqual({ id: ID, type: "top_up", sourceCashAccountId: ID2 });
+    expect(
+      pettyCashEntryBodySchema.safeParse({ id: ID, type: "spend", amountPaisa: 500, accountId: ID })
+        .success,
     ).toBe(false);
   });
 });

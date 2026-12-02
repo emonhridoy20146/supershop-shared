@@ -63,6 +63,8 @@ export interface ReportDefinition {
   readonly groupBy?: readonly string[];
   /** When the report takes `days`: its default. */
   readonly defaultDays?: number;
+  /** A permission of its own instead of its group's (FIN-06 consolidation). */
+  readonly permission?: Permission;
 }
 
 export const REPORTS = [
@@ -227,9 +229,10 @@ export const REPORTS = [
     key: "profit_and_loss",
     group: "accounting",
     title: "Profit and loss",
-    description: "Income and expenses for a period, for one branch, by branch or by month.",
+    description:
+      "Income and expenses for a period, for one branch, by branch, by month or by cost centre (departmental).",
     filters: ["period", "branch", "groupBy"],
-    groupBy: ["none", "branch", "month"],
+    groupBy: ["none", "branch", "month", "cost_centre"],
   },
   {
     key: "balance_sheet",
@@ -265,6 +268,32 @@ export const REPORTS = [
     title: "General ledger",
     description: "Every line of one account with the running balance.",
     filters: ["period", "branch", "account"],
+  },
+  // Consolidation (FIN-06)
+  {
+    key: "consolidated_profit_and_loss",
+    group: "accounting",
+    title: "Consolidated profit and loss",
+    description: "Income and expenses of every branch side by side and for the business as one.",
+    filters: ["period"],
+    permission: "consolidation.view",
+  },
+  {
+    key: "consolidated_balance_sheet",
+    group: "accounting",
+    title: "Consolidated balance sheet",
+    description:
+      "Each branch's balance sheet side by side, inter-branch balances eliminated, and the business as one.",
+    filters: ["asOf"],
+    permission: "consolidation.view",
+  },
+  {
+    key: "inter_branch_balances",
+    group: "accounting",
+    title: "Inter-branch balances",
+    description: "What each branch owes the others or is owed, as of a date; they net to nil.",
+    filters: ["asOf"],
+    permission: "consolidation.view",
   },
 ] as const satisfies readonly ReportDefinition[];
 

@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { addMonths } from "../dates";
-import { allocate, divRoundHalfUp, paisa, parseTaka, type Paisa } from "../money";
+import { allocate, divRoundHalfUp, paisa, parseTaka, subtractPaisa, type Paisa } from "../money";
 import {
   businessDateSchema,
   ifUnmodifiedSinceSchema,
@@ -715,4 +715,242 @@ export interface BankReconciliationDto {
    * 0 when it all agrees.
    */
   readonly differencePaisa: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.13: budgets (FIN-04), cost centres (FIN-05), petty cash (FIN-11)
+
+export const costCentreCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{2,12}$/, { error: "2–12 capital letters, digits or -" });
+
+export const createCostCentreBodySchema = z.strictObject({
+  id: idSchema,
+  code: costCentreCodeSchema,
+  name: textSchema(80),
+  /** A branch's department; null for one that spans branches. */
+  branchId: idSchema.nullable().default(null),
+});
+
+export const updateCostCentreBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => body.name !== undefined || body.isActive !== undefined, {
+    error: "Nothing to change",
+  });
+
+export const costCentreListQuerySchema = z.strictObject({
+  status: z.enum(["active", "inactive", "all"]).default("active"),
+  branchId: idSchema.optional(),
+});
+
+export interface CostCentreDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly branch: BranchRefDto | null;
+  readonly isActive: boolean;
+}
+
+export const fiscalYearParamSchema = z.coerce.number().int().min(2000).max(2200);
+
+/** Sets a fiscal year's budget: every row given replaces its amount; 0 removes it. */
+export const setBudgetsBodySchema = z.strictObject({
+  fiscalYear: z.int().min(2000).max(2200),
+  rows: z
+    .array(
+      z.strictObject({
+        accountId: idSchema,
+        branchId: idSchema.nullable().default(null),
+        costCentreId: idSchema.nullable().default(null),
+        /** Calendar month 1–12 within the fiscal year. */
+        month: z.int().min(1).max(12),
+        amountPaisa: nonNegativePaisaSchema,
+      }),
+    )
+    .min(1)
+    .max(5000)
+    .refine(
+      (rows) =>
+        new Set(
+          rows.map((row) => `${row.accountId}|${row.branchId}|${row.costCentreId}|${row.month}`),
+        ).size === rows.length,
+      { error: "Each account, branch, cost centre and month once" },
+    ),
+});
+
+export const budgetQuerySchema = z.strictObject({
+  fiscalYear: fiscalYearParamSchema,
+  branchId: idSchema.optional(),
+  costCentreId: idSchema.optional(),
+});
+
+export interface BudgetRowDto {
+  readonly account: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly type: string;
+  };
+  readonly branch: BranchRefDto | null;
+  readonly costCentre: { readonly id: string; readonly code: string; readonly name: string } | null;
+  /** Twelve amounts in fiscal-year order (first month of the fiscal year first). */
+  readonly months: readonly number[];
+  readonly totalPaisa: number;
+}
+
+export interface BudgetDto {
+  readonly fiscalYear: number;
+  readonly label: string;
+  /** `YYYY-MM` of each of the twelve months, in order. */
+  readonly months: readonly string[];
+  readonly rows: readonly BudgetRowDto[];
+}
+
+/** Budget against actual for the fiscal year to date (or through a month). */
+export const budgetVsActualQuerySchema = z.strictObject({
+  fiscalYear: fiscalYearParamSchema,
+  branchId: idSchema.optional(),
+  costCentreId: idSchema.optional(),
+  /** Last month counted (`YYYY-MM`); default the current month or the year's end. */
+  through: yearMonthSchema.optional(),
+});
+
+export interface BudgetVsActualRowDto {
+  readonly account: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly type: string;
+  };
+  readonly budgetPaisa: number;
+  /** Income: credit − debit; expense: debit − credit. */
+  readonly actualPaisa: number;
+  /** Favourable positive: income above budget, expense below. */
+  readonly variancePaisa: number;
+  /** Actual as basis points of budget; null without a budget. */
+  readonly usedBp: number | null;
+}
+
+export interface BudgetVsActualDto {
+  readonly fiscalYear: number;
+  readonly from: string;
+  readonly to: string;
+  readonly rows: readonly BudgetVsActualRowDto[];
+  readonly totals: {
+    readonly incomeBudgetPaisa: number;
+    readonly incomeActualPaisa: number;
+    readonly expenseBudgetPaisa: number;
+    readonly expenseActualPaisa: number;
+  };
+}
+
+/**
+ * FIN-04 variance: favourable is positive — income above budget, expense below it. `usedBp` is
+ * actual ÷ budget in basis points (half up), null without a budget.
+ */
+export function budgetVariance(
+  type: "income" | "expense",
+  budgetPaisa: number,
+  actualPaisa: number,
+): { variancePaisa: number; usedBp: number | null } {
+  const variancePaisa =
+    type === "income"
+      ? subtractPaisa(paisa(actualPaisa), paisa(budgetPaisa))
+      : subtractPaisa(paisa(budgetPaisa), paisa(actualPaisa));
+  const usedBp =
+    budgetPaisa === 0
+      ? null
+      : Number(divRoundHalfUp(BigInt(actualPaisa) * 10_000n, BigInt(budgetPaisa)));
+  return { variancePaisa, usedBp };
+}
+
+export const createPettyCashFloatBodySchema = z.strictObject({
+  id: idSchema,
+  branchId: idSchema,
+  name: textSchema(80).default("Petty cash"),
+  /** The fixed amount the float is topped back up to. */
+  imprestPaisa: positivePaisaSchema,
+  custodianId: idSchema.nullable().default(null),
+  /** Where the first imprest comes from (the branch's safe or bank). */
+  sourceCashAccountId: idSchema,
+});
+
+export const updatePettyCashFloatBodySchema = z
+  .strictObject({
+    imprestPaisa: positivePaisaSchema.optional(),
+    custodianId: idSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export const pettyCashEntryBodySchema = z.discriminatedUnion("type", [
+  /** Money paid out of the float, charged to an expense account. */
+  z.strictObject({
+    id: idSchema,
+    type: z.literal("spend"),
+    amountPaisa: positivePaisaSchema,
+    accountId: idSchema,
+    description: textSchema(200),
+    receiptFileId: idSchema.nullable().default(null),
+    costCentreId: idSchema.nullable().default(null),
+    businessDate: businessDateSchema.optional(),
+  }),
+  /** Refills the float from the safe or bank; default: back up to the imprest. */
+  z.strictObject({
+    id: idSchema,
+    type: z.literal("top_up"),
+    sourceCashAccountId: idSchema,
+    amountPaisa: positivePaisaSchema.optional(),
+    businessDate: businessDateSchema.optional(),
+  }),
+  /** Money handed back into the float (an unused advance), against the account it came from. */
+  z.strictObject({
+    id: idSchema,
+    type: z.literal("return"),
+    amountPaisa: positivePaisaSchema,
+    accountId: idSchema,
+    description: textSchema(200),
+    businessDate: businessDateSchema.optional(),
+  }),
+]);
+
+export const pettyCashEntryListQuerySchema = listQuerySchema({
+  sort: ["businessDate"],
+  defaultSort: "-businessDate",
+  filters: {
+    type: z.enum(PETTY_CASH_ENTRY_TYPES).optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface PettyCashFloatDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly cashAccount: { readonly id: string; readonly name: string };
+  readonly imprestPaisa: number;
+  readonly balancePaisa: number;
+  /** What a top-up now would put back: imprest − balance (0 when at or above). */
+  readonly topUpDuePaisa: number;
+  readonly custodian: UserRefDto | null;
+  readonly isActive: boolean;
+}
+
+export interface PettyCashEntryDto {
+  readonly id: string;
+  readonly type: PettyCashEntryType;
+  readonly businessDate: string;
+  /** Signed: top-ups and returns in, spends out. */
+  readonly amountPaisa: number;
+  readonly account: { readonly id: string; readonly code: string; readonly name: string } | null;
+  readonly description: string;
+  readonly receiptFileId: string | null;
+  readonly journalEntryId: string | null;
+  readonly createdAt: string;
+  readonly createdBy: UserRefDto;
 }

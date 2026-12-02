@@ -248,6 +248,8 @@ export const BUSINESS_RULES = {
   VAT_CLAIM_EXPIRED: "VAT_CLAIM_EXPIRED",
   /** NTF-02: a template text uses a placeholder its message does not offer. */
   SMS_TEMPLATE_INVALID: "SMS_TEMPLATE_INVALID",
+  /** ONL-02…04: the order cannot be placed as it is; `details.problems` says why. */
+  CHECKOUT_BLOCKED: "CHECKOUT_BLOCKED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

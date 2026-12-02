@@ -1,0 +1,299 @@
+/**
+ * The storefront (ONL-01…04, ONL-11, PRC-07; task 5.4): what a shopper sees and sends. Every
+ * price and total is worked out by the API with the shared pricing engine (channel `online`);
+ * the client sends only what was chosen.
+ */
+import { z } from "zod";
+import { businessDateSchema, idSchema, positiveMilliQtySchema, textSchema } from "./common";
+import {
+  ORDER_FULFILMENTS,
+  ORDER_PAYMENT_METHODS,
+  type OrderFulfilment,
+  type OrderPaymentMethod,
+  type OrderStatus,
+} from "./orders";
+
+export const STORE_STOCK_STATES = ["in_stock", "low", "out"] as const;
+export type StoreStockState = (typeof STORE_STOCK_STATES)[number];
+
+export const STORE_PRODUCT_SORTS = ["name", "price", "-price", "newest"] as const;
+
+export const storeBranchQuerySchema = z.strictObject({ branchId: idSchema });
+
+export const storeProductListQuerySchema = z.strictObject({
+  branchId: idSchema,
+  categoryId: idSchema.optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  sort: z.enum(STORE_PRODUCT_SORTS).default("name"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(60).default(24),
+});
+
+export const storeProductParamSchema = z.strictObject({
+  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,119}$/, { error: "Unknown product" }),
+});
+
+export const storeZoneMatchQuerySchema = z
+  .strictObject({
+    area: z.string().trim().min(1).max(100).optional(),
+    postcode: z
+      .string()
+      .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
+      .optional(),
+  })
+  .refine((query) => query.area !== undefined || query.postcode !== undefined, {
+    error: "Give an area or a postcode",
+  });
+
+export const storeSlotQuerySchema = z.strictObject({
+  branchId: idSchema,
+  /** First day shown (default today); seven days from it. */
+  from: businessDateSchema.optional(),
+});
+
+export interface StoreBranchDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly address: string | null;
+  readonly phone: string | null;
+  readonly pickup: boolean;
+  readonly zones: number;
+}
+
+export interface StoreZoneDto {
+  readonly id: string;
+  readonly branchId: string;
+  readonly name: string;
+  readonly areas: readonly string[];
+  readonly postcodes: readonly string[];
+  readonly feePaisa: number;
+  readonly minOrderPaisa: number;
+}
+
+export interface StoreSlotDto {
+  readonly slotId: string;
+  readonly date: string;
+  /** `HH:MM`, Asia/Dhaka. */
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly remaining: number;
+  /** When orders for it close (ISO-8601). */
+  readonly closesAt: string;
+}
+
+export interface StoreCategoryDto {
+  readonly id: string;
+  readonly parentId: string | null;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  /** Products shown online in it and its sub-categories. */
+  readonly productCount: number;
+}
+
+export interface StoreStockDto {
+  readonly state: StoreStockState;
+  /** Only when a few are left (`low`), so the page can say "only N left". */
+  readonly availableMilli: number | null;
+}
+
+export interface StoreVariantDto {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly attributes: Readonly<Record<string, string>>;
+  readonly unitCode: string;
+  readonly saleType: "piece" | "weight" | "volume";
+  /** The branch's shelf price, VAT inclusive (before promotions). */
+  readonly pricePaisa: number;
+  readonly mrpPaisa: number | null;
+  readonly stock: StoreStockDto;
+  /** Why it cannot be bought here (tobacco rules); null when it can. */
+  readonly blockedReason: string | null;
+}
+
+export interface StoreProductCardDto {
+  readonly productId: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  readonly variantCount: number;
+  /** The default SKU. */
+  readonly variant: StoreVariantDto;
+  /** Names of promotions on it now. */
+  readonly offers: readonly string[];
+}
+
+export interface StoreProductDto {
+  readonly productId: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly category: { readonly id: string; readonly name: string };
+  readonly brand: { readonly id: string; readonly name: string } | null;
+  readonly images: readonly string[];
+  readonly variants: readonly StoreVariantDto[];
+  readonly offers: readonly string[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cart and checkout (signed-in customers)
+
+const cartLinesSchema = z
+  .array(z.strictObject({ variantId: idSchema, qtyMilli: positiveMilliQtySchema }))
+  .max(100)
+  .refine((lines) => new Set(lines.map((line) => line.variantId)).size === lines.length, {
+    error: "A product is listed twice",
+  });
+
+/** Replaces the cart (the web sends its guest cart here after sign-in). */
+export const putCartBodySchema = z.strictObject({
+  branchId: idSchema,
+  lines: cartLinesSchema,
+});
+
+/** ONL-35 (simple form until 5.E3): where to deliver. */
+export const storeAddressSchema = z.strictObject({
+  line: textSchema(200),
+  area: textSchema(100),
+  postcode: z
+    .string()
+    .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
+    .optional(),
+  landmark: textSchema(100).optional(),
+});
+export type StoreAddress = z.infer<typeof storeAddressSchema>;
+
+const checkoutShape = {
+  branchId: idSchema,
+  fulfilment: z.enum(ORDER_FULFILMENTS),
+  address: storeAddressSchema.optional(),
+  slotId: idSchema.optional(),
+  slotDate: businessDateSchema.optional(),
+  paymentMethod: z.enum(ORDER_PAYMENT_METHODS).default("cod"),
+  couponCodes: z.array(z.string().trim().min(1).max(40)).max(5).default([]),
+  /** ONL-11: points to redeem (multiples of the loyalty step). */
+  pointsToRedeem: z.int().min(0).max(10_000_000).default(0),
+  note: textSchema(300).optional(),
+  contactName: textSchema(80).optional(),
+};
+
+const checkoutRefine = (body: {
+  fulfilment: OrderFulfilment;
+  address?: unknown;
+  slotId?: unknown;
+  slotDate?: unknown;
+}) =>
+  (body.fulfilment === "pickup" || body.address !== undefined) &&
+  (body.slotId === undefined) === (body.slotDate === undefined);
+
+const CHECKOUT_ERROR = {
+  error: "Delivery needs an address, and a slot needs its date",
+  path: ["address"],
+};
+
+export const checkoutQuoteBodySchema = z
+  .strictObject(checkoutShape)
+  .refine(checkoutRefine, CHECKOUT_ERROR);
+
+export const checkoutBodySchema = z
+  .strictObject({ id: idSchema, ...checkoutShape })
+  .refine(checkoutRefine, CHECKOUT_ERROR);
+
+export interface StoreCartLineDto {
+  readonly variantId: string;
+  readonly productName: string;
+  readonly variantName: string;
+  readonly unitCode: string;
+  readonly imageUrl: string | null;
+  readonly qtyMilli: number;
+  readonly unitPricePaisa: number;
+  readonly lineTotalPaisa: number;
+  readonly stock: StoreStockDto;
+  /** False when it is out of stock, not sold online, or blocked here. */
+  readonly available: boolean;
+}
+
+export interface StoreCartDto {
+  readonly branchId: string | null;
+  readonly lines: readonly StoreCartLineDto[];
+  /** Shelf prices × quantities (promotions show in the quote). */
+  readonly subtotalPaisa: number;
+  readonly updatedAt: string | null;
+}
+
+/** Why an order cannot be placed as it is. Stored values. */
+export const CHECKOUT_PROBLEMS = [
+  "branch_offline",
+  "empty_cart",
+  "unavailable",
+  "out_of_stock",
+  "zone_not_served",
+  "below_minimum",
+  "pickup_unavailable",
+  "slot_required",
+  "slot_closed",
+  "slot_full",
+  "credit_not_allowed",
+  "pricing",
+] as const;
+export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
+
+export interface StoreQuoteLineDto {
+  readonly variantId: string;
+  readonly name: string;
+  readonly qtyMilli: number;
+  readonly unitPricePaisa: number;
+  readonly grossPaisa: number;
+  readonly discountPaisa: number;
+  readonly netPaisa: number;
+}
+
+export interface StoreQuoteDto {
+  readonly branchId: string;
+  readonly lines: readonly StoreQuoteLineDto[];
+  readonly zone: StoreZoneDto | null;
+  readonly slot: StoreSlotDto | null;
+  readonly subtotalPaisa: number;
+  readonly discountPaisa: number;
+  readonly deliveryFeePaisa: number;
+  readonly pointsRedeemed: number;
+  readonly pointsValuePaisa: number;
+  readonly vatPaisa: number;
+  /** What the customer pays on delivery (or on credit). */
+  readonly totalPaisa: number;
+  readonly savings: { readonly promotionPaisa: number; readonly couponPaisa: number };
+  readonly pointsEarned: number;
+  readonly problems: readonly {
+    readonly code: CheckoutProblem;
+    readonly message: string;
+    readonly variantId?: string;
+  }[];
+  readonly canPlace: boolean;
+}
+
+export interface StoreOrderDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: OrderStatus;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly fulfilment: OrderFulfilment;
+  readonly paymentMethod: OrderPaymentMethod;
+  readonly address: StoreAddress | null;
+  readonly slotDate: string | null;
+  readonly slot: { readonly startTime: string; readonly endTime: string } | null;
+  readonly items: readonly {
+    readonly variantId: string;
+    readonly name: string;
+    readonly qtyMilli: number;
+    readonly unitPricePaisa: number;
+    readonly lineTotalPaisa: number;
+  }[];
+  readonly subtotalPaisa: number;
+  readonly discountPaisa: number;
+  readonly deliveryFeePaisa: number;
+  readonly pointsValuePaisa: number;
+  readonly totalPaisa: number;
+  readonly note: string | null;
+  readonly placedAt: string;
+}

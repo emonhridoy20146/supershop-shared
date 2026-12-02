@@ -19,7 +19,8 @@ export type SettingGroup =
   | "receipt"
   | "payments"
   | "display"
-  | "sms";
+  | "sms"
+  | "online";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -113,6 +114,40 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(0).max(10_000),
     defaultValue: 1000,
+  }),
+  "online.enabled": define({
+    label: "Take online orders",
+    description: "The branch shows on the storefront and takes orders (ONL-01).",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "online.pickupEnabled": define({
+    label: "Pickup from the store",
+    description: "Customers may collect online orders at the branch (ONL-02).",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "online.stockBufferMilli": define({
+    label: "Online stock safety buffer",
+    description:
+      "Kept back from what the storefront offers, per product, so the shelf does not run out under an online order (ONL-04). In base units × 1000.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(1_000_000),
+    defaultValue: 1_000,
+  }),
+  "online.lowStockMilli": define({
+    label: '"Only a few left" from',
+    description:
+      "The storefront says how many are left at or below this quantity (base units × 1000).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(1_000_000),
+    defaultValue: 5_000,
   }),
   "sms.monthlyBudgetPaisa": define({
     label: "Monthly SMS budget",

@@ -456,6 +456,32 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(180),
     defaultValue: 7,
   }),
+  "inventory.replenishFromWarehouseId": define({
+    label: "Replenished from warehouse",
+    description:
+      "The warehouse (DC) that refills this branch; automatic replenishment requests go to it. Empty: none.",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.union([z.literal(""), z.uuidv7()]),
+    defaultValue: "" as string,
+  }),
+  "inventory.replenishLeadDays": define({
+    label: "Warehouse delivery time (days)",
+    description: "Days from a replenishment request to the goods arriving from the warehouse.",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(0).max(30),
+    defaultValue: 1,
+  }),
+  "inventory.replenishCoverDays": define({
+    label: "Replenishment cover (days)",
+    description:
+      "Replenishment requests ask for enough for the delivery time plus this many days of sales, or up to the maximum.",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(1).max(60),
+    defaultValue: 3,
+  }),
   "purchasing.reorderVelocityDays": define({
     label: "Sales history for reorders (days)",
     description: "How many past days of sales give the daily rate used by reorder suggestions.",

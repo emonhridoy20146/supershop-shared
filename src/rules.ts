@@ -288,6 +288,24 @@ export const BUSINESS_RULES = {
   QUALITY_NOT_RELEASABLE: "QUALITY_NOT_RELEASABLE",
   /** WMS-09: only a posted receipt can be quality-checked. */
   RECEIPT_NOT_POSTED: "RECEIPT_NOT_POSTED",
+  /** WMS-04: the branch is at or above its levels for everything the warehouse holds. */
+  NOTHING_TO_REPLENISH: "NOTHING_TO_REPLENISH",
+  /** WMS-04: requests go to a warehouse branch. */
+  NOT_A_WAREHOUSE: "NOT_A_WAREHOUSE",
+  /** WMS-04: the warehouse does not have that much free to send. */
+  WAREHOUSE_STOCK_SHORT: "WAREHOUSE_STOCK_SHORT",
+  /** WMS-05: the scanned bin or product is not the one on the pick line. */
+  PICK_SCAN_MISMATCH: "PICK_SCAN_MISMATCH",
+  /** WMS-05: every line must be scanned before the list is complete. */
+  PICK_INCOMPLETE: "PICK_INCOMPLETE",
+  /** WMS-06: the transfer's pick lists must be packed before it ships. */
+  SHIPMENT_NOT_PACKED: "SHIPMENT_NOT_PACKED",
+  /** WMS-06: a shipment leaves with a vehicle and a driver. */
+  SHIPMENT_NEEDS_TRANSPORT: "SHIPMENT_NEEDS_TRANSPORT",
+  /** WMS-06/07: the transfer moves with its shipment; dispatch or receive it there. */
+  TRANSFER_HAS_SHIPMENT: "TRANSFER_HAS_SHIPMENT",
+  /** WMS-08: more would be forwarded than the receipt brought in. */
+  CROSS_DOCK_QTY_EXCEEDED: "CROSS_DOCK_QTY_EXCEEDED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

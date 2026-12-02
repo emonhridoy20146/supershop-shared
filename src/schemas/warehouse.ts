@@ -4,17 +4,20 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import { milliQty } from "../money";
 import {
   activeFilterSchema,
+  bdMobileSchema,
   booleanQuerySchema,
   idSchema,
   ifUnmodifiedSinceSchema,
   listQuerySchema,
+  nonNegativeMilliQtySchema,
   nullableTextSchema,
   positiveMilliQtySchema,
   textSchema,
 } from "./common";
-import type { BatchRefDto, LocationRefDto } from "./inventory";
+import type { BatchRefDto, LocationRefDto, TransferStatus } from "./inventory";
 import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
 
 /** WMS-01: a warehouse (DC) holds stock but has no tills. */
@@ -468,4 +471,428 @@ export interface ReceiptQualityLineDto {
 export interface ReceiptQualityDto {
   readonly goodsReceipt: { readonly id: string; readonly number: string | null };
   readonly lines: readonly ReceiptQualityLineDto[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.4: replenishment, pick lists and waves, vehicles, shipments, branch receiving and
+// cross-dock (WMS-04…08). A replenishment becomes a transfer; pick lists, shipments and the gate
+// pass carry that transfer from the warehouse to the branch.
+
+const replenishmentLineSchema = z.strictObject({
+  variantId: idSchema,
+  requestedMilli: positiveMilliQtySchema,
+});
+
+const uniqueVariants = (lines: readonly { variantId: string }[]) =>
+  new Set(lines.map((line) => line.variantId)).size === lines.length;
+
+/**
+ * WMS-04: a branch's request for stock. `fromBranchId` is the warehouse that sends;
+ * `toBranchId` the branch that receives (the acting branch when left out).
+ */
+export const createReplenishmentBodySchema = z.strictObject({
+  id: idSchema,
+  fromBranchId: idSchema,
+  toBranchId: idSchema.optional(),
+  note: nullableTextSchema(500).default(null),
+  lines: z
+    .array(replenishmentLineSchema)
+    .min(1)
+    .max(500)
+    .refine(uniqueVariants, { error: "A product is listed twice" }),
+});
+export type CreateReplenishmentBody = z.input<typeof createReplenishmentBodySchema>;
+
+/**
+ * WMS-04: builds a draft request from the branch's min/max and sales velocity. The warehouse is
+ * the branch's `inventory.replenishFromWarehouseId` setting unless named.
+ */
+export const generateReplenishmentBodySchema = z.strictObject({
+  id: idSchema,
+  toBranchId: idSchema.optional(),
+  fromBranchId: idSchema.optional(),
+});
+export type GenerateReplenishmentBody = z.input<typeof generateReplenishmentBodySchema>;
+
+/** Drafts only. */
+export const updateReplenishmentBodySchema = z
+  .strictObject({
+    note: nullableTextSchema(500).optional(),
+    lines: z
+      .array(replenishmentLineSchema)
+      .min(1)
+      .max(500)
+      .refine(uniqueVariants, { error: "A product is listed twice" })
+      .optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => body.note !== undefined || body.lines !== undefined, {
+    error: "Nothing to change",
+  });
+export type UpdateReplenishmentBody = z.input<typeof updateReplenishmentBodySchema>;
+
+/**
+ * The warehouse approves what it can send. Every line needs a quantity (zero declines it); the
+ * approved lines become a transfer from the warehouse.
+ */
+export const approveReplenishmentBodySchema = z.strictObject({
+  lines: z
+    .array(z.strictObject({ itemId: idSchema, approvedMilli: nonNegativeMilliQtySchema }))
+    .min(1)
+    .max(500)
+    .refine((lines) => new Set(lines.map((line) => line.itemId)).size === lines.length, {
+      error: "A line is listed twice",
+    }),
+  note: nullableTextSchema(500).default(null),
+});
+export type ApproveReplenishmentBody = z.input<typeof approveReplenishmentBodySchema>;
+
+export const replenishmentListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    /** `in`: requests the branch receives; `out`: requests its warehouse fills. */
+    direction: z.enum(["in", "out", "all"]).default("all"),
+    status: z.enum(REPLENISHMENT_STATUSES).optional(),
+    source: z.enum(REPLENISHMENT_SOURCES).optional(),
+  },
+});
+export type ReplenishmentListQuery = z.input<typeof replenishmentListQuerySchema>;
+
+export interface ReplenishmentLineDto {
+  readonly id: string;
+  readonly variant: LineVariantDto;
+  readonly requestedMilli: number;
+  readonly approvedMilli: number | null;
+  /** Why it was suggested, e.g. "Below minimum: 4 on hand, minimum 10". */
+  readonly reason: string | null;
+  /** On hand at the warehouse less what it has already promised to other branches. */
+  readonly warehouseAvailableMilli: number;
+  /** On hand at the requesting branch. */
+  readonly branchOnHandMilli: number;
+}
+
+export interface ReplenishmentDto {
+  readonly id: string;
+  readonly number: string | null;
+  readonly fromBranch: BranchRefDto;
+  readonly toBranch: BranchRefDto;
+  readonly status: ReplenishmentStatus;
+  readonly source: ReplenishmentSource;
+  readonly note: string | null;
+  readonly transfer: {
+    readonly id: string;
+    readonly number: string;
+    readonly status: TransferStatus;
+  } | null;
+  readonly lines: readonly ReplenishmentLineDto[];
+  readonly requestedAt: string | null;
+  readonly requestedBy: UserRefDto | null;
+  readonly approvedAt: string | null;
+  readonly approvedBy: UserRefDto | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/**
+ * WMS-05: pick lists for requested transfers of the acting warehouse — one list per transfer; two
+ * or more make a wave. Lines come from bins (pickable, walking order), first expiry first.
+ */
+export const createPickListsBodySchema = z.strictObject({
+  transferIds: z
+    .array(idSchema)
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "A transfer is listed twice" }),
+  /** Where the goods are picked; the branch's default location when left out. */
+  locationId: idSchema.nullable().default(null),
+  assignedTo: idSchema.nullable().default(null),
+});
+export type CreatePickListsBody = z.input<typeof createPickListsBodySchema>;
+
+export const assignPickListBodySchema = z.strictObject({ userId: idSchema.nullable() });
+
+/**
+ * Scan-confirm of one line on a handheld: the bin's barcode (when the line names a bin), the
+ * product's barcode or SKU, and how many were picked (fewer = short pick).
+ */
+export const pickLineBodySchema = z.strictObject({
+  pickedMilli: nonNegativeMilliQtySchema,
+  binCode: binCodeSchema.optional(),
+  productCode: z.string().trim().min(1).max(64),
+});
+export type PickLineBody = z.input<typeof pickLineBodySchema>;
+
+export const pickListListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    status: z.enum(PICK_LIST_STATUSES).optional(),
+    waveNo: z.coerce.number().int().min(1).optional(),
+    assignedTo: idSchema.optional(),
+  },
+});
+export type PickListListQuery = z.input<typeof pickListListQuerySchema>;
+
+export interface PickLineDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly variant: LineVariantDto;
+  readonly batch: BatchRefDto | null;
+  /** Null: take it from the location's unbinned stock. */
+  readonly bin: BinRefDto | null;
+  readonly qtyMilli: number;
+  readonly pickedMilli: number | null;
+  readonly pickedBy: UserRefDto | null;
+  readonly pickedAt: string | null;
+}
+
+export interface PickListDto {
+  readonly id: string;
+  readonly number: string;
+  readonly branch: BranchRefDto;
+  readonly location: LocationRefDto;
+  readonly waveNo: number | null;
+  readonly refType: PickListRefType;
+  readonly refId: string;
+  /** The transfer being picked, with where it goes. */
+  readonly transfer: {
+    readonly id: string;
+    readonly number: string;
+    readonly toBranch: BranchRefDto;
+  } | null;
+  readonly status: PickListStatus;
+  readonly assignedTo: UserRefDto | null;
+  readonly lines: readonly PickLineDto[];
+  /** Units to pick, units picked so far. */
+  readonly totalMilli: number;
+  readonly pickedMilli: number;
+  readonly pickedAt: string | null;
+  readonly packedAt: string | null;
+  readonly createdAt: string;
+}
+
+export const vehicleRegNoSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9][A-Z0-9 -]{2,29}$/, { error: "Use 3–30 capitals, digits, spaces or dashes" });
+
+export const createVehicleBodySchema = z.strictObject({
+  id: idSchema,
+  regNo: vehicleRegNoSchema,
+  type: z.enum(VEHICLE_TYPES),
+  capacityKg: z.int().min(1).max(100_000).nullable().default(null),
+  /** The branch the vehicle is based at; null = shared. */
+  branchId: idSchema.nullable().default(null),
+});
+export type CreateVehicleBody = z.input<typeof createVehicleBodySchema>;
+
+export const updateVehicleBodySchema = z
+  .strictObject({
+    type: z.enum(VEHICLE_TYPES).optional(),
+    capacityKg: z.int().min(1).max(100_000).nullable().optional(),
+    branchId: idSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+export type UpdateVehicleBody = z.input<typeof updateVehicleBodySchema>;
+
+export const vehicleListQuerySchema = listQuerySchema({
+  sort: ["regNo", "createdAt"],
+  defaultSort: "regNo",
+  filters: { branchId: idSchema.optional(), status: activeFilterSchema },
+});
+
+export interface VehicleDto {
+  readonly id: string;
+  readonly regNo: string;
+  readonly type: VehicleType;
+  readonly capacityKg: number | null;
+  readonly branch: BranchRefDto | null;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+const driverShape = {
+  vehicleId: idSchema.nullable(),
+  /** A staff user driving; or a hired driver by name and phone. */
+  driverId: idSchema.nullable(),
+  driverName: nullableTextSchema(100),
+  driverPhone: bdMobileSchema.nullable(),
+};
+
+/** WMS-06: packs a transfer into a shipment (its pick lists, if any, must be packed). */
+export const createShipmentBodySchema = z.strictObject({
+  id: idSchema,
+  transferId: idSchema,
+  vehicleId: driverShape.vehicleId.default(null),
+  driverId: driverShape.driverId.default(null),
+  driverName: driverShape.driverName.default(null),
+  driverPhone: driverShape.driverPhone.default(null),
+});
+export type CreateShipmentBody = z.input<typeof createShipmentBodySchema>;
+
+/**
+ * WMS-06: sends the shipment — the transfer is dispatched (Mushak-6.5 challan) and a gate pass
+ * numbered. A vehicle and a driver are required by then.
+ */
+export const dispatchShipmentBodySchema = z.strictObject({
+  vehicleId: driverShape.vehicleId.optional(),
+  driverId: driverShape.driverId.optional(),
+  driverName: driverShape.driverName.optional(),
+  driverPhone: driverShape.driverPhone.optional(),
+  fromLocationId: idSchema.nullable().default(null),
+});
+export type DispatchShipmentBody = z.input<typeof dispatchShipmentBodySchema>;
+
+/**
+ * WMS-07: the branch counts what arrived against the dispatch note. `receivedMilli` includes
+ * damaged units, which go to the damaged-goods location. Short, damaged or over-counted lines are
+ * recorded as discrepancies.
+ */
+export const receiveShipmentBodySchema = z
+  .strictObject({
+    toLocationId: idSchema.nullable().default(null),
+    lines: z
+      .array(
+        z.strictObject({
+          itemId: idSchema,
+          receivedMilli: nonNegativeMilliQtySchema,
+          damagedMilli: nonNegativeMilliQtySchema.default(milliQty(0)),
+          note: nullableTextSchema(300).default(null),
+        }),
+      )
+      .min(1)
+      .max(500)
+      .refine((lines) => new Set(lines.map((line) => line.itemId)).size === lines.length, {
+        error: "A line is listed twice",
+      }),
+    note: nullableTextSchema(500).default(null),
+  })
+  .refine((body) => body.lines.every((line) => line.damagedMilli <= line.receivedMilli), {
+    error: "Damaged units are part of what was received",
+    path: ["lines"],
+  });
+export type ReceiveShipmentBody = z.input<typeof receiveShipmentBodySchema>;
+
+/**
+ * WMS-08: forwards goods of a posted receipt at the warehouse to branches without put-away —
+ * one transfer and one packed shipment per branch.
+ */
+export const crossDockBodySchema = z.strictObject({
+  goodsReceiptId: idSchema,
+  allocations: z
+    .array(
+      z.strictObject({
+        toBranchId: idSchema,
+        lines: z
+          .array(z.strictObject({ variantId: idSchema, qtyMilli: positiveMilliQtySchema }))
+          .min(1)
+          .max(500)
+          .refine(uniqueVariants, { error: "A product is listed twice" }),
+      }),
+    )
+    .min(1)
+    .max(50)
+    .refine(
+      (allocations) =>
+        new Set(allocations.map((allocation) => allocation.toBranchId)).size === allocations.length,
+      { error: "A branch is listed twice" },
+    ),
+});
+export type CrossDockBody = z.input<typeof crossDockBodySchema>;
+
+export const shipmentListQuerySchema = listQuerySchema({
+  sort: ["createdAt", "number", "dispatchedAt"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    direction: z.enum(["in", "out", "all"]).default("all"),
+    status: z.enum(SHIPMENT_STATUSES).optional(),
+    crossDock: booleanQuerySchema.optional(),
+  },
+});
+export type ShipmentListQuery = z.input<typeof shipmentListQuerySchema>;
+
+export interface ShipmentDriverDto {
+  readonly user: UserRefDto | null;
+  readonly name: string | null;
+  readonly phone: string | null;
+}
+
+export interface ShipmentLineDto {
+  /** The transfer line. */
+  readonly itemId: string;
+  readonly variant: LineVariantDto;
+  readonly requestedMilli: number;
+  readonly dispatchedMilli: number | null;
+  readonly receivedMilli: number | null;
+}
+
+export interface ShipmentDiscrepancyDto {
+  readonly id: string;
+  readonly variant: LineVariantDto;
+  readonly expectedMilli: number;
+  readonly receivedMilli: number;
+  readonly damagedMilli: number;
+  /** received − expected: negative = short, positive = over. */
+  readonly differenceMilli: number;
+  readonly note: string | null;
+}
+
+export interface ShipmentDto {
+  readonly id: string;
+  readonly number: string;
+  readonly fromBranch: BranchRefDto;
+  readonly toBranch: BranchRefDto;
+  readonly transfer: {
+    readonly id: string;
+    readonly number: string;
+    readonly status: TransferStatus;
+    readonly challanNo: string | null;
+  } | null;
+  readonly crossDock: boolean;
+  /** Cross-dock: the receipt the goods came in on. */
+  readonly goodsReceipt: { readonly id: string; readonly number: string | null } | null;
+  readonly status: ShipmentStatus;
+  readonly vehicle: {
+    readonly id: string;
+    readonly regNo: string;
+    readonly type: VehicleType;
+  } | null;
+  readonly driver: ShipmentDriverDto | null;
+  readonly gatePassNo: string | null;
+  readonly lines: readonly ShipmentLineDto[];
+  readonly discrepancies: readonly ShipmentDiscrepancyDto[];
+  readonly dispatchedAt: string | null;
+  readonly dispatchedBy: UserRefDto | null;
+  readonly receivedAt: string | null;
+  readonly receivedBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+/** WMS-06: what the gate pass prints; the guard checks it against the vehicle leaving. */
+export interface GatePassDto {
+  readonly gatePassNo: string;
+  readonly shipmentNumber: string;
+  readonly transferNumber: string | null;
+  /** Mushak-6.5 transfer challan. */
+  readonly challanNo: string | null;
+  readonly fromBranch: BranchRefDto;
+  readonly toBranch: BranchRefDto;
+  readonly vehicleRegNo: string;
+  readonly vehicleType: VehicleType;
+  readonly driverName: string;
+  readonly driverPhone: string | null;
+  readonly lineCount: number;
+  readonly totalMilli: number;
+  readonly dispatchedAt: string;
+  readonly dispatchedBy: UserRefDto;
 }

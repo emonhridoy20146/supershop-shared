@@ -38,6 +38,10 @@ export const DOCUMENT_TYPES = [
   "vat_debit_note",
   "vat_transfer_challan",
   "vat_adjustment",
+  "replenishment",
+  "pick_list",
+  "shipment",
+  "gate_pass",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -71,6 +75,10 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   vat_debit_note: "VAT debit note",
   vat_transfer_challan: "VAT transfer challan (Mushak-6.5)",
   vat_adjustment: "VAT adjustment",
+  replenishment: "Replenishment request",
+  pick_list: "Pick list",
+  shipment: "Shipment / dispatch note",
+  gate_pass: "Gate pass",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -97,6 +105,10 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   vat_debit_note: "DN",
   vat_transfer_challan: "TC",
   vat_adjustment: "VA",
+  replenishment: "RQ",
+  pick_list: "PK",
+  shipment: "SHP",
+  gate_pass: "GP",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

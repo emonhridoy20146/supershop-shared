@@ -181,6 +181,8 @@ export const SUPPLIER_LEDGER_TYPES = [
   "payment",
   "advance",
   "adjustment",
+  /** SRM-04/05: a debit note (rebate, claim, allowance) reduces what is owed. */
+  "debit_note",
 ] as const;
 export type SupplierLedgerType = (typeof SUPPLIER_LEDGER_TYPES)[number];
 

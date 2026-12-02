@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   approveRequisitionBodySchema,
+  calendarPeriodOf,
+  createSupplierTermBodySchema,
+  volumeRebatePaisa,
   awardRfqBodySchema,
   consolidateRequisitionsBodySchema,
   createRequisitionBodySchema,
@@ -75,5 +78,65 @@ describe("procurement schemas (SRM-01, 02, 11)", () => {
         lines: [{ variantId: ID, costPaisa: -1 }],
       }).success,
     ).toBe(false);
+  });
+
+  it("checks each trade term's parameters by its type (SRM-03)", () => {
+    const term = { id: ID, supplierId: ID2, name: "Volume rebate 2027", validFrom: "2027-01-01" };
+    const slabs = [
+      { fromPaisa: 0, rateBp: 100 },
+      { fromPaisa: 100_000_00, rateBp: 200 },
+    ];
+    expect(
+      createSupplierTermBodySchema.safeParse({
+        ...term,
+        type: "volume_rebate",
+        config: { period: "quarter", slabs },
+      }).success,
+    ).toBe(true);
+    const unordered = createSupplierTermBodySchema.safeParse({
+      ...term,
+      type: "volume_rebate",
+      config: { period: "quarter", slabs: [...slabs].reverse() },
+    });
+    expect(unordered.error?.issues[0]?.path[0]).toBe("config");
+    expect(
+      createSupplierTermBodySchema.safeParse({
+        ...term,
+        type: "listing_fee",
+        config: { amountPaisa: 0, period: "once" },
+      }).success,
+    ).toBe(false);
+    expect(
+      createSupplierTermBodySchema.safeParse({
+        ...term,
+        type: "payment_discount",
+        config: { rateBp: 200, withinDays: 7 },
+        validTo: "2026-12-31",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("recognises whole calendar periods only (SRM-04)", () => {
+    expect(calendarPeriodOf("2027-02-01", "2027-02-28")).toBe("month");
+    expect(calendarPeriodOf("2028-02-01", "2028-02-29")).toBe("month");
+    expect(calendarPeriodOf("2027-04-01", "2027-06-30")).toBe("quarter");
+    expect(calendarPeriodOf("2027-01-01", "2027-12-31")).toBe("year");
+    expect(calendarPeriodOf("2027-02-01", "2027-04-30")).toBeNull();
+    expect(calendarPeriodOf("2027-02-02", "2027-02-28")).toBeNull();
+    expect(calendarPeriodOf("2027-02-01", "2027-02-27")).toBeNull();
+    expect(calendarPeriodOf("2026-12-01", "2027-01-31")).toBeNull();
+  });
+
+  it("applies the highest slab reached to the whole basis, half up (SRM-04)", () => {
+    const slabs = [
+      { fromPaisa: 50_000_00, rateBp: 100 },
+      { fromPaisa: 100_000_00, rateBp: 250 },
+    ];
+    expect(volumeRebatePaisa(49_999_99, slabs)).toBe(0);
+    expect(volumeRebatePaisa(50_000_00, slabs)).toBe(50_000);
+    expect(volumeRebatePaisa(120_000_50, slabs)).toBe(300_001);
+    expect(volumeRebatePaisa(-5, slabs)).toBe(0);
+    expect(volumeRebatePaisa(1_99, [{ fromPaisa: 0, rateBp: 25 }])).toBe(0);
+    expect(volumeRebatePaisa(2_00, [{ fromPaisa: 0, rateBp: 25 }])).toBe(1);
   });
 });

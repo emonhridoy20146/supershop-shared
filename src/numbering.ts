@@ -44,6 +44,8 @@ export const DOCUMENT_TYPES = [
   "gate_pass",
   "requisition",
   "rfq",
+  "supplier_claim",
+  "debit_note",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -83,6 +85,8 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   gate_pass: "Gate pass",
   requisition: "Purchase requisition",
   rfq: "Request for quotation",
+  supplier_claim: "Supplier claim",
+  debit_note: "Debit note to a supplier",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -115,6 +119,8 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   gate_pass: "GP",
   requisition: "REQ",
   rfq: "RFQ",
+  supplier_claim: "CLM",
+  debit_note: "DBN",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

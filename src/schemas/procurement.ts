@@ -4,17 +4,24 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import { paisa, percentOf } from "../money";
 import {
+  activeFilterSchema,
   booleanQuerySchema,
   businessDateSchema,
+  dateRangeQueryShape,
   idSchema,
   ifUnmodifiedSinceSchema,
   instantSchema,
+  isOrderedDateRange,
   listQuerySchema,
   nonNegativeMilliQtySchema,
   nonNegativePaisaSchema,
   nullableTextSchema,
+  ORDERED_RANGE_ERROR,
   positiveMilliQtySchema,
+  positivePaisaSchema,
+  textSchema,
 } from "./common";
 import type { BranchRefDto, LineVariantDto, SupplierRefDto, UserRefDto } from "./purchasing";
 
@@ -450,4 +457,290 @@ export interface SupplierCostDto {
   readonly source: "price_list" | "last_cost";
   readonly priceListId: string | null;
   readonly effectiveFrom: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.7: trade terms (SRM-03), rebate accrual and settlement (SRM-04), claims (SRM-05),
+// debit notes
+
+export const TERM_PERIODS = ["month", "quarter", "year"] as const;
+export type TermPeriod = (typeof TERM_PERIODS)[number];
+export const FEE_PERIODS = ["once", ...TERM_PERIODS] as const;
+export type FeePeriod = (typeof FEE_PERIODS)[number];
+
+const rateBpSchema = z.int().min(0).max(10_000);
+const feeConfigSchema = z.strictObject({
+  amountPaisa: positivePaisaSchema,
+  period: z.enum(FEE_PERIODS),
+});
+
+/**
+ * SRM-03: each term type's parameters. Volume rebate slabs: the rate of the highest slab reached
+ * applies to the whole period's net purchases.
+ */
+export const supplierTermConfigSchemas = {
+  base_discount: z.strictObject({ rateBp: rateBpSchema }),
+  volume_rebate: z.strictObject({
+    period: z.enum(TERM_PERIODS),
+    slabs: z
+      .array(z.strictObject({ fromPaisa: nonNegativePaisaSchema, rateBp: rateBpSchema }))
+      .min(1)
+      .max(10)
+      .refine(
+        (slabs) =>
+          slabs.every(
+            (slab, index) => index === 0 || slab.fromPaisa > (slabs[index - 1]?.fromPaisa ?? 0),
+          ),
+        {
+          error: "Slabs go up in order",
+        },
+      ),
+  }),
+  listing_fee: feeConfigSchema,
+  display_fee: feeConfigSchema,
+  promo_fund: feeConfigSchema,
+  payment_discount: z.strictObject({ rateBp: rateBpSchema, withinDays: z.int().min(1).max(365) }),
+} as const satisfies Record<SupplierTermType, z.ZodType>;
+
+export type SupplierTermConfig<T extends SupplierTermType = SupplierTermType> = z.output<
+  (typeof supplierTermConfigSchemas)[T]
+>;
+
+/** Term types the system accrues (the others are agreed terms shown on orders and payments). */
+export const ACCRUED_TERM_TYPES = [
+  "volume_rebate",
+  "listing_fee",
+  "display_fee",
+  "promo_fund",
+] as const satisfies readonly SupplierTermType[];
+
+const termShape = {
+  name: textSchema(120),
+  validFrom: businessDateSchema,
+  validTo: businessDateSchema.nullable(),
+};
+
+export const createSupplierTermBodySchema = z
+  .strictObject({
+    id: idSchema,
+    supplierId: idSchema,
+    type: z.enum(SUPPLIER_TERM_TYPES),
+    name: termShape.name,
+    config: z.record(z.string(), z.unknown()),
+    validFrom: termShape.validFrom,
+    validTo: termShape.validTo.default(null),
+  })
+  .superRefine((body, ctx) => {
+    const parsed = supplierTermConfigSchemas[body.type].safeParse(body.config);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        ctx.addIssue({ code: "custom", message: issue.message, path: ["config", ...issue.path] });
+      }
+    }
+    if (body.validTo !== null && body.validTo < body.validFrom) {
+      ctx.addIssue({ code: "custom", message: "Ends before it starts", path: ["validTo"] });
+    }
+  });
+export type CreateSupplierTermBody = z.input<typeof createSupplierTermBodySchema>;
+
+/** The type is fixed; a changed config is checked against it by the API. */
+export const updateSupplierTermBodySchema = z
+  .strictObject({
+    name: termShape.name.optional(),
+    config: z.record(z.string(), z.unknown()).optional(),
+    validTo: termShape.validTo.optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+export type UpdateSupplierTermBody = z.input<typeof updateSupplierTermBodySchema>;
+
+export const supplierTermListQuerySchema = z.strictObject({
+  supplierId: idSchema.optional(),
+  type: z.enum(SUPPLIER_TERM_TYPES).optional(),
+  status: activeFilterSchema,
+});
+
+export interface SupplierTermDto {
+  readonly id: string;
+  readonly supplier: SupplierRefDto;
+  readonly type: SupplierTermType;
+  readonly name: string;
+  readonly config: Readonly<Record<string, unknown>>;
+  readonly validFrom: string;
+  readonly validTo: string | null;
+  readonly isActive: boolean;
+  /** Rebates and fees accrue under it (SRM-04). */
+  readonly accrues: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/**
+ * SRM-04: accrues the rebates and fees earned over one calendar period (a month, quarter or
+ * year) — for terms with that period, plus one-off fees whose start falls in it.
+ */
+export const accrueRebatesBodySchema = z
+  .strictObject({
+    periodFrom: businessDateSchema,
+    periodTo: businessDateSchema,
+    supplierId: idSchema.optional(),
+  })
+  .refine((body) => body.periodFrom <= body.periodTo, ORDERED_RANGE_ERROR);
+export type AccrueRebatesBody = z.input<typeof accrueRebatesBodySchema>;
+
+/** Settles (part of) an accrual against the supplier's account with a debit note. */
+export const settleRebateBodySchema = z.strictObject({
+  id: idSchema,
+  amountPaisa: positivePaisaSchema.optional(),
+  note: nullableTextSchema(300).default(null),
+});
+
+export const rebateListQuerySchema = listQuerySchema({
+  sort: ["periodTo", "createdAt"],
+  defaultSort: "-periodTo",
+  filters: {
+    supplierId: idSchema.optional(),
+    /** Accruals not yet fully settled. */
+    open: booleanQuerySchema.optional(),
+  },
+});
+
+export interface RebateAccrualDto {
+  readonly id: string;
+  readonly supplier: SupplierRefDto;
+  readonly term: { readonly id: string; readonly name: string; readonly type: SupplierTermType };
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  /** Net purchases of the period (volume rebates); 0 for fees. */
+  readonly basisPaisa: number;
+  readonly amountPaisa: number;
+  readonly settledPaisa: number;
+  readonly outstandingPaisa: number;
+  readonly journalEntryId: string | null;
+  readonly createdAt: string;
+}
+
+export interface AccrualRunDto {
+  readonly accrued: readonly RebateAccrualDto[];
+  /** Terms already accrued for the period, or that earned nothing. */
+  readonly skipped: number;
+}
+
+/** SRM-05: a claim against a supplier for the acting branch. */
+export const createSupplierClaimBodySchema = z.strictObject({
+  id: idSchema,
+  supplierId: idSchema,
+  type: z.enum(SUPPLIER_CLAIM_TYPES),
+  /** The document it is about, if any. */
+  refType: z.enum(["goods_receipt", "purchase_return", "shipment"]).nullable().default(null),
+  refId: idSchema.nullable().default(null),
+  amountPaisa: positivePaisaSchema,
+  description: textSchema(1000),
+});
+export type CreateSupplierClaimBody = z.input<typeof createSupplierClaimBodySchema>;
+
+export const acceptClaimBodySchema = z.strictObject({
+  acceptedPaisa: positivePaisaSchema,
+  note: nullableTextSchema(500).default(null),
+});
+
+export const settleClaimBodySchema = z.strictObject({ debitNoteId: idSchema });
+
+export const supplierClaimListQuerySchema = listQuerySchema({
+  sort: ["raisedAt", "number"],
+  defaultSort: "-raisedAt",
+  filters: {
+    branchId: idSchema.optional(),
+    supplierId: idSchema.optional(),
+    status: z.enum(SUPPLIER_CLAIM_STATUSES).optional(),
+    type: z.enum(SUPPLIER_CLAIM_TYPES).optional(),
+  },
+});
+
+export interface SupplierClaimDto {
+  readonly id: string;
+  readonly number: string;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly type: SupplierClaimType;
+  readonly refType: string | null;
+  readonly refId: string | null;
+  readonly amountPaisa: number;
+  readonly acceptedPaisa: number | null;
+  readonly status: SupplierClaimStatus;
+  readonly description: string;
+  readonly raisedAt: string;
+  readonly raisedBy: UserRefDto;
+  readonly decidedAt: string | null;
+  readonly decidedBy: UserRefDto | null;
+  readonly settledAt: string | null;
+  readonly settledBy: UserRefDto | null;
+  readonly debitNote: { readonly id: string; readonly number: string } | null;
+}
+
+/** A debit note for an allowance not covered by a claim or a rebate (price difference, etc.). */
+export const createDebitNoteBodySchema = z.strictObject({
+  id: idSchema,
+  supplierId: idSchema,
+  amountPaisa: positivePaisaSchema,
+  reason: textSchema(500),
+});
+export type CreateDebitNoteBody = z.input<typeof createDebitNoteBodySchema>;
+
+export const debitNoteListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "number"],
+  defaultSort: "-businessDate",
+  filters: {
+    supplierId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface DebitNoteDto {
+  readonly id: string;
+  readonly number: string;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly reason: string;
+  readonly amountPaisa: number;
+  readonly claim: { readonly id: string; readonly number: string } | null;
+  readonly rebateAccrualId: string | null;
+  readonly businessDate: string;
+  readonly journalEntryId: string | null;
+  readonly createdAt: string;
+  readonly createdBy: UserRefDto;
+}
+
+/**
+ * SRM-04: which calendar period a range is exactly — a whole month, quarter or year — or null.
+ * Accruals run per calendar period, so a rate or fee is never split across a partial one.
+ */
+export function calendarPeriodOf(from: string, to: string): TermPeriod | null {
+  const [fy, fm, fd] = from.split("-").map(Number) as [number, number, number];
+  const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
+  if (fd !== 1 || fy !== ty) return null;
+  const lastDay = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  if (td !== lastDay) return null;
+  if (fm === tm) return "month";
+  if (tm - fm === 2 && (fm - 1) % 3 === 0) return "quarter";
+  if (fm === 1 && tm === 12) return "year";
+  return null;
+}
+
+/**
+ * SRM-04: a volume rebate for a period's net purchases — the rate of the highest slab reached,
+ * on the whole amount, rounded half up to the paisa.
+ */
+export function volumeRebatePaisa(
+  basisPaisa: number,
+  slabs: readonly { readonly fromPaisa: number; readonly rateBp: number }[],
+): number {
+  if (basisPaisa <= 0) return 0;
+  let rateBp = 0;
+  for (const slab of slabs) if (basisPaisa >= slab.fromPaisa) rateBp = slab.rateBp;
+  return percentOf(paisa(basisPaisa), rateBp);
 }

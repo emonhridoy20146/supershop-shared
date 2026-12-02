@@ -95,6 +95,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "salaries",
   "utilities",
   "general_expenses",
+  // SRM-03/04/05 (D-135)
+  "rebates_receivable",
+  "supplier_income",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -129,6 +132,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     type: "asset",
     systemKey: "doubtful_debt_provision",
   },
+  {
+    code: "1220",
+    name: "Supplier rebates and claims receivable",
+    type: "asset",
+    systemKey: "rebates_receivable",
+  },
   { code: "1300", name: "Inventory", type: "asset", systemKey: "inventory" },
   {
     code: "1990",
@@ -149,6 +158,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "4200", name: "Sales returns", type: "income", systemKey: "sales_returns" },
   { code: "4300", name: "Cash rounding", type: "income", systemKey: "cash_rounding" },
   { code: "4900", name: "Other income", type: "income", systemKey: "other_income" },
+  {
+    code: "4910",
+    name: "Supplier rebates, claims and allowances",
+    type: "income",
+    systemKey: "supplier_income",
+  },
   { code: "5100", name: "Cost of goods sold", type: "expense", systemKey: "cogs" },
   {
     code: "5150",

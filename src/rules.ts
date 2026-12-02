@@ -328,6 +328,10 @@ export const BUSINESS_RULES = {
   NOT_QUOTED: "NOT_QUOTED",
   /** SRM-11: the person who prepared a price list cannot approve it. */
   SAME_PREPARER: "SAME_PREPARER",
+  /** SRM-04: accruals run for a whole calendar month, quarter or year. */
+  NOT_CALENDAR_PERIOD: "NOT_CALENDAR_PERIOD",
+  /** SRM-04: more would be settled than is outstanding. */
+  OVER_SETTLED: "OVER_SETTLED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

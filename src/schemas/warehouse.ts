@@ -391,6 +391,11 @@ export interface UnbinnedStockLineDto {
   readonly onHandMilli: number;
   readonly binnedMilli: number;
   readonly unbinnedMilli: number;
+  /**
+   * Of the unbinned units, those already on open put-away tasks; a manual task can take only
+   * `unbinnedMilli − openTaskMilli`. Always set by the API.
+   */
+  readonly openTaskMilli?: number;
 }
 
 export interface BinMoveDto {

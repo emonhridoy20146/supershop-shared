@@ -4,7 +4,13 @@
  * the client sends only what was chosen.
  */
 import { z } from "zod";
-import { businessDateSchema, idSchema, positiveMilliQtySchema, textSchema } from "./common";
+import {
+  bdMobileSchema,
+  businessDateSchema,
+  idSchema,
+  positiveMilliQtySchema,
+  textSchema,
+} from "./common";
 import {
   ORDER_FULFILMENTS,
   ORDER_PAYMENT_METHODS,
@@ -297,3 +303,31 @@ export interface StoreOrderDto {
   readonly note: string | null;
   readonly placedAt: string;
 }
+
+// ---------------------------------------------------------------------------------------------
+// ONL-12: orders keyed by staff (phone, WhatsApp, Facebook); ONL-09: the customer's orders
+
+export const STAFF_ORDER_SOURCES = ["phone", "whatsapp", "facebook"] as const;
+
+export const createStaffOrderBodySchema = z
+  .strictObject({
+    id: idSchema,
+    ...checkoutShape,
+    source: z.enum(STAFF_ORDER_SOURCES),
+    /** A known customer, or the caller's phone and name (a new customer is made). */
+    customerId: idSchema.optional(),
+    customer: z.strictObject({ phone: bdMobileSchema, name: textSchema(80) }).optional(),
+    lines: cartLinesSchema.refine((lines) => lines.length > 0, {
+      error: "Add at least one product",
+    }),
+  })
+  .refine(checkoutRefine, CHECKOUT_ERROR)
+  .refine((body) => (body.customerId === undefined) !== (body.customer === undefined), {
+    error: "Choose a customer or give the caller's phone and name",
+    path: ["customer"],
+  });
+
+export const storeOrderListQuerySchema = z.strictObject({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});

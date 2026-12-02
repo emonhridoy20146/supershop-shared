@@ -344,6 +344,12 @@ export const BUSINESS_RULES = {
   CONSIGNMENT_PERIOD: "CONSIGNMENT_PERIOD",
   /** SRM-09: nothing was sold or used up since the last settlement. */
   NOTHING_TO_SETTLE: "NOTHING_TO_SETTLE",
+  /** FIN-02: depreciation runs go forward month by month and never into the future. */
+  DEPRECIATION_PERIOD: "DEPRECIATION_PERIOD",
+  /** FIN-02: the asset is no longer in use (disposed of or written off). */
+  ASSET_NOT_ACTIVE: "ASSET_NOT_ACTIVE",
+  /** FIN-09: instalments are paid in order, once. */
+  LOAN_INSTALMENT: "LOAN_INSTALMENT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

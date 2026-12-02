@@ -99,6 +99,13 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "rebates_receivable",
   "supplier_income",
   "consignment_payable",
+  // FIN-02/09 (D-139)
+  "fixed_assets",
+  "accumulated_depreciation",
+  "loans_payable",
+  "depreciation",
+  "loan_interest",
+  "asset_disposal",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -149,6 +156,13 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "1400", name: "Input VAT", type: "asset", systemKey: "input_vat" },
   { code: "1500", name: "Advances to suppliers", type: "asset", systemKey: "supplier_advances" },
   { code: "1600", name: "Advances to staff", type: "asset", systemKey: "staff_advances" },
+  { code: "1700", name: "Fixed assets", type: "asset", systemKey: "fixed_assets" },
+  {
+    code: "1790",
+    name: "Accumulated depreciation",
+    type: "asset",
+    systemKey: "accumulated_depreciation",
+  },
   { code: "2100", name: "Accounts payable", type: "liability", systemKey: "accounts_payable" },
   {
     code: "2150",
@@ -158,6 +172,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "2200", name: "Output VAT", type: "liability", systemKey: "output_vat" },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
+  { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
   { code: "3100", name: "Owner's capital", type: "equity", systemKey: "capital" },
   { code: "3200", name: "Owner's drawings", type: "equity", systemKey: "drawings" },
   { code: "3300", name: "Retained earnings", type: "equity", systemKey: "retained_earnings" },
@@ -170,6 +185,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Supplier rebates, claims and allowances",
     type: "income",
     systemKey: "supplier_income",
+  },
+  {
+    code: "4920",
+    name: "Gain or loss on asset disposal",
+    type: "income",
+    systemKey: "asset_disposal",
   },
   { code: "5100", name: "Cost of goods sold", type: "expense", systemKey: "cogs" },
   {
@@ -190,6 +211,8 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "6100", name: "Rent", type: "expense", systemKey: "rent" },
   { code: "6200", name: "Salaries and wages", type: "expense", systemKey: "salaries" },
   { code: "6300", name: "Electricity, water and gas", type: "expense", systemKey: "utilities" },
+  { code: "6400", name: "Depreciation", type: "expense", systemKey: "depreciation" },
+  { code: "6500", name: "Loan interest", type: "expense", systemKey: "loan_interest" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];
 

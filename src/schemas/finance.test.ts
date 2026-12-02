@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   capitalisedShare,
+  createFixedAssetBodySchema,
   createLandedCostBodySchema,
+  createLoanBodySchema,
+  depreciationThrough,
+  disposeFixedAssetBodySchema,
+  loanSchedule,
+  monthsInclusive,
   previewLandedCostBodySchema,
 } from "./finance";
 
@@ -61,5 +67,123 @@ describe("landed cost (FIN-01)", () => {
         ],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("depreciation (FIN-02, FIN-14)", () => {
+  const van = {
+    basisPaisa: 1_200_000,
+    salvagePaisa: 200_000,
+    method: "straight_line" as const,
+    lifeMonths: 36,
+    rateBp: null,
+    startMonth: "2026-01",
+  };
+
+  it("spreads cost less salvage evenly and lands exactly on salvage", () => {
+    expect(monthsInclusive("2026-01", "2026-03")).toBe(3);
+    expect(monthsInclusive("2026-11", "2027-02")).toBe(4);
+    expect(depreciationThrough(van, "2025-12")).toBe(0);
+    // ৳10,000 over 36 months: ৳277.78 a month.
+    expect(depreciationThrough(van, "2026-01")).toBe(27_778);
+    expect(depreciationThrough(van, "2026-12")).toBe(333_333);
+    expect(depreciationThrough(van, "2028-12")).toBe(1_000_000);
+    expect(depreciationThrough(van, "2031-06")).toBe(1_000_000);
+  });
+
+  it("takes rate ÷ 12 of the book value each month on reducing balance", () => {
+    const fridge = {
+      basisPaisa: 100_000,
+      salvagePaisa: 0,
+      method: "reducing_balance" as const,
+      lifeMonths: null,
+      rateBp: 2400,
+      startMonth: "2026-01",
+    };
+    // 2 % a month: ৳20.00, then ৳19.60.
+    expect(depreciationThrough(fridge, "2026-01")).toBe(2000);
+    expect(depreciationThrough(fridge, "2026-02")).toBe(3960);
+    expect(depreciationThrough({ ...fridge, salvagePaisa: 99_000 }, "2026-12")).toBe(1000);
+  });
+
+  it("depreciates the tax book by rate on the capped cost", () => {
+    // A ৳40 lakh car capped at ৳25 lakh, 20 % a year straight line: ৳41,666.67 a month.
+    const tax = {
+      basisPaisa: 250_000_000,
+      salvagePaisa: 0,
+      method: "straight_line" as const,
+      lifeMonths: null,
+      rateBp: 2000,
+      startMonth: "2026-07",
+    };
+    expect(depreciationThrough(tax, "2026-07")).toBe(4_166_667);
+    expect(depreciationThrough(tax, "2031-06")).toBe(250_000_000);
+    expect(depreciationThrough(tax, "2035-06")).toBe(250_000_000);
+  });
+});
+
+describe("loan schedule (FIN-09)", () => {
+  it("repays equal principal with a month's interest on the balance", () => {
+    const rows = loanSchedule({
+      principalPaisa: 100_000,
+      rateBp: 1200,
+      termMonths: 3,
+      startOn: "2026-01-31",
+    });
+    expect(rows).toEqual([
+      { installmentNo: 1, dueOn: "2026-02-28", principalPaisa: 33_334, interestPaisa: 1000 },
+      { installmentNo: 2, dueOn: "2026-03-31", principalPaisa: 33_333, interestPaisa: 667 },
+      { installmentNo: 3, dueOn: "2026-04-30", principalPaisa: 33_333, interestPaisa: 333 },
+    ]);
+    expect(
+      loanSchedule({ principalPaisa: 50_000, rateBp: 0, termMonths: 2, startOn: "2026-05-10" }),
+    ).toEqual([
+      { installmentNo: 1, dueOn: "2026-06-10", principalPaisa: 25_000, interestPaisa: 0 },
+      { installmentNo: 2, dueOn: "2026-07-10", principalPaisa: 25_000, interestPaisa: 0 },
+    ]);
+  });
+
+  it("checks asset and loan requests", () => {
+    const asset = {
+      id: ID,
+      code: "FA-001",
+      name: "Delivery van",
+      category: "Vehicles",
+      branchId: ID,
+      acquiredOn: "2026-01-15",
+      costPaisa: 1_200_000,
+      method: "straight_line",
+      lifeMonths: 36,
+      funding: { source: "capital" },
+    };
+    expect(createFixedAssetBodySchema.parse(asset)).toMatchObject({
+      salvagePaisa: 0,
+      rateBp: null,
+    });
+    expect(
+      createFixedAssetBodySchema.safeParse({ ...asset, method: "reducing_balance" }).success,
+    ).toBe(false);
+    expect(createFixedAssetBodySchema.safeParse({ ...asset, taxRateBp: 2000 }).success).toBe(false);
+    expect(
+      disposeFixedAssetBodySchema.safeParse({
+        status: "disposed",
+        disposedOn: "2026-06-01",
+        proceedsPaisa: 500,
+        reason: "Sold",
+      }).success,
+    ).toBe(false);
+    expect(
+      createLoanBodySchema.safeParse({
+        id: ID,
+        code: "LN-1",
+        type: "bank_loan",
+        lender: "Sonali Bank",
+        principalPaisa: 100_000,
+        rateBp: 900,
+        startOn: "2026-01-01",
+        termMonths: 12,
+        cashAccountId: ID2,
+      }).success,
+    ).toBe(true);
   });
 });

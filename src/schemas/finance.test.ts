@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  createWithholdingRuleBodySchema,
+  withholdingDepositDue,
+  withholdingRateBp,
   budgetVariance,
   capitalisedShare,
   createCostCentreBodySchema,
@@ -292,6 +295,49 @@ describe("budgets, cost centres and petty cash (FIN-04, 05, 11)", () => {
     expect(
       pettyCashEntryBodySchema.safeParse({ id: ID, type: "spend", amountPaisa: 500, accountId: ID })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("withholding at source (FIN-08, FIN-18)", () => {
+  const vds = { type: "vds" as const, rateBp: 500, higherRateBp: 750 };
+  it("takes the higher rate without the right identity or outside a bank", () => {
+    const fine = { supplierHasBin: true, supplierHasTin: false, viaBank: true };
+    expect(withholdingRateBp(vds, fine)).toBe(500);
+    expect(withholdingRateBp(vds, { ...fine, supplierHasBin: false })).toBe(750);
+    expect(withholdingRateBp(vds, { ...fine, viaBank: false })).toBe(750);
+    expect(withholdingRateBp({ ...vds, type: "tds" }, fine)).toBe(750);
+    expect(withholdingRateBp({ ...vds, higherRateBp: null }, { ...fine, viaBank: false })).toBe(
+      500,
+    );
+  });
+
+  it("is due by the 15th of the next month", () => {
+    expect(withholdingDepositDue("2026-11-30")).toBe("2026-12-15");
+    expect(withholdingDepositDue("2026-12-01")).toBe("2027-01-15");
+  });
+
+  it("checks rules", () => {
+    const rule = {
+      id: ID,
+      type: "vds",
+      name: "Transport VDS",
+      rateBp: 1000,
+      appliesTo: { scope: "suppliers", supplierIds: [ID2] },
+      validFrom: "2026-07-01",
+    };
+    expect(createWithholdingRuleBodySchema.parse(rule)).toMatchObject({
+      higherRateBp: null,
+      thresholdPaisa: 0,
+    });
+    expect(createWithholdingRuleBodySchema.safeParse({ ...rule, higherRateBp: 500 }).success).toBe(
+      false,
+    );
+    expect(
+      createWithholdingRuleBodySchema.safeParse({
+        ...rule,
+        appliesTo: { scope: "suppliers", supplierIds: [] },
+      }).success,
     ).toBe(false);
   });
 });

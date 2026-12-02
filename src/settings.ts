@@ -491,6 +491,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(60),
     defaultValue: 3,
   }),
+  "purchasing.withholdingEnabled": define({
+    label: "Withhold VAT and tax at source (VDS/TDS)",
+    description:
+      "Switch on when the business is a withholding entity: supplier payments then apply the withholding rules (FIN-08).",
+    group: "purchasing",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
   "purchasing.documentExpiryNoticeDays": define({
     label: "Supplier document expiry notice (days)",
     description:

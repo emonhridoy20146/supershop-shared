@@ -954,3 +954,180 @@ export interface PettyCashEntryDto {
   readonly createdAt: string;
   readonly createdBy: UserRefDto;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.14: withholding (FIN-08), year-end (FIN-10), auditor and accounting export (FIN-12,
+// INT-08)
+
+export const withholdingAppliesToSchema = z.discriminatedUnion("scope", [
+  /** Every supplier payment. */
+  z.strictObject({ scope: z.literal("all_suppliers") }),
+  /** Payments to these suppliers (a transporter, a landlord, a contractor …). */
+  z.strictObject({
+    scope: z.literal("suppliers"),
+    supplierIds: z.array(idSchema).min(1).max(500),
+    /** What the payments are for, shown on the certificate (e.g. "Transport service"). */
+    service: textSchema(80).optional(),
+  }),
+]);
+export type WithholdingAppliesTo = z.output<typeof withholdingAppliesToSchema>;
+
+export const createWithholdingRuleBodySchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(WITHHOLDING_TYPES),
+    name: textSchema(120),
+    rateBp: z.int().min(0).max(10_000),
+    /** FIN-18: when the supplier has no BIN (VDS) or TIN (TDS), or is paid outside a bank. */
+    higherRateBp: z.int().min(0).max(10_000).nullable().default(null),
+    appliesTo: withholdingAppliesToSchema,
+    /** Payments below this are not withheld. */
+    thresholdPaisa: nonNegativePaisaSchema.default(paisa(0)),
+    /** A liability account; default VDS payable (2210) or TDS payable (2220). */
+    payableAccountId: idSchema.nullable().default(null),
+    validFrom: businessDateSchema,
+    validTo: businessDateSchema.nullable().default(null),
+  })
+  .refine((body) => body.higherRateBp === null || body.higherRateBp >= body.rateBp, {
+    error: "The higher rate cannot be below the rate",
+    path: ["higherRateBp"],
+  })
+  .refine((body) => body.validTo === null || body.validTo >= body.validFrom, {
+    error: "Ends before it starts",
+    path: ["validTo"],
+  });
+
+export const updateWithholdingRuleBodySchema = z
+  .strictObject({
+    name: textSchema(120).optional(),
+    validTo: businessDateSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export const withholdingRuleListQuerySchema = z.strictObject({
+  type: z.enum(WITHHOLDING_TYPES).optional(),
+  status: z.enum(["active", "inactive", "all"]).default("active"),
+  supplierId: idSchema.optional(),
+});
+
+export interface WithholdingRuleDto {
+  readonly id: string;
+  readonly type: WithholdingType;
+  readonly name: string;
+  readonly rateBp: number;
+  readonly higherRateBp: number | null;
+  readonly appliesTo: WithholdingAppliesTo;
+  readonly thresholdPaisa: number;
+  readonly payableAccount: { readonly id: string; readonly code: string; readonly name: string };
+  readonly validFrom: string;
+  readonly validTo: string | null;
+  readonly isActive: boolean;
+}
+
+/**
+ * FIN-08/18: the rate a payment is withheld at — the higher rate when the supplier lacks the
+ * identity the type needs (BIN for VDS, TIN for TDS) or is paid in cash, else the rate.
+ */
+export function withholdingRateBp(
+  rule: {
+    readonly type: WithholdingType;
+    readonly rateBp: number;
+    readonly higherRateBp: number | null;
+  },
+  payment: {
+    readonly supplierHasBin: boolean;
+    readonly supplierHasTin: boolean;
+    readonly viaBank: boolean;
+  },
+): number {
+  const lacksId = rule.type === "vds" ? !payment.supplierHasBin : !payment.supplierHasTin;
+  return rule.higherRateBp !== null && (lacksId || !payment.viaBank)
+    ? rule.higherRateBp
+    : rule.rateBp;
+}
+
+/** FIN-18: withheld money is deposited by the 15th of the month after the deduction. */
+export function withholdingDepositDue(businessDate: string): string {
+  return `${addMonths(`${businessDate.slice(0, 7)}-01`, 1).slice(0, 7)}-15`;
+}
+
+export const withholdingListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "depositDueOn"],
+  defaultSort: "-businessDate",
+  filters: {
+    type: z.enum(WITHHOLDING_TYPES).optional(),
+    supplierId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    status: z.enum(["due", "deposited", "all"]).default("all"),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const depositWithholdingsBodySchema = z.strictObject({
+  withholdingIds: z.array(idSchema).min(1).max(500),
+  /** The treasury challan (or A-challan) number. */
+  challanNo: textSchema(60),
+  depositedOn: businessDateSchema.optional(),
+  /** The bank account the deposit was paid from. */
+  cashAccountId: idSchema,
+});
+
+export interface WithholdingDto {
+  readonly id: string;
+  readonly type: WithholdingType;
+  readonly rule: { readonly id: string; readonly name: string };
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly supplierPayment: { readonly id: string; readonly number: string } | null;
+  readonly businessDate: string;
+  readonly basePaisa: number;
+  readonly rateBp: number;
+  readonly amountPaisa: number;
+  readonly certificateNo: string | null;
+  readonly depositDueOn: string;
+  readonly depositedOn: string | null;
+  readonly challanNo: string | null;
+  /** Not deposited and past its due day. */
+  readonly overdue: boolean;
+  readonly voided: boolean;
+}
+
+export const FISCAL_YEAR_STEPS = ["start_closing", "close"] as const;
+
+export interface FiscalYearDto {
+  readonly startYear: number;
+  readonly label: string;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly status: FiscalYearStatus;
+  /** Net profit of the year (income − expenses), all branches. */
+  readonly profitPaisa: number;
+  readonly closingEntryId: string | null;
+  readonly closedAt: string | null;
+  readonly closedBy: UserRefDto | null;
+}
+
+export const fiscalYearStepBodySchema = z.strictObject({
+  reason: textSchema(300).optional(),
+});
+
+/** FIN-12 / INT-08: a period of the books to export. */
+export const bookExportQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+  })
+  .refine((query) => query.from <= query.to, { error: "Ends before it starts", path: ["to"] });
+
+export const ACCOUNTING_EXPORT_FORMATS = ["tally_xml", "xlsx"] as const;
+export const accountingExportQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+    format: z.enum(ACCOUNTING_EXPORT_FORMATS).default("xlsx"),
+  })
+  .refine((query) => query.from <= query.to, { error: "Ends before it starts", path: ["to"] });

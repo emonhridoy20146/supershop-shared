@@ -48,6 +48,8 @@ export const DOCUMENT_TYPES = [
   "debit_note",
   "asn",
   "consignment_settlement",
+  "vds_certificate",
+  "tds_certificate",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -91,6 +93,8 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   debit_note: "Debit note to a supplier",
   asn: "Advance shipping notice",
   consignment_settlement: "Consignment settlement",
+  vds_certificate: "VDS certificate (Mushak-6.6)",
+  tds_certificate: "Tax deduction certificate",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -127,6 +131,8 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   debit_note: "DBN",
   asn: "ASN",
   consignment_settlement: "CSG",
+  vds_certificate: "VDS",
+  tds_certificate: "TDS",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

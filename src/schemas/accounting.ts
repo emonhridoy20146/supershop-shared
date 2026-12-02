@@ -106,6 +106,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "depreciation",
   "loan_interest",
   "asset_disposal",
+  // FIN-08 (D-142)
+  "vds_payable",
+  "tds_payable",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -171,6 +174,18 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "consignment_payable",
   },
   { code: "2200", name: "Output VAT", type: "liability", systemKey: "output_vat" },
+  {
+    code: "2210",
+    name: "VAT deducted at source payable",
+    type: "liability",
+    systemKey: "vds_payable",
+  },
+  {
+    code: "2220",
+    name: "Tax deducted at source payable",
+    type: "liability",
+    systemKey: "tds_payable",
+  },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
   { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
   { code: "3100", name: "Owner's capital", type: "equity", systemKey: "capital" },
@@ -370,6 +385,11 @@ export const createSupplierPaymentBodySchema = z
     note: textSchema(500).optional(),
     cheque: issuedChequeInputSchema.optional(),
     allocations: allocationsSchema.default([]),
+    /**
+     * FIN-08: withholding rules to apply (when withholding is switched on). The amount above is
+     * what is settled with the supplier; the cash paid is that less what is withheld.
+     */
+    withholdingRuleIds: z.array(idSchema).max(4).default([]),
   })
   .refine((body) => (body.method === "cheque") === (body.cheque !== undefined), {
     error: "Give the cheque details for a cheque payment, and only then",
@@ -437,6 +457,10 @@ export interface SupplierPaymentDto {
   readonly voidedAt: string | null;
   readonly voidedBy: UserRefDto | null;
   readonly voidReason: string | null;
+  /** FIN-08: withheld at source from this payment. Always set by the API. */
+  readonly withheldPaisa?: number;
+  /** FIN-08: what left the cash account (amount − withheld). Always set by the API. */
+  readonly paidPaisa?: number;
 }
 
 export type SupplierPaymentListItemDto = Omit<SupplierPaymentDto, "allocations">;

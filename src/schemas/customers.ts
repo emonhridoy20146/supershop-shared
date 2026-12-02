@@ -848,3 +848,8 @@ export interface CreditProvisionDto extends CreditProvisionPreviewDto {
 export function provisionFor(outstandingPaisa: Paisa, rateBp: number): Paisa {
   return percentOf(outstandingPaisa, rateBp);
 }
+
+/** CRD-17: the hashed, expiring link in the monthly statement SMS (public, D-125). */
+export const statementTokenParamSchema = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, { error: "Invalid link" }),
+});

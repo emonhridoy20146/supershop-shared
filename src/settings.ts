@@ -183,6 +183,32 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: true,
   }),
+  "credit.activitySms": define({
+    label: "SMS after credit sales and payments",
+    description:
+      "Credit customers get an SMS with the amount and their new balance after every credit sale and every payment (CRD-16).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "credit.monthlyStatementSms": define({
+    label: "Monthly statement by SMS",
+    description:
+      "On the 1st, every credit customer with a balance or activity last month gets the month's figures and a link to the full statement (CRD-17).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "credit.statementLinkDays": define({
+    label: "Statement link valid for (days)",
+    description: "How long the statement link in the monthly SMS works.",
+    group: "credit",
+    branchOverride: false,
+    schema: z.int().min(1).max(90),
+    defaultValue: 30,
+  }),
   "credit.provisionRatesBp": define({
     label: "Doubtful-debt provision rates",
     description:

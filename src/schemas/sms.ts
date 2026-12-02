@@ -27,6 +27,9 @@ export const SMS_TEMPLATE_KEYS = [
   "due_reminder",
   "receipt_link",
   "owner_daily_summary",
+  "credit_sale",
+  "credit_payment",
+  "credit_statement",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -82,6 +85,30 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "date", "sales", "bills", "cash", "receivable"],
     defaultBody:
       "{shop} {date}: sales {sales} in {bills} bills, cash in hand {cash}, receivable {receivable}.",
+  },
+  /** CRD-16 */
+  credit_sale: {
+    label: "Credit sale",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "invoice", "amount", "balance", "due_date"],
+    defaultBody:
+      "{shop}: {name}, bill {invoice} of {amount} is on your account. Balance now {balance}, due {due_date}.",
+  },
+  /** CRD-16 */
+  credit_payment: {
+    label: "Credit payment received",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "receipt", "amount", "balance"],
+    defaultBody:
+      "{shop}: Received {amount} from {name} (receipt {receipt}). Balance now {balance}. Thank you.",
+  },
+  /** CRD-17 */
+  credit_statement: {
+    label: "Monthly credit statement",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "month", "opening", "purchases", "payments", "balance", "link"],
+    defaultBody:
+      "{shop} statement {month}: opening {opening}, purchases {purchases}, paid {payments}, balance {balance}. {link}",
   },
 };
 

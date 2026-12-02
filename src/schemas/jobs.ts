@@ -21,6 +21,8 @@ export const JOB_NAMES = [
   "pos-signals",
   "vat-input-credit",
   "owner-daily-sms",
+  "credit-activity-sms",
+  "credit-monthly-statements",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

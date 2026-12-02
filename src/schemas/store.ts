@@ -321,6 +321,8 @@ export interface StoreQuoteDto {
   /** ONL-21 / ONL-20. Always set by the API. */
   readonly speed?: DeliverySpeed;
   readonly etaAt?: string | null;
+  /** VAT-22: the VAT inside the delivery fee. Always set by the API. */
+  readonly deliveryVatPaisa?: number;
   readonly problems: readonly {
     readonly code: CheckoutProblem;
     readonly message: string;
@@ -353,6 +355,8 @@ export interface StoreOrderDto {
   /** ONL-21 / ONL-20. Always set by the API. */
   readonly speed?: DeliverySpeed;
   readonly etaAt?: string | null;
+  /** VAT-22: the VAT inside the delivery fee (the sale's once packed). Always set by the API. */
+  readonly deliveryVatPaisa?: number;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

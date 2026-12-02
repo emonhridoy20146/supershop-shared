@@ -355,6 +355,8 @@ export interface OrderDto {
   readonly substitutionPreference?: SubstitutionPreference;
   /** ONL-21. Always set by the API. */
   readonly speed?: DeliverySpeed;
+  /** VAT-22: the VAT inside the delivery fee (the sale's once packed). Always set by the API. */
+  readonly deliveryVatPaisa?: number;
   /** ONL-20: when the order is expected (delivery) or ready (pickup). Always set by the API. */
   readonly etaAt?: string | null;
   /** ONL-20: when the customer was told it is late. Always set by the API. */

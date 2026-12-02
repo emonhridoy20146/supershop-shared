@@ -166,6 +166,50 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(15).max(1440),
     defaultValue: 60,
   }),
+  "online.handoverHours": define({
+    label: "Hand over to delivery within (hours)",
+    description:
+      "Digital Commerce Guidelines: an order is handed to delivery within this many hours of being placed; later orders are flagged (ONL-33).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(240),
+    defaultValue: 48,
+  }),
+  "online.deliveryDaysLocal": define({
+    label: "Deliver within (days, same city)",
+    description: "Digital Commerce Guidelines: delivery deadline in the shop's own area (ONL-33).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(30),
+    defaultValue: 5,
+  }),
+  "online.deliveryDaysOther": define({
+    label: "Deliver within (days, other districts)",
+    description:
+      "Digital Commerce Guidelines: delivery deadline to another district (courier, ONL-18) (ONL-33).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(60),
+    defaultValue: 10,
+  }),
+  "online.advanceRefundDays": define({
+    label: "Refund an advance within (days)",
+    description:
+      "Digital Commerce Guidelines: an advance paid for an order not delivered is refunded within this many days (ONL-33; applies once online payment is on, ONL-14).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(30),
+    defaultValue: 10,
+  }),
+  "online.advanceCapNotReadyBp": define({
+    label: "Largest advance for goods not in stock",
+    description:
+      "Digital Commerce Guidelines: for goods not ready to deliver, at most this share of the price may be taken in advance (ONL-33).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 1_000,
+  }),
   "online.riderCashLimitPaisa": define({
     label: "Cash a rider may hold",
     description:

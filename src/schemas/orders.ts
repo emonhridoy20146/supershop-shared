@@ -359,6 +359,11 @@ export interface OrderDto {
   readonly etaAt?: string | null;
   /** ONL-20: when the customer was told it is late. Always set by the API. */
   readonly delayNotifiedAt?: string | null;
+  /** ONL-33: guideline deadlines — hand over to delivery, and deliver. Always set by the API. */
+  readonly handoverBy?: string | null;
+  readonly deliverBy?: string | null;
+  /** ONL-33: deadlines passed while the order was still open. Always set by the API. */
+  readonly overdue?: readonly ("handover" | "delivery")[];
   /** ONL-31: the rider's request to take it back. Always set by the API. */
   readonly returnRequest?: {
     readonly reason: OrderReturnReason;
@@ -428,4 +433,24 @@ export interface OrderRiderDto {
   readonly phone: string | null;
   /** Orders out for delivery with this person now. */
   readonly outForDelivery: number;
+}
+
+/**
+ * ONL-33 (Digital Commerce Guidelines): the most that may be taken in advance for an order whose
+ * goods are not ready to deliver — `capBp` of the price, rounded down to the paisa.
+ */
+export function maxAdvanceNotReadyPaisa(totalPaisa: number, capBp: number): number {
+  if (totalPaisa <= 0 || capBp <= 0) return 0;
+  return Number((BigInt(totalPaisa) * BigInt(Math.min(capBp, 10_000))) / 10_000n);
+}
+
+/** ONL-33: the guideline deadlines of an order placed at `placedAt`. */
+export function commerceDeadlines(
+  placedAt: Date,
+  rules: { handoverHours: number; deliveryDays: number },
+): { handoverBy: Date; deliverBy: Date } {
+  return {
+    handoverBy: new Date(placedAt.getTime() + rules.handoverHours * 3_600_000),
+    deliverBy: new Date(placedAt.getTime() + rules.deliveryDays * 86_400_000),
+  };
 }

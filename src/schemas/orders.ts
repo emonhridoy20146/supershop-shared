@@ -260,3 +260,24 @@ export interface CodSettlementDto {
   }[];
   readonly totalPaisa: number;
 }
+
+/** `GET /orders/cod-held`: cash on delivery a rider has taken and not yet handed in (ONL-08). */
+export interface CodHeldDto {
+  readonly orderId: string;
+  readonly number: string;
+  readonly branchId: string;
+  readonly assignedTo: { readonly id: string; readonly name: string } | null;
+  readonly codCollectedPaisa: number;
+  readonly deliveredAt: string | null;
+}
+
+/** `GET /orders/riders?branchId`: who can be assigned a delivery at the branch (ONL-08). */
+export const orderRidersQuerySchema = z.strictObject({ branchId: idSchema });
+
+export interface OrderRiderDto {
+  readonly id: string;
+  readonly name: string;
+  readonly phone: string | null;
+  /** Orders out for delivery with this person now. */
+  readonly outForDelivery: number;
+}

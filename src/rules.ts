@@ -250,6 +250,14 @@ export const BUSINESS_RULES = {
   SMS_TEMPLATE_INVALID: "SMS_TEMPLATE_INVALID",
   /** ONL-02…04: the order cannot be placed as it is; `details.problems` says why. */
   CHECKOUT_BLOCKED: "CHECKOUT_BLOCKED",
+  /** ONL-06: every line must be picked, shorted, substituted or removed before packing. */
+  ORDER_NOT_PICKED: "ORDER_NOT_PICKED",
+  /** ONL-07: the order cannot become a sale as it stands (stock, credit, prices); see details. */
+  ORDER_NOT_BILLABLE: "ORDER_NOT_BILLABLE",
+  /** ONL-08: the cash taken does not match what is due. */
+  COD_MISMATCH: "COD_MISMATCH",
+  /** ONL-08: the person cannot deliver for this branch. */
+  RIDER_INVALID: "RIDER_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

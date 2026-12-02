@@ -60,3 +60,10 @@ describe("online order workflow (ONL-05)", () => {
     for (const status of ORDER_STATUSES) expect(canMoveOrder(status, status)).toBe(false);
   });
 });
+
+describe("online orders after packing (D-122)", () => {
+  it("are returned, never cancelled", () => {
+    expect(canMoveOrder("packed", "returned")).toBe(true);
+    expect(canMoveOrder("packed", "cancelled")).toBe(false);
+  });
+});

@@ -2,6 +2,17 @@
  * Online orders (ONL-01…13, phase 5): delivery zones and slots, carts, orders and their items and
  * events, storefront banners. Stored values: add new ones, never rename one.
  */
+import { z } from "zod";
+import {
+  businessDateSchema,
+  idSchema,
+  isOrderedDateRange,
+  listQuerySchema,
+  nonNegativeMilliQtySchema,
+  nonNegativePaisaSchema,
+  ORDERED_RANGE_ERROR,
+  textSchema,
+} from "./common";
 
 /** ONL-05: the order's life. */
 export const ORDER_STATUSES = [
@@ -27,12 +38,15 @@ export const ORDER_STATUS_LABELS: Readonly<Record<OrderStatus, string>> = {
   returned: "Returned",
 };
 
-/** The moves the workflow allows (ONL-05); a pickup order goes from packed to delivered. */
+/**
+ * The moves the workflow allows (ONL-05). A pickup order goes from packed to delivered. Packing
+ * makes the sale (ONL-07), so from then on the order is returned, not cancelled (D-122).
+ */
 export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
   placed: ["confirmed", "cancelled"],
   confirmed: ["picking", "cancelled"],
   picking: ["packed", "cancelled"],
-  packed: ["out_for_delivery", "delivered", "cancelled"],
+  packed: ["out_for_delivery", "delivered", "returned"],
   out_for_delivery: ["delivered", "returned"],
   delivered: ["returned"],
   cancelled: [],
@@ -88,3 +102,161 @@ export const WEEKDAY_LABELS = [
   "Friday",
   "Saturday",
 ] as const;
+
+// ---------------------------------------------------------------------------------------------
+// The staff side (ONL-05…10, 12; task 5.5)
+
+/** Board filter: one status, or every order still being worked on. */
+export const ORDER_BOARD_FILTERS = [...ORDER_STATUSES, "open"] as const;
+
+/** Statuses still to be worked on. */
+export const OPEN_ORDER_STATUSES = [
+  "placed",
+  "confirmed",
+  "picking",
+  "packed",
+  "out_for_delivery",
+] as const;
+
+export const orderListQuerySchema = listQuerySchema({
+  sort: ["placedAt", "slotDate"],
+  defaultSort: "-placedAt",
+  filters: {
+    branchId: idSchema.optional(),
+    status: z.enum(ORDER_BOARD_FILTERS).optional(),
+    fulfilment: z.enum(ORDER_FULFILMENTS).optional(),
+    source: z.enum(ORDER_SOURCES).optional(),
+    assignedTo: idSchema.optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export const orderNoteBodySchema = z.strictObject({ note: textSchema(300).optional() });
+
+export const cancelOrderBodySchema = z.strictObject({ reason: textSchema(300) });
+
+/** ONL-06: what was picked for each line; a substitute replaces the line's product. */
+export const pickOrderBodySchema = z.strictObject({
+  lines: z
+    .array(
+      z.strictObject({
+        itemId: idSchema,
+        pickedMilli: nonNegativeMilliQtySchema,
+        substituteVariantId: idSchema.nullable().default(null),
+        note: textSchema(200).optional(),
+      }),
+    )
+    .min(1)
+    .max(200)
+    .refine((lines) => new Set(lines.map((line) => line.itemId)).size === lines.length, {
+      error: "A line is listed twice",
+    }),
+});
+
+export const assignOrderBodySchema = z.strictObject({ userId: idSchema });
+
+/** ONL-08: the cash taken at the door (0 for a credit order). */
+export const deliverOrderBodySchema = z.strictObject({
+  codCollectedPaisa: nonNegativePaisaSchema,
+  note: textSchema(300).optional(),
+});
+
+export const returnOrderBodySchema = z.strictObject({
+  reason: textSchema(300),
+  /** Goods back on the shelf (default) or to the damaged location. */
+  restock: z.boolean().default(true),
+});
+
+/** ONL-08: cash on delivery handed in to the cashier's open shift. */
+export const codSettlementBodySchema = z.strictObject({
+  id: idSchema,
+  orderIds: z
+    .array(idSchema)
+    .min(1)
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "An order is listed twice" }),
+});
+
+export const codDueQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  assignedTo: idSchema.optional(),
+});
+
+export interface OrderItemDto {
+  readonly id: string;
+  readonly lineNo: number;
+  readonly variant: {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    readonly productName: string;
+    readonly unitCode: string;
+  };
+  readonly qtyMilli: number;
+  readonly pickedMilli: number | null;
+  readonly unitPricePaisa: number;
+  readonly lineTotalPaisa: number;
+  readonly substitute: { readonly id: string; readonly sku: string; readonly name: string } | null;
+  readonly status: OrderItemStatus;
+  readonly note: string | null;
+}
+
+export interface OrderEventDto {
+  readonly status: OrderStatus;
+  readonly note: string | null;
+  readonly actor: { readonly id: string; readonly name: string } | null;
+  readonly at: string;
+}
+
+export interface OrderDto {
+  readonly id: string;
+  readonly number: string;
+  readonly status: OrderStatus;
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  readonly customer: { readonly id: string; readonly code: string; readonly name: string };
+  readonly contactName: string;
+  readonly contactPhone: string;
+  readonly fulfilment: OrderFulfilment;
+  readonly address: Readonly<Record<string, unknown>> | null;
+  readonly zone: { readonly id: string; readonly name: string } | null;
+  readonly slotDate: string | null;
+  readonly slot: { readonly startTime: string; readonly endTime: string } | null;
+  readonly source: OrderSource;
+  readonly paymentMethod: OrderPaymentMethod;
+  readonly subtotalPaisa: number;
+  readonly discountPaisa: number;
+  readonly deliveryFeePaisa: number;
+  readonly pointsRedeemed: number;
+  readonly pointsValuePaisa: number;
+  readonly totalPaisa: number;
+  readonly couponCode: string | null;
+  readonly note: string | null;
+  /** The sale it became at packing (ONL-07). */
+  readonly sale: { readonly id: string; readonly invoiceNo: string } | null;
+  readonly assignedTo: { readonly id: string; readonly name: string } | null;
+  /** Cash on delivery the rider is to collect (after packing). */
+  readonly codDuePaisa: number;
+  readonly codCollectedPaisa: number | null;
+  readonly codSettledAt: string | null;
+  readonly items: readonly OrderItemDto[];
+  readonly events: readonly OrderEventDto[];
+  readonly placedAt: string;
+  readonly confirmedAt: string | null;
+  readonly packedAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly enteredBy: { readonly id: string; readonly name: string } | null;
+}
+
+export interface CodSettlementDto {
+  readonly id: string;
+  readonly shiftId: string;
+  readonly orders: readonly {
+    readonly id: string;
+    readonly number: string;
+    readonly codCollectedPaisa: number;
+  }[];
+  readonly totalPaisa: number;
+}

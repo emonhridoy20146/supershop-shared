@@ -15,6 +15,7 @@ import {
   nonNegativeMilliQtySchema,
   nullableTextSchema,
   positiveMilliQtySchema,
+  serialNoSchema,
   textSchema,
 } from "./common";
 import type { BatchRefDto, LocationRefDto, TransferStatus } from "./inventory";
@@ -900,4 +901,175 @@ export interface GatePassDto {
   readonly totalMilli: number;
   readonly dispatchedAt: string;
   readonly dispatchedBy: UserRefDto;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.5: bin cycle-count plans (WMS-10) and serials with warranty (WMS-11, CAT-15, POS-24)
+
+/** WMS-10: a branch's plans, one per ABC class; the list replaces the branch's plans. */
+export const countPlansBodySchema = z
+  .strictObject({
+    plans: z
+      .array(
+        z.strictObject({
+          abcClass: z.enum(ABC_CLASSES),
+          frequencyDays: z.int().min(1).max(366),
+          isActive: z.boolean().default(true),
+        }),
+      )
+      .max(3),
+  })
+  .refine((body) => new Set(body.plans.map((plan) => plan.abcClass)).size === body.plans.length, {
+    error: "One plan per class",
+    path: ["plans"],
+  });
+export type CountPlansBody = z.input<typeof countPlansBodySchema>;
+
+/** Runs a plan now: one cycle count per location that holds class stock (or the one named). */
+export const runCountPlanBodySchema = z.strictObject({
+  locationId: idSchema.nullable().default(null),
+});
+
+export interface CountPlanDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly abcClass: AbcClass;
+  readonly frequencyDays: number;
+  readonly isActive: boolean;
+  readonly lastRunAt: string | null;
+  /** When the plan is next due; now or earlier = due. */
+  readonly nextDueAt: string;
+  /** Products of the branch in this class today. */
+  readonly productCount: number;
+}
+
+export interface CountPlanRunDto {
+  readonly plan: CountPlanDto;
+  /** The cycle counts opened, one per location. */
+  readonly stockCounts: readonly {
+    readonly id: string;
+    readonly number: string;
+    readonly location: LocationRefDto;
+    readonly lineCount: number;
+  }[];
+  /** Locations skipped because a count is already open there. */
+  readonly skippedLocations: readonly LocationRefDto[];
+}
+
+/** WMS-10: a count's lines in bin walking order, for counting bin by bin. */
+export interface BinCountSheetLineDto {
+  /** Null: stock of the location outside its bins. */
+  readonly bin: BinRefDto | null;
+  readonly variant: LineVariantDto;
+  readonly batch: BatchRefDto | null;
+  readonly expectedMilli: number;
+}
+
+export interface BinCountSheetDto {
+  readonly stockCountId: string;
+  readonly number: string;
+  readonly location: LocationRefDto;
+  readonly lines: readonly BinCountSheetLineDto[];
+}
+
+/** WMS-11: serials of stock already on hand (opening stock, before tracking began). */
+export const registerSerialsBodySchema = z.strictObject({
+  variantId: idSchema,
+  branchId: idSchema.optional(),
+  serialNos: z
+    .array(serialNoSchema)
+    .min(1)
+    .max(5000)
+    .refine((list) => new Set(list).size === list.length, { error: "A serial is listed twice" }),
+  note: nullableTextSchema(300).default(null),
+});
+export type RegisterSerialsBody = z.input<typeof registerSerialsBodySchema>;
+
+export const correctSerialBodySchema = z.strictObject({
+  serialNo: serialNoSchema,
+  reason: textSchema(300),
+});
+
+/** Moves an in-stock serial to another branch (it travelled with a transfer). */
+export const moveSerialBodySchema = z.strictObject({
+  toBranchId: idSchema,
+  reason: textSchema(300),
+});
+
+export const serialListQuerySchema = listQuerySchema({
+  sort: ["serialNo", "createdAt", "soldOn"],
+  defaultSort: "-createdAt",
+  filters: {
+    branchId: idSchema.optional(),
+    variantId: idSchema.optional(),
+    status: z.enum(SERIAL_STATUSES).optional(),
+    /** Sold units whose warranty is still running (true) or over (false). */
+    inWarranty: booleanQuerySchema.optional(),
+  },
+});
+export type SerialListQuery = z.input<typeof serialListQuerySchema>;
+
+export const SERIAL_EVENTS = [
+  "received",
+  "registered",
+  "sold",
+  "returned",
+  "restocked",
+  "moved",
+  "corrected",
+  "scrapped",
+] as const;
+export type SerialEvent = (typeof SERIAL_EVENTS)[number];
+
+export interface SerialEventDto {
+  readonly event: SerialEvent;
+  readonly branch: BranchRefDto;
+  readonly refType: string | null;
+  readonly refId: string | null;
+  readonly note: string | null;
+  readonly at: string;
+  readonly by: UserRefDto | null;
+}
+
+export interface SerialDto {
+  readonly id: string;
+  readonly serialNo: string;
+  readonly variant: LineVariantDto;
+  readonly status: SerialStatus;
+  readonly branch: BranchRefDto;
+  readonly goodsReceipt: {
+    readonly id: string;
+    readonly number: string | null;
+    readonly supplierName: string;
+    readonly receivedOn: string;
+  } | null;
+  readonly sale: {
+    readonly id: string;
+    readonly invoiceNo: string;
+    readonly soldOn: string;
+  } | null;
+  readonly warrantyMonths: number | null;
+  readonly warrantyUntil: string | null;
+  /** Sold, with warranty running today. */
+  readonly inWarranty: boolean;
+  readonly createdAt: string;
+}
+
+export interface SerialDetailDto extends SerialDto {
+  readonly history: readonly SerialEventDto[];
+}
+
+/** POS-24: what the warranty slip prints for a sale. */
+export interface WarrantySlipDto {
+  readonly saleId: string;
+  readonly invoiceNo: string;
+  readonly soldOn: string;
+  readonly branch: BranchRefDto;
+  readonly customer: { readonly name: string; readonly phone: string | null } | null;
+  readonly lines: readonly {
+    readonly variant: LineVariantDto;
+    readonly serialNo: string;
+    readonly warrantyMonths: number | null;
+    readonly warrantyUntil: string | null;
+  }[];
 }

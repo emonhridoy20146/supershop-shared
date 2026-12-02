@@ -114,3 +114,19 @@ export function fiscalYearOf(
     label: startMonth === 1 ? `FY ${startYear}` : `FY ${startYear}-${yy(endYear)}`,
   };
 }
+
+/**
+ * A business date `months` calendar months later; a day the target month lacks becomes its last
+ * day (31 Jan + 1 month = 28/29 Feb). Used for warranty periods (CAT-15).
+ */
+export function addMonths(date: string, months: number): string {
+  assertBusinessDate(date);
+  if (!Number.isSafeInteger(months)) throw new RangeError("months must be an integer");
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  const index = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(index / 12);
+  const targetMonth = index - targetYear * 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const pad = (value: number, size: number) => String(value).padStart(size, "0");
+  return `${pad(targetYear, 4)}-${pad(targetMonth + 1, 2)}-${pad(Math.min(day, lastDay), 2)}`;
+}

@@ -49,6 +49,28 @@ describe("catalog schemas", () => {
     expect(barcodeCodeSchema.safeParse("INT-0001").success).toBe(true);
   });
 
+  it("tracks serials only on piece products, with a warranty of 1–120 months (CAT-15)", () => {
+    const variant = { id: ID, name: "Phone", pricePaisa: 50_000, mrpPaisa: null };
+    const phone = createProductBodySchema.parse({
+      ...product([variant]),
+      trackSerial: true,
+      warrantyMonths: 12,
+    });
+    expect(phone).toMatchObject({ trackSerial: true, warrantyMonths: 12 });
+    expect(createProductBodySchema.parse(product([variant]))).toMatchObject({
+      trackSerial: false,
+      warrantyMonths: null,
+    });
+    const weighed = createProductBodySchema.safeParse({
+      ...product([variant], "weight"),
+      trackSerial: true,
+    });
+    expect(weighed.error?.issues.some((issue) => issue.path[0] === "trackSerial")).toBe(true);
+    expect(
+      createProductBodySchema.safeParse({ ...product([variant]), warrantyMonths: 121 }).success,
+    ).toBe(false);
+  });
+
   it("keeps prices at or below the MRP and pieces whole", () => {
     const variant = { id: ID, name: "5 kg", pricePaisa: 50_000, mrpPaisa: 52_000 };
     expect(createProductBodySchema.safeParse(product([variant])).success).toBe(true);

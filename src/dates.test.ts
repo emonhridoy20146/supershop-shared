@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addBusinessDays,
+  addMonths,
   businessDateEnd,
   businessDateOf,
   businessDateStart,
@@ -129,5 +130,21 @@ describe("fiscalYearOf", () => {
     expect(() => fiscalYearOf("2026-07-01", 0)).toThrow(RangeError);
     expect(() => fiscalYearOf("2026-07-01", 13)).toThrow(RangeError);
     expect(() => fiscalYearOf("2026-07-01", 6.5)).toThrow(RangeError);
+  });
+});
+
+describe("addMonths (CAT-15 warranty)", () => {
+  it("adds calendar months and clamps to the month's last day", () => {
+    expect(addMonths("2026-12-02", 12)).toBe("2027-12-02");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(addMonths("2026-03-31", -1)).toBe("2026-02-28");
+    expect(addMonths("2026-06-15", 120)).toBe("2036-06-15");
+  });
+
+  it("refuses a bad date or part months", () => {
+    expect(() => addMonths("2026-02-30", 1)).toThrow();
+    expect(() => addMonths("2026-02-01", 1.5)).toThrow();
   });
 });

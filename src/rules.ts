@@ -306,6 +306,14 @@ export const BUSINESS_RULES = {
   TRANSFER_HAS_SHIPMENT: "TRANSFER_HAS_SHIPMENT",
   /** WMS-08: more would be forwarded than the receipt brought in. */
   CROSS_DOCK_QTY_EXCEEDED: "CROSS_DOCK_QTY_EXCEEDED",
+  /** CAT-15: a serial-tracked line needs one serial per piece. */
+  SERIALS_REQUIRED: "SERIALS_REQUIRED",
+  /** WMS-11: the serial is unknown, not in stock at the branch, or not of this product. */
+  SERIAL_INVALID: "SERIAL_INVALID",
+  /** WMS-11: the product already has a unit with this serial. */
+  SERIAL_DUPLICATE: "SERIAL_DUPLICATE",
+  /** WMS-11: more serials than units in stock without one. */
+  SERIALS_EXCEED_STOCK: "SERIALS_EXCEED_STOCK",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

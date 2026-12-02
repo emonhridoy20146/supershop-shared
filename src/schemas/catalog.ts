@@ -424,6 +424,9 @@ export function variantListIssues(
   return issues;
 }
 
+/** CAT-15: up to ten years. */
+export const warrantyMonthsSchema = z.int().min(1).max(120);
+
 export const createProductBodySchema = z
   .strictObject({
     id: idSchema,
@@ -453,10 +456,21 @@ export const createProductBodySchema = z
     restrictedClass: complianceShape.restrictedClass.default(null),
     /** PRC-17: no promotion discounts this product. */
     promotionExcluded: z.boolean().default(false),
+    /** CAT-15 / WMS-11: each unit has a serial or IMEI, captured at receipt and sale. */
+    trackSerial: z.boolean().default(false),
+    /** CAT-15: the warranty a sale gives, in months; null = none. */
+    warrantyMonths: warrantyMonthsSchema.nullable().default(null),
     searchAliases: searchAliasesSchema.default([]),
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS_PER_PRODUCT),
   })
   .superRefine((body, ctx) => {
+    if (body.trackSerial && body.saleType !== "piece") {
+      ctx.addIssue({
+        code: "custom",
+        message: "Only products sold by the piece can carry serial numbers",
+        path: ["trackSerial"],
+      });
+    }
     for (const issue of variantListIssues(body.variants, body.saleType)) {
       ctx.addIssue({ code: "custom", message: issue.message, path: issue.path });
     }
@@ -488,6 +502,8 @@ export const updateProductBodySchema = z
     bfsaValidUntil: complianceShape.bfsaValidUntil.optional(),
     restrictedClass: complianceShape.restrictedClass.optional(),
     promotionExcluded: z.boolean().optional(),
+    trackSerial: z.boolean().optional(),
+    warrantyMonths: warrantyMonthsSchema.nullable().optional(),
     searchAliases: searchAliasesSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
@@ -688,6 +704,10 @@ export interface ProductDto {
   readonly hsCode: string | null;
   readonly trackExpiry: boolean;
   readonly shelfLifeDays: number | null;
+  /** CAT-15. Always set by the API. */
+  readonly trackSerial?: boolean;
+  /** CAT-15: months of warranty a sale gives. Always set by the API. */
+  readonly warrantyMonths?: number | null;
   readonly status: ProductStatus;
   readonly statusReason: string | null;
   readonly isOnline: boolean;

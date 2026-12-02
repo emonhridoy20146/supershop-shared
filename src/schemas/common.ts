@@ -230,3 +230,15 @@ export const ORDERED_RANGE_ERROR: { error: string; path: string[] } = {
 /** Active/inactive filter for master data (default: active only). */
 export const activeFilterSchema = z.enum(["active", "inactive", "all"]).default("active");
 export type ActiveFilter = z.infer<typeof activeFilterSchema>;
+
+/**
+ * WMS-11 / CAT-15: a unit's serial number or IMEI as printed or scanned: 3–64 capitals, digits,
+ * dashes, dots or slashes (letters are stored upper-case so scans match).
+ */
+export const serialNoSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9][A-Z0-9./-]{2,63}$/, {
+    error: "Use 3–64 letters, digits, dashes, dots or slashes",
+  });

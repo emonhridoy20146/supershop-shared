@@ -26,6 +26,7 @@ export const JOB_NAMES = [
   "order-delays",
   "order-guideline-timers",
   "replenishment-auto",
+  "count-plans",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

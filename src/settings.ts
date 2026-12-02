@@ -465,6 +465,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.union([z.literal(""), z.uuidv7()]),
     defaultValue: "" as string,
   }),
+  "inventory.abcWindowDays": define({
+    label: "ABC classes: days of sales",
+    description:
+      "Products are ranked by sales value over this many days: the top 80 % of value is class A, the next 15 % B, the rest C (WMS-10).",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(7).max(365),
+    defaultValue: 90,
+  }),
   "inventory.replenishLeadDays": define({
     label: "Warehouse delivery time (days)",
     description: "Days from a replenishment request to the goods arriving from the warehouse.",

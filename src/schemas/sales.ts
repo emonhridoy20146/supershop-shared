@@ -28,6 +28,7 @@ import {
   ORDERED_RANGE_ERROR,
   positiveMilliQtySchema,
   positivePaisaSchema,
+  serialNoSchema,
   textSchema,
 } from "./common";
 
@@ -288,6 +289,10 @@ export interface PosCatalogItemDto extends PricingItem {
   } | null;
   /** Stock at the branch's sellable locations (only with `stock.view`). */
   readonly onHandMilli?: number;
+  /** POS-24: scan a serial for each unit. Always set by the API. */
+  readonly trackSerial?: boolean;
+  /** POS-24: printed on the warranty slip. Always set by the API. */
+  readonly warrantyMonths?: number | null;
 }
 
 export interface PosCatalogDto {
@@ -411,6 +416,8 @@ export const saleLineInputSchema = z.strictObject({
    * server's price at `soldAt` the sale keeps it, as a price override flagged for review.
    */
   counterUnitPricePaisa: nonNegativePaisaSchema.nullable().default(null),
+  /** POS-24: the serial / IMEI of each unit of a serial-tracked product, one per piece. */
+  serialNos: z.array(serialNoSchema).max(1000).default([]),
 });
 
 export const saleChargeInputSchema = z.strictObject({
@@ -622,6 +629,8 @@ export const createSaleReturnBodySchema = z.strictObject({
         qtyMilli: z.int().min(1).max(100_000_000),
         /** Resaleable goods go back to the selling floor; damaged ones to the damaged location. */
         restock: z.boolean().default(true),
+        /** WMS-11: the serials of the units coming back (serial-tracked products). */
+        serialNos: z.array(serialNoSchema).max(1000).default([]),
       }),
     )
     .min(1)

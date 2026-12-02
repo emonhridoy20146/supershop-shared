@@ -19,6 +19,7 @@ import {
   ORDERED_RANGE_ERROR,
   positiveMilliQtySchema,
   positivePaisaSchema,
+  serialNoSchema,
   textSchema,
 } from "./common";
 
@@ -232,6 +233,19 @@ export const updateGoodsReceiptBodySchema = z
 export const postGoodsReceiptBodySchema = z.strictObject({
   /** Cost-change and below-cost warnings must be acknowledged to post (PUR-06). */
   acknowledgeWarnings: z.boolean().default(false),
+  /**
+   * CAT-15 / WMS-11: the serials of serial-tracked lines, one per piece received (free pieces
+   * included).
+   */
+  serials: z
+    .array(
+      z.strictObject({
+        itemId: idSchema,
+        serialNos: z.array(serialNoSchema).min(1).max(5000),
+      }),
+    )
+    .max(500)
+    .default([]),
 });
 
 export const attachFileBodySchema = z.strictObject({ fileId: idSchema });

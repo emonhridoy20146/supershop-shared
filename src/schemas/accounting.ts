@@ -73,6 +73,7 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "input_vat",
   "supplier_advances",
   "staff_advances",
+  "inter_branch",
   "accounts_payable",
   "output_vat",
   "store_credit",
@@ -122,6 +123,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "doubtful_debt_provision",
   },
   { code: "1300", name: "Inventory", type: "asset", systemKey: "inventory" },
+  {
+    code: "1990",
+    name: "Inter-branch current account",
+    type: "asset",
+    systemKey: "inter_branch",
+  },
   { code: "1400", name: "Input VAT", type: "asset", systemKey: "input_vat" },
   { code: "1500", name: "Advances to suppliers", type: "asset", systemKey: "supplier_advances" },
   { code: "1600", name: "Advances to staff", type: "asset", systemKey: "staff_advances" },
@@ -1000,6 +1007,8 @@ export const SUBLEDGER_ACCOUNT_KEYS = [
   "supplier_advances",
   "store_credit",
   "cash_tills",
+  // Balanced by the posting service between branches (D-119); never posted by hand.
+  "inter_branch",
 ] as const satisfies readonly SystemAccountKey[];
 
 const journalLineInputSchema = z

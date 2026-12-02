@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  createAsnBodySchema,
+  createSupplierDocumentBodySchema,
+  respondPurchaseOrderBodySchema,
+} from "./supplier-portal";
+import {
   approveRequisitionBodySchema,
   calendarPeriodOf,
   createSupplierTermBodySchema,
@@ -138,5 +143,56 @@ describe("procurement schemas (SRM-01, 02, 11)", () => {
     expect(volumeRebatePaisa(-5, slabs)).toBe(0);
     expect(volumeRebatePaisa(1_99, [{ fromPaisa: 0, rateBp: 25 }])).toBe(0);
     expect(volumeRebatePaisa(2_00, [{ fromPaisa: 0, rateBp: 25 }])).toBe(1);
+  });
+
+  it("needs a reason to decline and a change to propose (SRM-08)", () => {
+    expect(respondPurchaseOrderBodySchema.safeParse({ response: "confirmed" }).success).toBe(true);
+    expect(respondPurchaseOrderBodySchema.safeParse({ response: "declined" }).success).toBe(false);
+    expect(
+      respondPurchaseOrderBodySchema.safeParse({ response: "changes_proposed", note: "Price rose" })
+        .success,
+    ).toBe(false);
+    expect(
+      respondPurchaseOrderBodySchema.safeParse({
+        response: "changes_proposed",
+        note: "Price rose",
+        lines: [{ itemId: ID, costPaisa: 12_000 }],
+      }).success,
+    ).toBe(true);
+    expect(
+      respondPurchaseOrderBodySchema.safeParse({
+        response: "confirmed",
+        lines: [{ itemId: ID, qtyMilli: 1000 }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("lists each order line and batch once on an ASN, and checks document dates (SRM-07, 10)", () => {
+    const line = { purchaseOrderItemId: ID, qtyMilli: 5000, batchNo: "B1" };
+    expect(
+      createAsnBodySchema.safeParse({
+        id: ID,
+        purchaseOrderId: ID2,
+        lines: [line, { ...line, batchNo: "B2" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      createAsnBodySchema.safeParse({ id: ID, purchaseOrderId: ID2, lines: [line, line] }).success,
+    ).toBe(false);
+    const document = { id: ID, type: "trade_licence", title: "Trade licence 2027", fileId: ID2 };
+    expect(
+      createSupplierDocumentBodySchema.safeParse({
+        ...document,
+        issuedOn: "2027-01-01",
+        expiresOn: "2027-12-31",
+      }).success,
+    ).toBe(true);
+    expect(
+      createSupplierDocumentBodySchema.safeParse({
+        ...document,
+        issuedOn: "2027-01-01",
+        expiresOn: "2026-12-31",
+      }).success,
+    ).toBe(false);
   });
 });

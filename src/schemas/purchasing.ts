@@ -418,6 +418,26 @@ export interface PurchaseOrderDto extends PurchaseOrderListItemDto {
   readonly shareExpiresAt: string | null;
   /** Drafts only: lines that break the supplier's minimum order or pack size. */
   readonly warnings: readonly PurchaseOrderWarningDto[];
+  /** SRM-08: the supplier's answer in the portal; null until it answers. Always set by the API. */
+  readonly supplierResponse?: SupplierResponseDto | null;
+}
+
+/** SRM-08: how the supplier answered a purchase order. */
+export interface SupplierResponseDto {
+  readonly response: "confirmed" | "declined" | "changes_proposed";
+  readonly note: string | null;
+  /** With `changes_proposed`: the delivery date and the lines the supplier would change. */
+  readonly proposal: {
+    readonly expectedDate: string | null;
+    readonly lines: readonly {
+      readonly itemId: string;
+      readonly lineNo: number;
+      readonly qtyMilli: number | null;
+      readonly costPaisa: number | null;
+    }[];
+  } | null;
+  readonly respondedAt: string;
+  readonly respondedBy: string;
 }
 
 /** `POST /purchase-orders/:id/share`: the link a supplier opens without signing in (PUR-03). */

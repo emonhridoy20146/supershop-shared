@@ -332,6 +332,8 @@ export const BUSINESS_RULES = {
   NOT_CALENDAR_PERIOD: "NOT_CALENDAR_PERIOD",
   /** SRM-04: more would be settled than is outstanding. */
   OVER_SETTLED: "OVER_SETTLED",
+  /** SRM-07: more would be shipped than is still to come on the order line. */
+  ASN_QTY_EXCEEDED: "ASN_QTY_EXCEEDED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

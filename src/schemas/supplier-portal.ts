@@ -5,18 +5,34 @@
 import { z } from "zod";
 import {
   bdMobileSchema,
+  businessDateSchema,
   dateRangeQueryShape,
   idSchema,
   ifUnmodifiedSinceSchema,
+  instantSchema,
   isOrderedDateRange,
+  nonNegativePaisaSchema,
   ORDERED_RANGE_ERROR,
   pageQuerySchema,
   pageSizeQuerySchema,
+  positiveMilliQtySchema,
   textSchema,
 } from "./common";
 import type { SupplierPaymentMethod } from "./accounting";
 import { passwordSchema } from "./auth";
-import type { BranchRefDto, PurchaseOrderStatus, PurchaseReturnReason } from "./purchasing";
+import type {
+  BranchRefDto,
+  PurchaseOrderStatus,
+  PurchaseReturnReason,
+  SupplierRefDto,
+  SupplierResponseDto,
+} from "./purchasing";
+import {
+  PO_SUPPLIER_RESPONSES,
+  SUPPLIER_DOCUMENT_TYPES,
+  type AsnStatus,
+  type SupplierDocumentType,
+} from "./procurement";
 import type { SupplierLedgerType } from "./suppliers";
 import { emailSchema } from "./users";
 
@@ -202,6 +218,10 @@ export interface PortalPurchaseOrderDto extends PortalPurchaseOrderListItemDto {
   }[];
   readonly cancelledAt: string | null;
   readonly cancelReason: string | null;
+  /** SRM-08: the supplier's own answer. Always set by the API. */
+  readonly supplierResponse?: SupplierResponseDto | null;
+  /** SRM-08: each line's id, to propose changes to it. Always set by the API. */
+  readonly lineIds?: readonly string[];
 }
 
 export interface PortalGoodsReceiptListItemDto {
@@ -319,3 +339,170 @@ export interface PortalProductDto {
   readonly stockMilli: number;
   readonly sold30DaysMilli: number;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.8: the supplier answers purchase orders (SRM-08), sends advance shipping notices
+// (SRM-07) and keeps its documents current (SRM-10)
+
+/**
+ * SRM-08: the supplier confirms, declines or proposes changes to an open purchase order. A
+ * decline or a proposal says why; a proposal names the lines (and/or the date) it would change.
+ */
+export const respondPurchaseOrderBodySchema = z
+  .strictObject({
+    response: z.enum(PO_SUPPLIER_RESPONSES),
+    note: z.string().trim().max(1000).nullable().default(null),
+    expectedDate: businessDateSchema.nullable().default(null),
+    lines: z
+      .array(
+        z
+          .strictObject({
+            itemId: idSchema,
+            qtyMilli: positiveMilliQtySchema.nullable().default(null),
+            costPaisa: nonNegativePaisaSchema.nullable().default(null),
+          })
+          .refine((line) => line.qtyMilli !== null || line.costPaisa !== null, {
+            error: "Propose a quantity or a cost",
+          }),
+      )
+      .max(500)
+      .refine((lines) => new Set(lines.map((line) => line.itemId)).size === lines.length, {
+        error: "A line is listed twice",
+      })
+      .default([]),
+  })
+  .superRefine((body, ctx) => {
+    if (body.response !== "confirmed" && !body.note) {
+      ctx.addIssue({ code: "custom", message: "Say why", path: ["note"] });
+    }
+    if (
+      body.response === "changes_proposed" &&
+      body.lines.length === 0 &&
+      body.expectedDate === null
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Propose a change to a line or the date",
+        path: ["lines"],
+      });
+    }
+    if (
+      body.response !== "changes_proposed" &&
+      (body.lines.length > 0 || body.expectedDate !== null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Only a proposal changes lines or the date",
+        path: ["lines"],
+      });
+    }
+  });
+export type RespondPurchaseOrderBody = z.input<typeof respondPurchaseOrderBodySchema>;
+
+/** SRM-07: what the supplier is sending against one of its open purchase orders. */
+export const createAsnBodySchema = z.strictObject({
+  id: idSchema,
+  purchaseOrderId: idSchema,
+  expectedAt: instantSchema.nullable().default(null),
+  vehicleNo: z.string().trim().min(1).max(30).nullable().default(null),
+  note: z.string().trim().max(1000).nullable().default(null),
+  lines: z
+    .array(
+      z.strictObject({
+        purchaseOrderItemId: idSchema,
+        qtyMilli: positiveMilliQtySchema,
+        batchNo: z.string().trim().min(1).max(40).nullable().default(null),
+        expiryDate: businessDateSchema.nullable().default(null),
+      }),
+    )
+    .min(1)
+    .max(500)
+    .refine(
+      (lines) =>
+        new Set(lines.map((line) => `${line.purchaseOrderItemId}:${line.batchNo ?? ""}`)).size ===
+        lines.length,
+      { error: "A line and batch are listed twice" },
+    ),
+});
+export type CreateAsnBody = z.input<typeof createAsnBodySchema>;
+
+export const asnListQuerySchema = z.strictObject({
+  page: pageQuerySchema,
+  pageSize: pageSizeQuerySchema,
+  status: z.enum(["submitted", "received", "cancelled"]).optional(),
+  supplierId: idSchema.optional(),
+  branchId: idSchema.optional(),
+  purchaseOrderId: idSchema.optional(),
+});
+export type AsnListQuery = z.input<typeof asnListQuerySchema>;
+
+/** Staff receive against an ASN: a draft receipt filled from it at the order's costs. */
+export const receiveAsnBodySchema = z.strictObject({
+  goodsReceiptId: idSchema,
+  supplierInvoiceNo: z.string().trim().min(1).max(60).nullable().default(null),
+  supplierInvoiceDate: businessDateSchema.nullable().default(null),
+  locationId: idSchema.nullable().default(null),
+});
+
+export interface AsnDto {
+  readonly id: string;
+  readonly number: string;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly purchaseOrder: { readonly id: string; readonly number: string | null };
+  readonly status: AsnStatus;
+  readonly expectedAt: string | null;
+  readonly vehicleNo: string | null;
+  readonly note: string | null;
+  readonly lines: readonly {
+    readonly lineNo: number;
+    readonly purchaseOrderItemId: string | null;
+    readonly variant: { readonly sku: string; readonly name: string; readonly productName: string };
+    readonly qtyMilli: number;
+    readonly batchNo: string | null;
+    readonly expiryDate: string | null;
+  }[];
+  readonly goodsReceipt: { readonly id: string; readonly number: string | null } | null;
+  readonly submittedAt: string;
+}
+
+/** SRM-10: a contract or certificate with its validity. */
+export const createSupplierDocumentBodySchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(SUPPLIER_DOCUMENT_TYPES),
+    title: z.string().trim().min(1).max(160),
+    fileId: idSchema,
+    issuedOn: businessDateSchema.nullable().default(null),
+    expiresOn: businessDateSchema.nullable().default(null),
+  })
+  .refine(
+    (body) => body.issuedOn === null || body.expiresOn === null || body.expiresOn >= body.issuedOn,
+    { error: "Expires before it was issued", path: ["expiresOn"] },
+  );
+export type CreateSupplierDocumentBody = z.input<typeof createSupplierDocumentBodySchema>;
+
+export const SUPPLIER_DOCUMENT_STATES = ["valid", "expiring", "expired", "no_expiry"] as const;
+export type SupplierDocumentState = (typeof SUPPLIER_DOCUMENT_STATES)[number];
+
+export interface SupplierDocumentDto {
+  readonly id: string;
+  readonly supplier: SupplierRefDto;
+  readonly type: SupplierDocumentType;
+  readonly title: string;
+  readonly file: { readonly id: string; readonly url: string; readonly mime: string };
+  readonly issuedOn: string | null;
+  readonly expiresOn: string | null;
+  /** Days until it expires (negative once expired); null without an expiry. */
+  readonly daysToExpiry: number | null;
+  readonly state: SupplierDocumentState;
+  readonly uploadedAt: string;
+  /** Who added it: the supplier in the portal, or staff. */
+  readonly uploadedBySupplier: boolean;
+  readonly isActive: boolean;
+}
+
+export const supplierDocumentListQuerySchema = z.strictObject({
+  state: z.enum(SUPPLIER_DOCUMENT_STATES).optional(),
+  status: z.enum(["active", "inactive", "all"]).default("active"),
+});

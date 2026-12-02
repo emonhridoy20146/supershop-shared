@@ -491,6 +491,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(60),
     defaultValue: 3,
   }),
+  "purchasing.documentExpiryNoticeDays": define({
+    label: "Supplier document expiry notice (days)",
+    description:
+      "Purchasing is reminded this many days before a supplier's licence, certificate or agreement expires, and again when it has (SRM-10).",
+    group: "purchasing",
+    branchOverride: false,
+    schema: z.int().min(1).max(180),
+    defaultValue: 30,
+  }),
   "purchasing.reorderVelocityDays": define({
     label: "Sales history for reorders (days)",
     description: "How many past days of sales give the daily rate used by reorder suggestions.",

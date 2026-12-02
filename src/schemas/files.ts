@@ -8,6 +8,7 @@ export const FILE_PURPOSES = [
   "display_image",
   "payment_qr",
   "banner_image",
+  "supplier_document",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -31,6 +32,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
   },
   document_attachment: {
     label: "Document attachment",
+    maxBytes: 10 * MB,
+    accept: ["application/pdf", "image/jpeg", "image/png"],
+    visibility: "private",
+  },
+  /** SRM-10: supplier licences, certificates and agreements, private. */
+  supplier_document: {
+    label: "Supplier document",
     maxBytes: 10 * MB,
     accept: ["application/pdf", "image/jpeg", "image/png"],
     visibility: "private",

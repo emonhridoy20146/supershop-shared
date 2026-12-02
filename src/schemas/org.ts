@@ -4,6 +4,7 @@ import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, type DocumentType } from "../num
 import type { SettingGroup } from "../settings";
 import { SENSITIVE_SITES, type SensitiveSite } from "./catalog";
 import { emailSchema } from "./users";
+import { BRANCH_TYPES, type BranchType } from "./warehouse";
 import {
   activeFilterSchema,
   basisPointsSchema,
@@ -266,6 +267,8 @@ export const createBranchBodySchema = z
     id: idSchema,
     code: branchCodeSchema,
     name: textSchema(120),
+    /** WMS-01: a warehouse (DC) holds stock but has no tills. */
+    type: z.enum(BRANCH_TYPES).default("store"),
     address: nullableTextSchema(500).default(null),
     phone: bdPhoneSchema.nullable().default(null),
     email: emailSchema.nullable().default(null),
@@ -296,6 +299,7 @@ export type CreateBranchBody = z.input<typeof createBranchBodySchema>;
 export const updateBranchBodySchema = z
   .strictObject({
     name: textSchema(120).optional(),
+    type: z.enum(BRANCH_TYPES).optional(),
     address: nullableTextSchema(500).optional(),
     phone: bdPhoneSchema.nullable().optional(),
     email: emailSchema.nullable().optional(),
@@ -331,6 +335,8 @@ export const branchListQuerySchema = listQuerySchema({
     status: activeFilterSchema,
     /** Branches of this region and of every region below it (ORG-11). */
     regionId: idSchema.optional(),
+    /** WMS-01 */
+    type: z.enum(BRANCH_TYPES).optional(),
   },
 });
 export type BranchListQuery = z.input<typeof branchListQuerySchema>;
@@ -355,6 +361,8 @@ export interface BranchDto {
   readonly id: string;
   readonly code: string;
   readonly name: string;
+  /** WMS-01: `warehouse` holds stock but has no tills. Always set by the API. */
+  readonly type?: BranchType;
   readonly address: string | null;
   readonly phone: string | null;
   readonly email: string | null;

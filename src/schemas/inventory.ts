@@ -24,12 +24,14 @@ import {
 import type { FileRefDto } from "./org";
 import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
 
-export const LOCATION_TYPES = ["floor", "backroom", "damaged"] as const;
+/** `quarantine` (WMS-09) holds goods that failed or await a quality check; never sellable. */
+export const LOCATION_TYPES = ["floor", "backroom", "damaged", "quarantine"] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
 export const LOCATION_TYPE_LABELS: Readonly<Record<LocationType, string>> = {
   floor: "Sales floor",
   backroom: "Backroom",
   damaged: "Damaged goods",
+  quarantine: "Quarantine",
 };
 
 export const STOCK_MOVEMENT_TYPES = [
@@ -147,6 +149,10 @@ export const createLocationBodySchema = z
   })
   .refine((body) => !(body.type === "damaged" && body.isSellable === true), {
     error: "Damaged goods cannot be sold",
+    path: ["isSellable"],
+  })
+  .refine((body) => !(body.type === "quarantine" && body.isSellable === true), {
+    error: "Quarantined goods cannot be sold",
     path: ["isSellable"],
   });
 

@@ -268,6 +268,26 @@ export const BUSINESS_RULES = {
   DELIVERY_SLOT_BOOKED: "DELIVERY_SLOT_BOOKED",
   /** ONL-13: only active products sold online can be featured. */
   PRODUCT_NOT_ONLINE: "PRODUCT_NOT_ONLINE",
+
+  // Warehouse (phase 6)
+  /** WMS-01: a warehouse has no tills — no terminals, shifts or POS sales. */
+  WAREHOUSE_NO_TILLS: "WAREHOUSE_NO_TILLS",
+  /** WMS-02: the bin would hold more than its capacity. */
+  BIN_CAPACITY_EXCEEDED: "BIN_CAPACITY_EXCEEDED",
+  /** WMS-02: the bin, or the location's unbinned stock, does not hold that much. */
+  BIN_STOCK_SHORT: "BIN_STOCK_SHORT",
+  /** WMS-02: a bin holding stock cannot be deactivated or moved to another location. */
+  BIN_NOT_EMPTY: "BIN_NOT_EMPTY",
+  /** WMS-02: the bin is deactivated, or belongs to another location. */
+  BIN_UNAVAILABLE: "BIN_UNAVAILABLE",
+  /** WMS-03: the put-away task is already done or cancelled. */
+  PUTAWAY_CLOSED: "PUTAWAY_CLOSED",
+  /** WMS-09: more would be checked than the receipt line brought in. */
+  QUALITY_QTY_EXCEEDED: "QUALITY_QTY_EXCEEDED",
+  /** WMS-09: only a quarantine not yet released can be released. */
+  QUALITY_NOT_RELEASABLE: "QUALITY_NOT_RELEASABLE",
+  /** WMS-09: only a posted receipt can be quality-checked. */
+  RECEIPT_NOT_POSTED: "RECEIPT_NOT_POSTED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

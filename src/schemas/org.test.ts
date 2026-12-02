@@ -80,6 +80,7 @@ describe("branches", () => {
       id: ID,
       code: "GZ",
       name: "Gazipur",
+      type: "store",
       address: null,
       phone: null,
       email: null,

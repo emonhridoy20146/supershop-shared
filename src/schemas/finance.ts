@@ -705,6 +705,14 @@ export interface BankReconciliationDto {
   /** Statement lines neither matched nor ignored. */
   readonly unmatchedLines: readonly BankStatementLineDto[];
   readonly unmatchedPaisa: number;
-  /** book + unmatched statement lines − outstanding − statement closing: 0 when it all agrees. */
+  /**
+   * Books against bank where the account's statements start: the book balance before the first
+   * statement (its opening entry included) less that statement's opening. Always set by the API.
+   */
+  readonly startDifferencePaisa?: number;
+  /**
+   * book − outstanding + unmatched statement lines − statement closing − the start difference:
+   * 0 when it all agrees.
+   */
   readonly differencePaisa: number;
 }

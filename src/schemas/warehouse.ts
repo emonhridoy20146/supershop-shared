@@ -1073,3 +1073,12 @@ export interface WarrantySlipDto {
     readonly warrantyUntil: string | null;
   }[];
 }
+
+/** A staff member who can take warehouse work: a picker or a driver. */
+export interface WarehouseStaffDto {
+  readonly id: string;
+  readonly name: string;
+  readonly phone: string | null;
+  /** Pickers: pick lists open or being picked with them. Drivers: shipments on the road with them. */
+  readonly openWork: number;
+}

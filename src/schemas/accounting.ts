@@ -98,6 +98,7 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // SRM-03/04/05 (D-135)
   "rebates_receivable",
   "supplier_income",
+  "consignment_payable",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -149,6 +150,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "1500", name: "Advances to suppliers", type: "asset", systemKey: "supplier_advances" },
   { code: "1600", name: "Advances to staff", type: "asset", systemKey: "staff_advances" },
   { code: "2100", name: "Accounts payable", type: "liability", systemKey: "accounts_payable" },
+  {
+    code: "2150",
+    name: "Consignment goods payable",
+    type: "liability",
+    systemKey: "consignment_payable",
+  },
   { code: "2200", name: "Output VAT", type: "liability", systemKey: "output_vat" },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
   { code: "3100", name: "Owner's capital", type: "equity", systemKey: "capital" },

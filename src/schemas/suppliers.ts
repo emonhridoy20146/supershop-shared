@@ -101,6 +101,8 @@ export const createSupplierBodySchema = z
     paymentTermsDays: z.int().min(0).max(365).default(0),
     notes: nullableTextSchema(2000).default(null),
     portalShowStock: z.boolean().default(false),
+    /** SRM-09: supplies on consignment (needs `consignment.manage`). */
+    isConsignment: z.boolean().default(false),
     /** What is owed to the supplier when it is set up (negative: the supplier owes us). */
     openingBalancePaisa: paisaSchema.default(paisa(0)),
     /** Business date of the opening balance (default today). */
@@ -127,6 +129,8 @@ export const updateSupplierBodySchema = z
     paymentTermsDays: z.int().min(0).max(365).optional(),
     notes: nullableTextSchema(2000).optional(),
     portalShowStock: z.boolean().optional(),
+    /** SRM-09: needs `consignment.manage`; cannot be turned off while its goods are held. */
+    isConsignment: z.boolean().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -183,6 +187,8 @@ export const SUPPLIER_LEDGER_TYPES = [
   "adjustment",
   /** SRM-04/05: a debit note (rebate, claim, allowance) reduces what is owed. */
   "debit_note",
+  /** SRM-09: a consignment settlement — what was sold of the supplier's goods is now owed. */
+  "consignment",
 ] as const;
 export type SupplierLedgerType = (typeof SUPPLIER_LEDGER_TYPES)[number];
 
@@ -218,6 +224,8 @@ export interface SupplierListItemDto {
   readonly phone: string | null;
   readonly paymentTermsDays: number;
   readonly isActive: boolean;
+  /** SRM-09: supplies on consignment. Always set by the API. */
+  readonly isConsignment?: boolean;
   /** What is owed to the supplier; only with `supplier_payment.view`. */
   readonly balancePaisa?: number;
   readonly updatedAt: string;

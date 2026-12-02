@@ -334,6 +334,16 @@ export const BUSINESS_RULES = {
   OVER_SETTLED: "OVER_SETTLED",
   /** SRM-07: more would be shipped than is still to come on the order line. */
   ASN_QTY_EXCEEDED: "ASN_QTY_EXCEEDED",
+  /** SRM-09: consignment receipts carry no VAT; it comes on the supplier's settlement bill. */
+  CONSIGNMENT_VAT: "CONSIGNMENT_VAT",
+  /** SRM-09: stock of a consignment supplier and own stock cannot be mixed on a document. */
+  CONSIGNMENT_BATCH: "CONSIGNMENT_BATCH",
+  /** SRM-09: the supplier still has goods held or sales not settled. */
+  CONSIGNMENT_OPEN: "CONSIGNMENT_OPEN",
+  /** SRM-09: a settlement must end after the previous one. */
+  CONSIGNMENT_PERIOD: "CONSIGNMENT_PERIOD",
+  /** SRM-09: nothing was sold or used up since the last settlement. */
+  NOTHING_TO_SETTLE: "NOTHING_TO_SETTLE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

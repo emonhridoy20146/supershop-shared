@@ -7,6 +7,8 @@ import {
 import {
   approveRequisitionBodySchema,
   calendarPeriodOf,
+  consignmentPendingQuerySchema,
+  createConsignmentSettlementBodySchema,
   createSupplierTermBodySchema,
   volumeRebatePaisa,
   awardRfqBodySchema,
@@ -16,6 +18,7 @@ import {
   createSupplierPriceListBodySchema,
   quotationBodySchema,
 } from "./procurement";
+import { createSupplierBodySchema, updateSupplierBodySchema } from "./suppliers";
 
 const ID = "0194f1c2-7a3b-7c00-8000-000000000001";
 const ID2 = "0194f1c2-7a3b-7c00-8000-000000000002";
@@ -194,5 +197,29 @@ describe("procurement schemas (SRM-01, 02, 11)", () => {
         expiresOn: "2026-12-31",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("consignment (SRM-09)", () => {
+  it("marks suppliers as consignment only when asked", () => {
+    const base = { id: ID, name: "Pran Dairy" };
+    expect(createSupplierBodySchema.parse(base).isConsignment).toBe(false);
+    expect(createSupplierBodySchema.parse({ ...base, isConsignment: true }).isConsignment).toBe(
+      true,
+    );
+    expect(updateSupplierBodySchema.safeParse({ isConsignment: false }).success).toBe(true);
+  });
+
+  it("settles up to an optional day for one supplier and branch", () => {
+    const body = createConsignmentSettlementBodySchema.parse({
+      id: ID,
+      supplierId: ID,
+      branchId: ID,
+    });
+    expect(body).toEqual({ id: ID, supplierId: ID, branchId: ID, note: null });
+    expect(
+      createConsignmentSettlementBodySchema.safeParse({ ...body, periodTo: "2026-02-30" }).success,
+    ).toBe(false);
+    expect(consignmentPendingQuerySchema.safeParse({ supplierId: ID }).success).toBe(false);
   });
 });

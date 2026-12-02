@@ -47,6 +47,7 @@ export const DOCUMENT_TYPES = [
   "supplier_claim",
   "debit_note",
   "asn",
+  "consignment_settlement",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -89,6 +90,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   supplier_claim: "Supplier claim",
   debit_note: "Debit note to a supplier",
   asn: "Advance shipping notice",
+  consignment_settlement: "Consignment settlement",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -124,6 +126,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   supplier_claim: "CLM",
   debit_note: "DBN",
   asn: "ASN",
+  consignment_settlement: "CSG",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

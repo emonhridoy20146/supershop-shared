@@ -744,3 +744,92 @@ export function volumeRebatePaisa(
   for (const slab of slabs) if (basisPaisa >= slab.fromPaisa) rateBp = slab.rateBp;
   return percentOf(paisa(basisPaisa), rateBp);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Task 6.9: consignment stock and settlement (SRM-09)
+
+/** Movement types that use up a consignment supplier's goods (net of sales returns). */
+export const CONSIGNMENT_CONSUMING_MOVEMENTS = [
+  "sale",
+  "sale_return",
+  "adjustment",
+  "count",
+  "repack_out",
+  "destruction",
+] as const;
+
+export const consignmentStockQuerySchema = z.strictObject({
+  supplierId: idSchema.optional(),
+  branchId: idSchema.optional(),
+});
+
+/** What has been used up and not settled yet, up to a day (default today). */
+export const consignmentPendingQuerySchema = z.strictObject({
+  supplierId: idSchema,
+  branchId: idSchema,
+  through: businessDateSchema.optional(),
+});
+
+export const createConsignmentSettlementBodySchema = z.strictObject({
+  id: idSchema,
+  supplierId: idSchema,
+  branchId: idSchema,
+  /** Last business day covered; default today. */
+  periodTo: businessDateSchema.optional(),
+  note: nullableTextSchema(500).default(null),
+});
+export type CreateConsignmentSettlementBody = z.input<typeof createConsignmentSettlementBodySchema>;
+
+export const consignmentSettlementListQuerySchema = listQuerySchema({
+  sort: ["periodTo", "number"],
+  defaultSort: "-periodTo",
+  filters: {
+    supplierId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+/** A consignment supplier's goods held at a branch, per SKU, at the batches' costs. */
+export interface ConsignmentStockRowDto {
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly variant: LineVariantDto;
+  readonly onHandMilli: number;
+  readonly valuePaisa: number;
+}
+
+export interface ConsignmentLineDto {
+  readonly variant: LineVariantDto;
+  /** Units used up, net of sales returns. */
+  readonly soldMilli: number;
+  /** Average unit cost over the batches used (amount ÷ units, rounded). */
+  readonly costPaisa: number;
+  readonly amountPaisa: number;
+}
+
+/** SRM-09: the sale-triggered liability not yet settled. */
+export interface ConsignmentPendingDto {
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  /** The day after the previous settlement, or null for the first one. */
+  readonly periodFrom: string | null;
+  readonly periodTo: string;
+  readonly lines: readonly ConsignmentLineDto[];
+  readonly amountPaisa: number;
+}
+
+export interface ConsignmentSettlementDto {
+  readonly id: string;
+  readonly number: string;
+  readonly supplier: SupplierRefDto;
+  readonly branch: BranchRefDto;
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly amountPaisa: number;
+  readonly note: string | null;
+  readonly lines: readonly ConsignmentLineDto[];
+  readonly journalEntryId: string | null;
+  readonly createdAt: string;
+  readonly createdBy: UserRefDto;
+}

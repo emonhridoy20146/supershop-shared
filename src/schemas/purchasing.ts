@@ -530,6 +530,8 @@ export interface AttachmentDto extends FileRefDto {
 }
 
 export interface GoodsReceiptDto extends GoodsReceiptListItemDto {
+  /** SRM-09: consignment goods (posted receipts); not a bill. Always set by the API. */
+  readonly consignment?: boolean;
   readonly supplierInvoiceDate: string | null;
   readonly mushakNo: string | null;
   readonly mushakDate: string | null;
@@ -576,6 +578,8 @@ export interface PurchaseReturnDto {
   readonly id: string;
   readonly number: string | null;
   readonly status: PurchaseReturnStatus;
+  /** SRM-09: consignment goods sent back (posted returns). Always set by the API. */
+  readonly consignment?: boolean;
   readonly branch: BranchRefDto;
   readonly supplier: SupplierRefDto;
   readonly goodsReceipt: { readonly id: string; readonly number: string | null } | null;

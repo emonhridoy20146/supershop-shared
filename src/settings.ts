@@ -149,6 +149,23 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(1_000_000),
     defaultValue: 5_000,
   }),
+  "online.delayGraceMinutes": define({
+    label: "Tell the customer an order is late after (minutes)",
+    description:
+      "When an order is this many minutes past its expected time and not delivered, the customer gets an SMS with a new time and the branch is alerted (ONL-20).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(1440),
+    defaultValue: 15,
+  }),
+  "online.delayExtendMinutes": define({
+    label: "New expected time after a delay (minutes)",
+    description: "How far the expected time moves when a late order is announced (ONL-20).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(15).max(1440),
+    defaultValue: 60,
+  }),
   "online.weighedOverPickBp": define({
     label: "Weighed items: allowed over-weight",
     description:

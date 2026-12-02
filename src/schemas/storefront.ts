@@ -57,6 +57,11 @@ const zoneShape = {
   feePaisa: nonNegativePaisaSchema,
   minOrderPaisa: nonNegativePaisaSchema,
   sortOrder: z.int().min(0).max(9999),
+  /** ONL-21: express delivery in this zone (surcharge on top of the fee, within the minutes). */
+  expressEnabled: z.boolean(),
+  expressSurchargePaisa: nonNegativePaisaSchema,
+  expressMinutes: z.int().min(15).max(720),
+  nextDayEnabled: z.boolean(),
 };
 
 const servesSomewhere = (zone: {
@@ -74,6 +79,10 @@ export const createDeliveryZoneBodySchema = z
     ...zoneShape,
     minOrderPaisa: zoneShape.minOrderPaisa.default(paisa(0)),
     sortOrder: zoneShape.sortOrder.default(0),
+    expressEnabled: zoneShape.expressEnabled.default(false),
+    expressSurchargePaisa: zoneShape.expressSurchargePaisa.default(paisa(0)),
+    expressMinutes: zoneShape.expressMinutes.default(60),
+    nextDayEnabled: zoneShape.nextDayEnabled.default(true),
   })
   .refine(servesSomewhere, {
     error: "List at least one area or postcode",
@@ -89,6 +98,10 @@ export const updateDeliveryZoneBodySchema = z
     feePaisa: zoneShape.feePaisa.optional(),
     minOrderPaisa: zoneShape.minOrderPaisa.optional(),
     sortOrder: zoneShape.sortOrder.optional(),
+    expressEnabled: zoneShape.expressEnabled.optional(),
+    expressSurchargePaisa: zoneShape.expressSurchargePaisa.optional(),
+    expressMinutes: zoneShape.expressMinutes.optional(),
+    nextDayEnabled: zoneShape.nextDayEnabled.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine(servesSomewhere, { error: "List at least one area or postcode", path: ["areas"] });
@@ -108,6 +121,11 @@ export interface DeliveryZoneDto {
   readonly feePaisa: number;
   readonly minOrderPaisa: number;
   readonly sortOrder: number;
+  /** ONL-21. Always set by the API. */
+  readonly expressEnabled?: boolean;
+  readonly expressSurchargePaisa?: number;
+  readonly expressMinutes?: number;
+  readonly nextDayEnabled?: boolean;
   readonly isActive: boolean;
   /** Orders to this zone not yet delivered, cancelled or returned. */
   readonly openOrders: number;

@@ -16,6 +16,8 @@ import {
   ORDER_FULFILMENTS,
   ORDER_PAYMENT_METHODS,
   SUBSTITUTION_PREFERENCES,
+  DELIVERY_SPEEDS,
+  type DeliverySpeed,
   type SubstitutionPreference,
   type OrderFulfilment,
   type OrderPaymentMethod,
@@ -82,6 +84,10 @@ export interface StoreZoneDto {
   readonly postcodes: readonly string[];
   readonly feePaisa: number;
   readonly minOrderPaisa: number;
+  /** ONL-21: express delivery (fee + surcharge, within the minutes). Always set by the API. */
+  readonly express?: { readonly surchargePaisa: number; readonly minutes: number } | null;
+  /** ONL-21. Always set by the API. */
+  readonly nextDay?: boolean;
 }
 
 export interface StoreSlotDto {
@@ -215,6 +221,8 @@ const checkoutShape = {
   contactName: textSchema(80).optional(),
   /** ONL-19: what to do when a product is out at picking. */
   substitutionPreference: z.enum(SUBSTITUTION_PREFERENCES).default("call_me"),
+  /** ONL-21: a slot (scheduled), express, or next day. Pickup ignores it. */
+  speed: z.enum(DELIVERY_SPEEDS).default("scheduled"),
 };
 
 const checkoutRefine = (body: {
@@ -222,9 +230,12 @@ const checkoutRefine = (body: {
   address?: unknown;
   slotId?: unknown;
   slotDate?: unknown;
+  speed?: DeliverySpeed;
 }) =>
   (body.fulfilment === "pickup" || body.address !== undefined) &&
-  (body.slotId === undefined) === (body.slotDate === undefined);
+  (body.slotId === undefined) === (body.slotDate === undefined) &&
+  // Express and next-day deliveries take no slot.
+  (body.speed === undefined || body.speed === "scheduled" || body.slotId === undefined);
 
 const CHECKOUT_ERROR = {
   error: "Delivery needs an address, and a slot needs its date",
@@ -277,6 +288,8 @@ export const CHECKOUT_PROBLEMS = [
   "slot_full",
   "credit_not_allowed",
   "pricing",
+  /** ONL-21: the zone does not offer that speed. */
+  "speed_unavailable",
 ] as const;
 export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
 
@@ -305,6 +318,9 @@ export interface StoreQuoteDto {
   readonly totalPaisa: number;
   readonly savings: { readonly promotionPaisa: number; readonly couponPaisa: number };
   readonly pointsEarned: number;
+  /** ONL-21 / ONL-20. Always set by the API. */
+  readonly speed?: DeliverySpeed;
+  readonly etaAt?: string | null;
   readonly problems: readonly {
     readonly code: CheckoutProblem;
     readonly message: string;
@@ -334,6 +350,9 @@ export interface StoreOrderDto {
   }[];
   /** ONL-19. Always set by the API. */
   readonly substitutionPreference?: SubstitutionPreference;
+  /** ONL-21 / ONL-20. Always set by the API. */
+  readonly speed?: DeliverySpeed;
+  readonly etaAt?: string | null;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

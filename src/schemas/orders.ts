@@ -99,6 +99,18 @@ export const SUBSTITUTION_PREFERENCE_LABELS: Readonly<Record<SubstitutionPrefere
   skip: "Leave it out",
 };
 
+/**
+ * ONL-21: how fast a delivery comes — in a chosen slot, express (within the zone's minutes, for a
+ * surcharge, where the zone offers it) or next day (any time tomorrow).
+ */
+export const DELIVERY_SPEEDS = ["scheduled", "express", "next_day"] as const;
+export type DeliverySpeed = (typeof DELIVERY_SPEEDS)[number];
+export const DELIVERY_SPEED_LABELS: Readonly<Record<DeliverySpeed, string>> = {
+  scheduled: "In a time slot",
+  express: "Express",
+  next_day: "Next day",
+};
+
 /** ONL-13 */
 export const BANNER_PLACEMENTS = ["store_home", "customer_display"] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
@@ -242,6 +254,12 @@ export interface OrderDto {
   readonly paymentMethod: OrderPaymentMethod;
   /** ONL-19. Always set by the API. */
   readonly substitutionPreference?: SubstitutionPreference;
+  /** ONL-21. Always set by the API. */
+  readonly speed?: DeliverySpeed;
+  /** ONL-20: when the order is expected (delivery) or ready (pickup). Always set by the API. */
+  readonly etaAt?: string | null;
+  /** ONL-20: when the customer was told it is late. Always set by the API. */
+  readonly delayNotifiedAt?: string | null;
   readonly subtotalPaisa: number;
   readonly discountPaisa: number;
   readonly deliveryFeePaisa: number;

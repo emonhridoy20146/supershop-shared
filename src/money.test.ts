@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  savingBelowMrpBp,
   ceilToStep,
   formatPercentBp,
   formatTakaPlain,
@@ -165,5 +166,21 @@ describe("ceilToStep", () => {
     expect(ceilToStep(paisa(0), 5000)).toBe(0);
     expect(ceilToStep(paisa(-300), 5000)).toBe(0);
     expect(() => ceilToStep(paisa(100), 0)).toThrow(RangeError);
+  });
+});
+
+describe("savingBelowMrpBp", () => {
+  it("gives the saving below the MRP, rounded down", () => {
+    expect(savingBelowMrpBp(paisa(9000), paisa(10_000))).toBe(1000);
+    // Rounded down: 1 paisa below ৳300 is 0.0033 %, so 0; 1 paisa below ৳3 is 0.33 %.
+    expect(savingBelowMrpBp(paisa(29_999), paisa(30_000))).toBe(0);
+    expect(savingBelowMrpBp(paisa(8710), paisa(10_000))).toBe(1290);
+    expect(savingBelowMrpBp(paisa(299), paisa(300))).toBe(33);
+  });
+
+  it("is 0 without an MRP or when the price is not below it", () => {
+    expect(savingBelowMrpBp(paisa(5000), null)).toBe(0);
+    expect(savingBelowMrpBp(paisa(5000), paisa(5000))).toBe(0);
+    expect(savingBelowMrpBp(paisa(6000), paisa(5000))).toBe(0);
   });
 });

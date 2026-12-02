@@ -183,6 +183,18 @@ export function formatTakaPlain(amount: Paisa): string {
   return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
+/**
+ * How far a price is below the MRP, in basis points, rounded down so a label never promises more
+ * than the real saving ("12% off" for 12.9 %). 0 when there is no MRP or the price is not lower.
+ */
+export function savingBelowMrpBp(pricePaisa: Paisa, mrpPaisa: Paisa | null): number {
+  assertSafeInt(pricePaisa, "paisa");
+  if (mrpPaisa === null) return 0;
+  assertSafeInt(mrpPaisa, "paisa");
+  if (mrpPaisa <= 0 || pricePaisa >= mrpPaisa) return 0;
+  return Math.floor(((mrpPaisa - pricePaisa) * 10_000) / mrpPaisa);
+}
+
 /** "15", "7.5" or "7.25": basis points as a percentage, the way `parsePercentBp()` reads it. */
 export function formatPercentBp(basisPoints: number): string {
   assertSafeInt(basisPoints, "basisPoints");

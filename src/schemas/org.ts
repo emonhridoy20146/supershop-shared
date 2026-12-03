@@ -288,6 +288,8 @@ export const createBranchBodySchema = z
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.default(null),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.default(null),
     nearSensitiveSite: branchProfileShape.nearSensitiveSite.default(null),
+    /** ORG-13: the legal entity the branch trades under; default: the main entity. */
+    legalEntityId: idSchema.optional(),
   })
   .superRefine((body, ctx) => {
     for (const issue of branchLegalIssues(body)) {
@@ -319,6 +321,8 @@ export const updateBranchBodySchema = z
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.optional(),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.optional(),
     nearSensitiveSite: branchProfileShape.nearSensitiveSite.optional(),
+    /** ORG-13: only while the branch has no sales, receipts or transfers. */
+    legalEntityId: idSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -337,6 +341,8 @@ export const branchListQuerySchema = listQuerySchema({
     regionId: idSchema.optional(),
     /** WMS-01 */
     type: z.enum(BRANCH_TYPES).optional(),
+    /** ORG-13 */
+    legalEntityId: idSchema.optional(),
   },
 });
 export type BranchListQuery = z.input<typeof branchListQuerySchema>;
@@ -385,6 +391,8 @@ export interface BranchDto {
   readonly closingRule: BranchClosingRuleDto;
   /** CAT-21: near a school, hospital or playground (no tobacco sales). Always set by the API. */
   readonly nearSensitiveSite?: SensitiveSite | null;
+  /** ORG-13: the legal entity the branch trades under. Always set by the API. */
+  readonly legalEntity?: LegalEntityRefDto;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -587,3 +595,65 @@ export interface NumberSeriesDto {
 }
 
 export const documentTypeSchema = z.enum(DOCUMENT_TYPES);
+
+// ---------------------------------------------------------------------------------------------
+// Legal entities (ORG-13, D-146): companies of one owner, each with its own BIN and VAT route.
+// Every branch belongs to one. The main entity's identity is the business profile.
+
+export const legalEntityCodeSchema = regionCodeSchema;
+
+export const createLegalEntityBodySchema = z.strictObject({
+  id: idSchema,
+  code: legalEntityCodeSchema,
+  /** The trading name printed on receipts. */
+  name: textSchema(120),
+  legalName: nullableTextSchema(160).default(null),
+  bin: binSchema.nullable().default(null),
+  tin: tinSchema.nullable().default(null),
+  tradeLicenceNo: nullableTextSchema(60).default(null),
+  address: nullableTextSchema(500).default(null),
+  phone: bdPhoneSchema.nullable().default(null),
+  /** Registered for VAT (standard VAT); otherwise sales carry no VAT. */
+  vatRegistered: z.boolean().default(false),
+});
+export type CreateLegalEntityBody = z.input<typeof createLegalEntityBodySchema>;
+
+export const updateLegalEntityBodySchema = z
+  .strictObject({
+    name: textSchema(120).optional(),
+    legalName: nullableTextSchema(160).optional(),
+    bin: binSchema.nullable().optional(),
+    tin: tinSchema.nullable().optional(),
+    tradeLicenceNo: nullableTextSchema(60).optional(),
+    address: nullableTextSchema(500).optional(),
+    phone: bdPhoneSchema.nullable().optional(),
+    vatRegistered: z.boolean().optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Nothing to change",
+  });
+export type UpdateLegalEntityBody = z.input<typeof updateLegalEntityBodySchema>;
+
+export interface LegalEntityRefDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
+export interface LegalEntityDto extends LegalEntityRefDto {
+  readonly legalName: string | null;
+  readonly bin: string | null;
+  readonly tin: string | null;
+  readonly tradeLicenceNo: string | null;
+  readonly address: string | null;
+  readonly phone: string | null;
+  readonly vatRegistered: boolean;
+  /** The main entity: its identity is the business profile and is edited there. */
+  readonly isDefault: boolean;
+  readonly isActive: boolean;
+  readonly branchCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}

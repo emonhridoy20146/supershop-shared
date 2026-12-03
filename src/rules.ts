@@ -382,6 +382,8 @@ export const BUSINESS_RULES = {
   PAYROLL_OVERLAP: "PAYROLL_OVERLAP",
   /** HRM-10: the employee has payroll still open, or is already separated. */
   SETTLEMENT_BLOCKED: "SETTLEMENT_BLOCKED",
+  /** ORG-13: the branches or accounts belong to different legal entities. */
+  LEGAL_ENTITY_MISMATCH: "LEGAL_ENTITY_MISMATCH",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

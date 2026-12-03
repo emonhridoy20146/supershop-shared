@@ -419,6 +419,8 @@ export interface AppliedPromotion {
   readonly fundedPaisa: number;
   readonly funderId: string | null;
   readonly lineIds: readonly string[];
+  /** Buy-X-get-Y: the deal's quantities, kept with the sale for returns (D-159, Q-PR7). */
+  readonly rewardRule?: { readonly buyQtyMilli: number; readonly getQtyMilli: number };
 }
 
 export interface BillDiscountApplied {

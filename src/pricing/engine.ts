@@ -1089,6 +1089,14 @@ function appliedPromotions(
         fundedPaisa: share > 0 ? percentOf(paisa(discount), share) : 0,
         funderId: funding?.funderId ?? null,
         lineIds,
+        ...(compiled.promotion.config.type === "buy_x_get_y"
+          ? {
+              rewardRule: {
+                buyQtyMilli: compiled.promotion.config.buyQtyMilli,
+                getQtyMilli: compiled.promotion.config.getQtyMilli,
+              },
+            }
+          : {}),
       };
     });
 }

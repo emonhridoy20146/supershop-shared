@@ -716,6 +716,11 @@ export interface SaleReturnDto {
   }[];
   readonly pointsReversed: number;
   readonly pointsRestored: number;
+  /**
+   * D-159 (Q-PR7): value of kept buy-X-get-Y free items no longer earned, taken off this refund
+   * (negative: given back because the free item came back too). Always set by the API.
+   */
+  readonly rewardDeductionPaisa?: number;
   readonly reason: string;
   readonly createdBy: { readonly id: string; readonly name: string } | null;
 }

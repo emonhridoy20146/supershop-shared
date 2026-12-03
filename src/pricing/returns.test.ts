@@ -4,6 +4,7 @@ import {
   proRata,
   refundForReturn,
   returnableMilli,
+  rewardDeduction,
   returnWindowStatus,
   voidRule,
 } from "./returns";
@@ -232,5 +233,81 @@ describe("online orders returned before or after the cash is collected (D-122)",
       codDuePaisa: 5_000,
     });
     expect(part).toMatchObject({ codReductionPaisa: 5_000, cashPaisa: 15_000 });
+  });
+});
+
+describe("buy-X-get-Y returns (D-159, Q-PR7)", () => {
+  const deal = {
+    buyQtyMilli: 2000,
+    getQtyMilli: 1000,
+    qualifyingSoldMilli: 2000,
+    rewardSoldMilli: 1000,
+    rewardDiscountPaisa: 5000,
+  };
+
+  it("deducts the kept free item's value when its paid items come back", () => {
+    expect(
+      rewardDeduction({
+        ...deal,
+        qualifyingKeptMilli: 1000,
+        rewardKeptMilli: 1000,
+        alreadyDeductedPaisa: 0,
+      }),
+    ).toBe(5000);
+    // Nothing more when the second paid item comes back too.
+    expect(
+      rewardDeduction({
+        ...deal,
+        qualifyingKeptMilli: 0,
+        rewardKeptMilli: 1000,
+        alreadyDeductedPaisa: 5000,
+      }),
+    ).toBe(0);
+  });
+
+  it("gives the deduction back when the free item is returned as well", () => {
+    expect(
+      rewardDeduction({
+        ...deal,
+        qualifyingKeptMilli: 0,
+        rewardKeptMilli: 0,
+        alreadyDeductedPaisa: 5000,
+      }),
+    ).toBe(-5000);
+    expect(
+      rewardDeduction({
+        ...deal,
+        qualifyingKeptMilli: 1000,
+        rewardKeptMilli: 0,
+        alreadyDeductedPaisa: 0,
+      }),
+    ).toBe(0);
+  });
+
+  it("keeps rounds still earned by the paid units left", () => {
+    // Buy 2 get 1, bought 5 (2 rounds, 2 free): returning 1 paid leaves 4 = 2 rounds.
+    const two = {
+      ...deal,
+      qualifyingSoldMilli: 5000,
+      rewardSoldMilli: 2000,
+      rewardDiscountPaisa: 8000,
+    };
+    expect(
+      rewardDeduction({
+        ...two,
+        qualifyingKeptMilli: 4000,
+        rewardKeptMilli: 2000,
+        alreadyDeductedPaisa: 0,
+      }),
+    ).toBe(0);
+    // Returning 2 more leaves 2 = 1 round: one free unit is no longer earned (half the discount).
+    expect(
+      rewardDeduction({
+        ...two,
+        qualifyingKeptMilli: 2000,
+        rewardKeptMilli: 2000,
+        alreadyDeductedPaisa: 0,
+      }),
+    ).toBe(4000);
   });
 });

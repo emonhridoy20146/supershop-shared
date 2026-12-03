@@ -67,6 +67,37 @@ export function refundForReturn(input: {
 /** Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4). */
 export type RefundChannel = "cash" | "store_credit" | "original_method" | "cod";
 
+/**
+ * D-159 (Q-PR7): returning the paid items of a buy-X-get-Y deal while keeping the free item. After
+ * the return, the kept paid units earn ⌊kept ÷ X⌋ rounds; kept free units beyond rounds × Y lose
+ * their discount, which is deducted from the refund. Returning the free item later gives that
+ * deduction back. Returns this return's deduction (negative = given back), given what earlier
+ * returns of the sale already deducted for the deal.
+ */
+export function rewardDeduction(input: {
+  readonly buyQtyMilli: number;
+  readonly getQtyMilli: number;
+  /** Paid units of the deal sold, and kept after this return. */
+  readonly qualifyingSoldMilli: number;
+  readonly qualifyingKeptMilli: number;
+  /** Free (reward) units sold, and kept after this return. */
+  readonly rewardSoldMilli: number;
+  readonly rewardKeptMilli: number;
+  /** The discount the free units received in total. */
+  readonly rewardDiscountPaisa: number;
+  readonly alreadyDeductedPaisa: number;
+}): number {
+  if (input.buyQtyMilli <= 0 || input.getQtyMilli <= 0) {
+    throw new RangeError("the deal's quantities must be positive");
+  }
+  if (input.rewardSoldMilli <= 0) return -input.alreadyDeductedPaisa;
+  const rounds = Math.floor(Math.max(input.qualifyingKeptMilli, 0) / input.buyQtyMilli);
+  const earned = Math.min(input.rewardKeptMilli, rounds * input.getQtyMilli);
+  const unearned = Math.max(input.rewardKeptMilli - earned, 0);
+  const owed = proRata(input.rewardDiscountPaisa, unearned, input.rewardSoldMilli);
+  return owed - input.alreadyDeductedPaisa;
+}
+
 export interface RefundPlan {
   readonly pointsRestored: number;
   readonly pointsRestoredValuePaisa: number;

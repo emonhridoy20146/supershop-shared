@@ -533,6 +533,32 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(180),
     defaultValue: 30,
   }),
+  "purchasing.labelCheckRequired": define({
+    label: "Label check on every receipt line",
+    description:
+      "PUR-12: a goods receipt is posted only when every line's label (MRP, dates, BSTI/BFSA) was checked.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "purchasing.labelNonCompliance": define({
+    label: "Goods with a non-compliant label",
+    description:
+      "PUR-12: quarantine them when the receipt is posted, or refuse to post until the line is fixed or removed.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.enum(["quarantine", "block"]),
+    defaultValue: "quarantine",
+  }),
+  "purchasing.minDaysToExpiry": define({
+    label: "Shortest shelf life accepted (days)",
+    description: "PUR-12: goods expiring sooner than this after receipt are short-dated.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(3650),
+    defaultValue: 30,
+  }),
   "purchasing.reorderVelocityDays": define({
     label: "Sales history for reorders (days)",
     description: "How many past days of sales give the daily rate used by reorder suggestions.",

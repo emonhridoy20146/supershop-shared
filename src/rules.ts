@@ -386,6 +386,8 @@ export const BUSINESS_RULES = {
   LEGAL_ENTITY_MISMATCH: "LEGAL_ENTITY_MISMATCH",
   /** AUTH-13: a supplier-portal account needs a mobile number for the sign-in code. */
   SECOND_STEP_UNAVAILABLE: "SECOND_STEP_UNAVAILABLE",
+  /** PUR-12: a line's label is not checked, or is not compliant and posting is blocked. */
+  LABEL_CHECK: "LABEL_CHECK",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

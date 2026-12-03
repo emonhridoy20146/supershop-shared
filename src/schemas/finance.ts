@@ -229,23 +229,79 @@ export interface LoanInstalment {
   readonly interestPaisa: Paisa;
 }
 
+/** D-159 (Q-FIN1): how a loan is repaid — equal monthly instalments (EMI) or equal principal. */
+export const LOAN_REPAYMENT_METHODS = ["emi", "equal_principal"] as const;
+export type LoanRepaymentMethod = (typeof LOAN_REPAYMENT_METHODS)[number];
+
 /**
- * FIN-09: monthly instalments of equal principal (split exactly), each with a month's interest
- * on the balance still owed (yearly rate ÷ 12, half up). The first falls a month after the start.
+ * The equal monthly instalment (EMI) of a loan: `P × r × (1 + r)ⁿ ÷ ((1 + r)ⁿ − 1)` with
+ * `r` = yearly rate ÷ 12, computed exactly in BigInt and rounded half up. Without interest it is
+ * the principal ÷ months (half up).
+ */
+export function loanEmi(input: {
+  readonly principalPaisa: number;
+  readonly rateBp: number;
+  readonly termMonths: number;
+}): Paisa {
+  if (input.termMonths < 1) throw new RangeError("the term must be at least one month");
+  const principal = BigInt(input.principalPaisa);
+  const months = BigInt(input.termMonths);
+  if (input.rateBp === 0) return paisa(Number(divRoundHalfUp(principal, months)));
+  const base = 120_000n;
+  const grown = base + BigInt(input.rateBp);
+  const grownPower = grown ** months;
+  const basePower = base ** months;
+  return paisa(
+    Number(
+      divRoundHalfUp(
+        principal * BigInt(input.rateBp) * grownPower,
+        base * (grownPower - basePower),
+      ),
+    ),
+  );
+}
+
+/**
+ * FIN-09: monthly instalments, the first a month after the start, each with a month's interest on
+ * the balance still owed (yearly rate ÷ 12, half up).
+ * - `equal_principal`: the principal split exactly into equal parts.
+ * - `emi` (D-159, Q-FIN1): the same payment every month (`loanEmi`); the principal part is what is
+ *   left after interest, and the last instalment clears what remains.
  */
 export function loanSchedule(input: {
   readonly principalPaisa: number;
   readonly rateBp: number;
   readonly termMonths: number;
   readonly startOn: string;
+  readonly method?: LoanRepaymentMethod;
 }): LoanInstalment[] {
+  const method = input.method ?? "equal_principal";
+  let balance = BigInt(input.principalPaisa);
+  const interestOn = (owed: bigint) =>
+    paisa(Number(divRoundHalfUp(owed * BigInt(input.rateBp), 120_000n)));
+  if (method === "emi") {
+    const payment = BigInt(loanEmi(input));
+    return Array.from({ length: input.termMonths }, (_, index) => {
+      const interestPaisa = interestOn(balance);
+      const last = index === input.termMonths - 1;
+      let principal = last ? balance : payment - BigInt(interestPaisa);
+      if (principal > balance) principal = balance;
+      if (principal < 0n) principal = 0n;
+      balance -= principal;
+      return {
+        installmentNo: index + 1,
+        dueOn: addMonths(input.startOn, index + 1),
+        principalPaisa: paisa(Number(principal)),
+        interestPaisa,
+      };
+    });
+  }
   const principals = allocate(
     paisa(input.principalPaisa),
     Array.from({ length: input.termMonths }, () => 1),
   );
-  let balance = BigInt(input.principalPaisa);
   return principals.map((principalPaisa, index) => {
-    const interestPaisa = paisa(Number(divRoundHalfUp(balance * BigInt(input.rateBp), 120_000n)));
+    const interestPaisa = interestOn(balance);
     balance -= BigInt(principalPaisa);
     return {
       installmentNo: index + 1,
@@ -424,6 +480,8 @@ export const createLoanBodySchema = z.strictObject({
   rateBp: z.int().min(0).max(10_000),
   startOn: businessDateSchema,
   termMonths: z.int().min(1).max(600),
+  /** D-159 (Q-FIN1): equal monthly instalments (default) or equal principal. */
+  repaymentMethod: z.enum(LOAN_REPAYMENT_METHODS).default("emi"),
   /** Where the money came in (safe, bank or wallet of the branch). */
   cashAccountId: idSchema,
   /** A liability account of the chart; default "Loans payable" (2400). */
@@ -467,6 +525,10 @@ export interface LoanDto {
   readonly rateBp: number;
   readonly startOn: string;
   readonly termMonths: number;
+  /** D-159 (Q-FIN1). Always set by the API. */
+  readonly repaymentMethod?: LoanRepaymentMethod;
+  /** The EMI (equal-instalment loans). Always set by the API. */
+  readonly emiPaisa?: number | null;
   readonly liabilityAccount: { readonly id: string; readonly code: string; readonly name: string };
   readonly isActive: boolean;
   readonly note: string | null;

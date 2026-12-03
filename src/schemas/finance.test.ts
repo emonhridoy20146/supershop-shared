@@ -15,6 +15,7 @@ import {
   depreciationThrough,
   disposeFixedAssetBodySchema,
   importBankStatementBodySchema,
+  loanEmi,
   loanSchedule,
   monthsInclusive,
   parseStatementAmount,
@@ -153,6 +154,43 @@ describe("loan schedule (FIN-09)", () => {
       { installmentNo: 1, dueOn: "2026-06-10", principalPaisa: 25_000, interestPaisa: 0 },
       { installmentNo: 2, dueOn: "2026-07-10", principalPaisa: 25_000, interestPaisa: 0 },
     ]);
+  });
+
+  it("repays an EMI loan with the same payment each month (D-159, Q-FIN1)", () => {
+    // ৳1,000 at 12 % a year over 3 months: r = 1 %, EMI = ৳340.02.
+    expect(loanEmi({ principalPaisa: 100_000, rateBp: 1200, termMonths: 3 })).toBe(34_002);
+    const rows = loanSchedule({
+      principalPaisa: 100_000,
+      rateBp: 1200,
+      termMonths: 3,
+      startOn: "2026-01-31",
+      method: "emi",
+    });
+    expect(rows).toEqual([
+      { installmentNo: 1, dueOn: "2026-02-28", principalPaisa: 33_002, interestPaisa: 1000 },
+      { installmentNo: 2, dueOn: "2026-03-31", principalPaisa: 33_332, interestPaisa: 670 },
+      { installmentNo: 3, dueOn: "2026-04-30", principalPaisa: 33_666, interestPaisa: 337 },
+    ]);
+    expect(rows.reduce((sum, row) => sum + row.principalPaisa, 0)).toBe(100_000);
+    // Interest-free: equal parts (half up), the last clears the rest.
+    expect(
+      loanSchedule({
+        principalPaisa: 100_000,
+        rateBp: 0,
+        termMonths: 3,
+        startOn: "2026-01-31",
+        method: "emi",
+      }).map((row) => row.principalPaisa),
+    ).toEqual([33_333, 33_333, 33_334]);
+    // A 20-year loan stays exact.
+    const long = loanSchedule({
+      principalPaisa: 500_000_000,
+      rateBp: 950,
+      termMonths: 240,
+      startOn: "2026-01-01",
+      method: "emi",
+    });
+    expect(long.reduce((sum, row) => sum + row.principalPaisa, 0)).toBe(500_000_000);
   });
 
   it("checks asset and loan requests", () => {

@@ -21,6 +21,7 @@ export const AUDIT_ACTIONS = {
   "user.pin_reset": "Set a user's PIN",
   "user.roles_changed": "Changed a user's roles",
   "user.branches_changed": "Changed a user's branches",
+  "user.scopes_changed": "Changed a user's regions and legal entities",
   "user.sessions_revoked": "Ended a user's sessions",
   "role.created": "Created a role",
   "role.updated": "Edited a role",

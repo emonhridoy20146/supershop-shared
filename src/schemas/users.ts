@@ -81,6 +81,22 @@ export type UpdateUserBody = z.input<typeof updateUserBodySchema>;
 
 export const setUserRolesBodySchema = z.strictObject({ roleIds: roleIdsSchema });
 export const setUserBranchesBodySchema = z.strictObject({ branchIds: branchIdsSchema });
+/**
+ * AUTH-11: data scope by region (with its sub-regions) and by legal entity, on top of the user's
+ * branches. A grant covers the branches there now and those added later.
+ */
+export const setUserScopesBodySchema = z.strictObject({
+  regionIds: z
+    .array(idSchema)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "A region is listed twice" }),
+  legalEntityIds: z
+    .array(idSchema)
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "An entity is listed twice" }),
+});
+export type SetUserScopesBody = z.input<typeof setUserScopesBodySchema>;
+
 export const deactivateUserBodySchema = z.strictObject({ reason: textSchema(500) });
 export const resetPasswordBodySchema = z.strictObject({ password: passwordSchema.optional() });
 export const setPinBodySchema = z.strictObject({ pin: pinSchema });
@@ -134,6 +150,19 @@ export interface UserDto extends UserListItemDto {
   readonly passwordChangedAt: string | null;
   readonly pinChangedAt: string | null;
   readonly createdBy: string | null;
+  /** AUTH-11: regions and legal entities granted besides branches. Always set by the API. */
+  readonly scopes?: {
+    readonly regions: readonly {
+      readonly id: string;
+      readonly code: string;
+      readonly name: string;
+    }[];
+    readonly legalEntities: readonly {
+      readonly id: string;
+      readonly code: string;
+      readonly name: string;
+    }[];
+  };
 }
 
 export interface CreateUserResultDto {

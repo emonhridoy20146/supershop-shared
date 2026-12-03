@@ -268,3 +268,27 @@ export interface ProductProposalDto {
   readonly decidedBy: UserRefDto | null;
   readonly createdAt: string;
 }
+
+/** SUP-17: a product the supplier supplies, for choosing cost-proposal lines. */
+export interface PortalCatalogItemDto {
+  readonly variantId: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly productName: string;
+  readonly unitCode: string | null;
+  readonly supplierSku: string | null;
+  /** The cost in force: the latest approved price list line effective today, else null. */
+  readonly currentCostPaisa: number | null;
+}
+
+/** SUP-16: a branch taking delivery bookings, with its dock hours. */
+export interface DockBranchDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly slotMinutes: number;
+  readonly opensAt: string;
+  readonly closesAt: string;
+  readonly closedWeekdays: readonly number[];
+  readonly bookAheadDays: number;
+}

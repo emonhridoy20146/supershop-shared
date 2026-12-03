@@ -698,6 +698,22 @@ export const PERMISSION_GROUPS = [
         requires: ["price_list.manage"],
       },
       {
+        key: "farm.manage",
+        label: "Onboard farmers and set the daily benchmark prices (PUR-13)",
+        requires: ["supplier.view", "cost.view"],
+      },
+      {
+        key: "farm.collect",
+        label: "Receive farm produce at a collection centre, with grading",
+        requires: ["supplier.view"],
+      },
+      {
+        key: "farm.payout",
+        label: "Pay farmers by mobile wallet",
+        sensitive: true,
+        requires: ["supplier_payment.create"],
+      },
+      {
         key: "supplier_terms.manage",
         label: "Set trade terms: discounts, rebates, listing fees, promotional funding",
         sensitive: true,
@@ -1219,6 +1235,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "report.cashier",
     "report.accounting",
     "report.export",
+    "farm.payout",
   ],
   delivery: ["order.view", "order.deliver"],
   supervisor: [
@@ -1402,6 +1419,8 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "supplier_document.manage",
     "report.purchase",
     "report.export",
+    "farm.manage",
+    "farm.collect",
   ],
   hr: [
     "notification.view",
@@ -1499,6 +1518,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "leave.view",
     "leave.approve",
     "petty_cash.manage",
+    "farm.collect",
   ],
   area_manager: [
     "warehouse.view",
@@ -1515,6 +1535,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "leave.view",
     "leave.approve",
     "petty_cash.manage",
+    "farm.collect",
   ],
   inventory: [
     "warehouse.view",

@@ -388,6 +388,8 @@ export const BUSINESS_RULES = {
   SECOND_STEP_UNAVAILABLE: "SECOND_STEP_UNAVAILABLE",
   /** PUR-12: a line's label is not checked, or is not compliant and posting is blocked. */
   LABEL_CHECK: "LABEL_CHECK",
+  /** PUR-13: no benchmark price for this product at this centre today. */
+  FARM_BENCHMARK_MISSING: "FARM_BENCHMARK_MISSING",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

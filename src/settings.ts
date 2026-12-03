@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
+import { farmGradeFactorsSchema } from "./schemas/farm";
 
 export type SettingGroup =
   | "sales"
@@ -558,6 +559,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(0).max(3650),
     defaultValue: 30,
+  }),
+  "purchasing.farmGradeFactorsBp": define({
+    label: "Farm produce grade prices",
+    description:
+      "PUR-13: what each grade pays, as a share of the day's benchmark price (10,000 = the full benchmark).",
+    group: "purchasing",
+    branchOverride: true,
+    schema: farmGradeFactorsSchema,
+    defaultValue: { A: 10_000, B: 9_000, C: 7_500 },
   }),
   "purchasing.reorderVelocityDays": define({
     label: "Sales history for reorders (days)",

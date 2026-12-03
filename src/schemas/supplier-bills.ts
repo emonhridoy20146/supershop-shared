@@ -320,6 +320,7 @@ export interface ReceivingOutcomeDto {
     readonly lineNo: number;
     readonly sku: string;
     readonly name: string;
+    readonly productName: string;
     readonly unitCode: string | null;
     readonly orderedQtyMilli: number | null;
     /** On the delivery note (ASN) this receipt came from. */

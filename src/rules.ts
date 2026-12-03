@@ -376,6 +376,12 @@ export const BUSINESS_RULES = {
   LEAVE_BALANCE: "LEAVE_BALANCE",
   /** HRM-05: the employee already has leave on some of these days. */
   LEAVE_OVERLAP: "LEAVE_OVERLAP",
+  /** HRM-07: the payroll run (or final settlement) is not in the state this step needs. */
+  PAYROLL_STATE: "PAYROLL_STATE",
+  /** HRM-07: someone in this run is already in another live run of the period. */
+  PAYROLL_OVERLAP: "PAYROLL_OVERLAP",
+  /** HRM-10: the employee has payroll still open, or is already separated. */
+  SETTLEMENT_BLOCKED: "SETTLEMENT_BLOCKED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

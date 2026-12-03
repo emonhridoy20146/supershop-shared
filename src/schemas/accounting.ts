@@ -109,6 +109,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // FIN-08 (D-142)
   "vds_payable",
   "tds_payable",
+  // HRM-07/10 (D-145)
+  "salaries_payable",
+  "payroll_deductions",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -188,6 +191,13 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
   { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
+  { code: "2500", name: "Salaries payable", type: "liability", systemKey: "salaries_payable" },
+  {
+    code: "2510",
+    name: "Payroll deductions payable",
+    type: "liability",
+    systemKey: "payroll_deductions",
+  },
   { code: "3100", name: "Owner's capital", type: "equity", systemKey: "capital" },
   { code: "3200", name: "Owner's drawings", type: "equity", systemKey: "drawings" },
   { code: "3300", name: "Retained earnings", type: "equity", systemKey: "retained_earnings" },

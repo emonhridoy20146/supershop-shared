@@ -48,3 +48,4 @@ export * from "./schemas/warehouse";
 export * from "./schemas/procurement";
 export * from "./schemas/finance";
 export * from "./schemas/hr";
+export * from "./schemas/payroll";

@@ -415,6 +415,10 @@ export const BUSINESS_RULES = {
   DIGITAL_WAGE_CONSENT: "DIGITAL_WAGE_CONSENT",
   /** HRM-19: the case cannot move to that status, or is closed. */
   HR_CASE_STATE: "HR_CASE_STATE",
+  /** HRM-15: maternity leave not allowed (not a woman, overlaps, wrong state). */
+  MATERNITY_LEAVE: "MATERNITY_LEAVE",
+  /** HRM-17: nothing to deposit for the month, or it was deposited. */
+  SALARY_TAX_DEPOSIT: "SALARY_TAX_DEPOSIT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

@@ -112,6 +112,8 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // HRM-07/10 (D-145)
   "salaries_payable",
   "payroll_deductions",
+  // HRM-17 (D-154)
+  "salary_tax_payable",
   // FIN-13/20 (D-150)
   "rou_assets",
   "rou_accumulated_depreciation",
@@ -209,6 +211,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "2230", name: "Income tax payable", type: "liability", systemKey: "income_tax_payable" },
   { code: "2500", name: "Salaries payable", type: "liability", systemKey: "salaries_payable" },
+  {
+    code: "2520",
+    name: "Income tax withheld from salaries",
+    type: "liability",
+    systemKey: "salary_tax_payable",
+  },
   { code: "2600", name: "Lease liabilities", type: "liability", systemKey: "lease_liabilities" },
   {
     code: "2510",

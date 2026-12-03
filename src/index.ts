@@ -43,6 +43,7 @@ export * from "./schemas/supplier-bills";
 export * from "./schemas/supplier-compliance";
 export * from "./schemas/supplier-collaboration";
 export * from "./schemas/hr-compliance";
+export * from "./schemas/hr-statutory";
 export * from "./schemas/reports";
 export * from "./schemas/jobs";
 export * from "./schemas/notifications";

@@ -176,12 +176,15 @@ export const PAY_EARNING_CODES = [
   "service_benefit",
   "notice_pay",
   "adjustment_earning",
+  "maternity_leave",
+  "maternity_benefit",
 ] as const;
 export const PAY_DEDUCTION_CODES = [
   "deduction",
   "advance",
   "notice_shortfall",
   "adjustment_deduction",
+  "income_tax",
 ] as const;
 export type PayEarningCode = (typeof PAY_EARNING_CODES)[number];
 export type PayDeductionCode = (typeof PAY_DEDUCTION_CODES)[number];

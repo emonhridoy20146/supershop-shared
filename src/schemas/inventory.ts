@@ -257,7 +257,18 @@ export const createTransferBodySchema = z
     toBranchId: idSchema,
     notes: nullableTextSchema(1000).default(null),
     lines: z
-      .array(z.strictObject({ variantId: idSchema, qtyMilli: positiveMilliQtySchema }))
+      .array(
+        z.strictObject({
+          variantId: idSchema,
+          qtyMilli: positiveMilliQtySchema,
+          /**
+           * D-159 (Q-ORG13): between branches of different legal entities the transfer is a sale;
+           * the unit price excluding VAT (default: the sender's average cost plus
+           * `inventory.interCompanyMarkupBp`). Ignored within one entity.
+           */
+          unitPricePaisa: nonNegativePaisaSchema.nullable().optional(),
+        }),
+      )
       .min(1)
       .max(500)
       .refine((lines) => uniqueBy(lines, (line) => line.variantId), {
@@ -284,6 +295,8 @@ export const dispatchTransferBodySchema = z.strictObject({
         batchId: idSchema.nullable().default(null),
         /** D-159 (Q-SER1): one serial per piece of a serial-tracked product. */
         serialNos: z.array(serialNoSchema).max(5000).default([]),
+        /** D-159 (Q-ORG13): an inter-company sale's unit price excluding VAT, if changed. */
+        unitPricePaisa: nonNegativePaisaSchema.nullable().optional(),
       }),
     )
     .min(1)
@@ -291,6 +304,17 @@ export const dispatchTransferBodySchema = z.strictObject({
     .refine((lines) => uniqueBy(lines, (line) => line.itemId), {
       error: "A line is listed twice",
     }),
+});
+
+/** D-159 (Q-ORG13): the buying entity pays the selling entity for an inter-company sale. */
+export const settleIntercompanyBodySchema = z.strictObject({
+  id: idSchema,
+  amountPaisa: positivePaisaSchema,
+  /** The buying branch's safe, bank or wallet account. */
+  fromCashAccountId: idSchema,
+  /** The selling branch's safe, bank or wallet account. */
+  toCashAccountId: idSchema,
+  reference: nullableTextSchema(100).default(null),
 });
 
 export const receiveTransferBodySchema = z.strictObject({
@@ -641,6 +665,46 @@ export interface TransferLineDto {
   readonly shortageMilli: number;
   readonly unitCostPaisa?: number | null;
   readonly batches: readonly { readonly batch: BatchRefDto | null; readonly qtyMilli: number }[];
+  /** D-159 (Q-ORG13), inter-company sales only: price excluding VAT, VAT rate and amounts. */
+  readonly unitPricePaisa?: number | null;
+  readonly vatRateBp?: number | null;
+  readonly netPaisa?: number | null;
+  readonly vatPaisa?: number | null;
+}
+
+/** D-159 (Q-ORG13): a legal entity on an inter-company sale. */
+export interface IntercompanyPartyDto {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly bin: string | null;
+  readonly vatRegistered: boolean;
+}
+
+export interface IntercompanySettlementDto {
+  readonly id: string;
+  readonly amountPaisa: number;
+  readonly businessDate: string;
+  readonly reference: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+}
+
+/** D-159 (Q-ORG13): the sale side of a transfer between branches of different legal entities. */
+export interface IntercompanySaleDto {
+  readonly seller: IntercompanyPartyDto;
+  readonly buyer: IntercompanyPartyDto;
+  /** The seller's Mushak-6.3 number, issued at dispatch. */
+  readonly invoiceNo: string | null;
+  readonly invoiceDate: string | null;
+  readonly taxablePaisa: number;
+  readonly vatPaisa: number;
+  readonly totalPaisa: number;
+  /** Whether the buyer claims the VAT as input VAT. */
+  readonly vatClaimable: boolean;
+  readonly settledPaisa: number;
+  readonly outstandingPaisa: number;
+  readonly settlements: readonly IntercompanySettlementDto[];
 }
 
 export interface TransferDto {
@@ -673,6 +737,8 @@ export interface TransferDto {
   readonly vehicleNo?: string | null;
   /** Always set by the API. */
   readonly carrierName?: string | null;
+  /** D-159 (Q-ORG13): set when the branches belong to different legal entities. Always set by the API. */
+  readonly intercompany?: IntercompanySaleDto | null;
   readonly updatedAt: string;
 }
 

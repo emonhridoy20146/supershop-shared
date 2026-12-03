@@ -472,6 +472,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000_000_000),
     defaultValue: 500_000,
   }),
+  "inventory.interCompanyMarkupBp": define({
+    label: "Inter-company sale markup",
+    description:
+      "D-159 (Q-ORG13): goods sent to a branch of another legal entity are sold to it. A line without a price is sold at the sender's average cost plus this markup (excluding VAT).",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 0,
+  }),
   "inventory.nearExpiryDays": define({
     label: "Near-expiry warning (days)",
     description:

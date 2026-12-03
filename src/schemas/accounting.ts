@@ -101,6 +101,10 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "consignment_payable",
   // D-159 (Q-SRM1): rebates and price allowances on purchases reduce cost of sales
   "purchase_rebates",
+  // D-159 (Q-ORG13): sales between the owner's legal entities
+  "intercompany_receivable",
+  "intercompany_payable",
+  "intercompany_sales",
   // FIN-02/09 (D-139)
   "fixed_assets",
   "accumulated_depreciation",
@@ -166,6 +170,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     type: "asset",
     systemKey: "rebates_receivable",
   },
+  {
+    code: "1230",
+    name: "Inter-company receivables",
+    type: "asset",
+    systemKey: "intercompany_receivable",
+  },
   { code: "1300", name: "Inventory", type: "asset", systemKey: "inventory" },
   {
     code: "1990",
@@ -189,6 +199,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Consignment goods payable",
     type: "liability",
     systemKey: "consignment_payable",
+  },
+  {
+    code: "2160",
+    name: "Inter-company payables",
+    type: "liability",
+    systemKey: "intercompany_payable",
   },
   { code: "2200", name: "Output VAT", type: "liability", systemKey: "output_vat" },
   {
@@ -232,6 +248,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "3200", name: "Owner's drawings", type: "equity", systemKey: "drawings" },
   { code: "3300", name: "Retained earnings", type: "equity", systemKey: "retained_earnings" },
   { code: "4100", name: "Sales", type: "income", systemKey: "sales" },
+  {
+    code: "4110",
+    name: "Inter-company sales",
+    type: "income",
+    systemKey: "intercompany_sales",
+  },
   { code: "4200", name: "Sales returns", type: "income", systemKey: "sales_returns" },
   { code: "4300", name: "Cash rounding", type: "income", systemKey: "cash_rounding" },
   { code: "4900", name: "Other income", type: "income", systemKey: "other_income" },
@@ -1149,6 +1171,9 @@ export const SUBLEDGER_ACCOUNT_KEYS = [
   "inter_branch",
   // Online orders: posted at packing, cleared at delivery settlement (D-122).
   "cod_receivable",
+  // D-159 (Q-ORG13): posted by inter-company sales, cleared by their settlements.
+  "intercompany_receivable",
+  "intercompany_payable",
 ] as const satisfies readonly SystemAccountKey[];
 
 const journalLineInputSchema = z

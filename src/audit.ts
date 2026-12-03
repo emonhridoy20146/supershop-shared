@@ -304,6 +304,7 @@ export const AUDIT_ACTIONS = {
   "transfer.dispatched": "Dispatched a branch transfer",
   "transfer.received": "Received a branch transfer",
   "transfer.cancelled": "Cancelled a branch transfer",
+  "transfer.intercompany_settled": "Settled an inter-company sale between legal entities",
   "adjustment.created": "Created a stock adjustment",
   "adjustment.updated": "Edited a draft stock adjustment",
   "adjustment.deleted": "Deleted a draft stock adjustment",

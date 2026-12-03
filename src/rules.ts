@@ -391,6 +391,8 @@ export const BUSINESS_RULES = {
   SETTLEMENT_BLOCKED: "SETTLEMENT_BLOCKED",
   /** ORG-13: the branches or accounts belong to different legal entities. */
   LEGAL_ENTITY_MISMATCH: "LEGAL_ENTITY_MISMATCH",
+  /** D-159 (Q-ORG13): an inter-company settlement above what is still owed, or before dispatch. */
+  INTERCOMPANY_SETTLEMENT: "INTERCOMPANY_SETTLEMENT",
   /** AUTH-13: a supplier-portal account needs a mobile number for the sign-in code. */
   SECOND_STEP_UNAVAILABLE: "SECOND_STEP_UNAVAILABLE",
   /** PUR-12: a line's label is not checked, or is not compliant and posting is blocked. */

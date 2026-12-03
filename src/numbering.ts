@@ -52,6 +52,7 @@ export const DOCUMENT_TYPES = [
   "tds_certificate",
   "payment_batch",
   "production_order",
+  "intercompany_invoice",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -99,6 +100,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   tds_certificate: "Tax deduction certificate",
   payment_batch: "Supplier payment batch",
   production_order: "Production order",
+  intercompany_invoice: "Inter-company tax invoice (Mushak-6.3)",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -139,6 +141,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   tds_certificate: "TDS",
   payment_batch: "PB",
   production_order: "PRD",
+  intercompany_invoice: "ICI",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

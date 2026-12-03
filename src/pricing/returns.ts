@@ -65,7 +65,7 @@ export function refundForReturn(input: {
 }
 
 /** Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4). */
-export type RefundChannel = "cash" | "store_credit" | "cod";
+export type RefundChannel = "cash" | "store_credit" | "original_method" | "cod";
 
 export interface RefundPlan {
   readonly pointsRestored: number;
@@ -82,6 +82,8 @@ export interface RefundPlan {
   }[];
   readonly cashPaisa: number;
   readonly storeCreditPaisa: number;
+  /** Sent back by the original MFS, card or bank method (D-159). */
+  readonly originalMethodPaisa: number;
   /** Cash rounding of the cash part (positive = more cash given). */
   readonly cashRoundingPaisa: number;
 }
@@ -91,7 +93,7 @@ export interface RefundPlan {
  * paid: redeemed points come back in proportion, a credit sale first reduces the outstanding
  * balance, and the rest goes back by the original methods in proportion to what each can still
  * take — cash as cash, store credit and gift cards as store credit, MFS, card and bank payments as
- * cash or store credit (`nonCashRefundTo`).
+ * cash, store credit or back by the original method (`nonCashRefundTo`).
  */
 export function planRefund(input: {
   readonly refundPaisa: number;
@@ -210,6 +212,9 @@ export function planRefund(input: {
     cashPaisa: cashExact + cashRoundingPaisa,
     storeCreditPaisa: refunds
       .filter((r) => r.to === "store_credit")
+      .reduce((sum, r) => sum + r.amountPaisa, 0),
+    originalMethodPaisa: refunds
+      .filter((r) => r.to === "original_method")
       .reduce((sum, r) => sum + r.amountPaisa, 0),
     cashRoundingPaisa,
   };

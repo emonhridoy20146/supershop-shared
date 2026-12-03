@@ -436,6 +436,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(120),
     defaultValue: 12,
   }),
+  "sales.electronicRefundMethod": define({
+    label: "Refund of MFS, card and bank payments",
+    description:
+      "D-159 (Q-PR6): how money paid by bKash, Nagad, card or bank goes back on a return — cash from the drawer, store credit, or back by the original method (sent by staff from the merchant account). A manager can choose another way on a return.",
+    group: "sales",
+    branchOverride: true,
+    schema: z.enum(["cash", "store_credit", "original_method_manual"]),
+    defaultValue: "cash",
+  }),
   "inventory.adjustmentApprovalThresholdPaisa": define({
     label: "Adjustment approval threshold",
     description:

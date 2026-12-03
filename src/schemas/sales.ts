@@ -117,8 +117,12 @@ export const OVERRIDE_TYPES = [
 ] as const;
 export type OverrideType = (typeof OVERRIDE_TYPES)[number];
 
-/** Where refunded money goes (docs/07 §9.4, D-060): cash from the drawer or store credit. */
-export const REFUND_CHANNELS = ["cash", "store_credit"] as const;
+/**
+ * Where refunded money goes (docs/07 §9.4, D-060): cash from the drawer, store credit, or (MFS,
+ * card and bank payments only, D-159) back by the original method — sent by staff from the
+ * merchant account, so it comes out of that method's clearing account.
+ */
+export const REFUND_CHANNELS = ["cash", "store_credit", "original_method"] as const;
 export type RefundChannelValue = (typeof REFUND_CHANNELS)[number];
 /**
  * Every channel a refund is recorded under. `cod`: the cash on delivery still to collect is
@@ -639,9 +643,15 @@ export const createSaleReturnBodySchema = z.strictObject({
       error: "A line is listed twice",
     }),
   reason: textSchema(300),
-  /** Where money paid by MFS, card or bank goes back (cash by default, D-060, Q-PR6). */
-  nonCashRefundTo: z.enum(REFUND_CHANNELS).default("cash"),
-  /** A manager's approval for a return after the return window (`return_window`). */
+  /**
+   * Where money paid by MFS, card or bank goes back (D-060, D-159 Q-PR6). Omitted = the branch's
+   * `sales.electronicRefundMethod`; another choice needs a manager's approval (`return`).
+   */
+  nonCashRefundTo: z.enum(REFUND_CHANNELS).optional(),
+  /**
+   * A manager's approval: for a return after the return window (`return_window` or `return`), or
+   * to refund electronic payments another way than the branch setting (`return`).
+   */
   approvalId: idSchema.nullable().default(null),
 });
 export type CreateSaleReturnBody = z.input<typeof createSaleReturnBodySchema>;

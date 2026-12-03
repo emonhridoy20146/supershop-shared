@@ -60,6 +60,35 @@ describe("where a refund goes (docs/07 §8.6, §9.4, §9.5)", () => {
     expect(plan).toMatchObject({ cashPaisa: 10_000, cashRoundingPaisa: 40, storeCreditPaisa: 0 });
   });
 
+  it("sends MFS and card money back by the original method when asked (D-159)", () => {
+    const plan = planRefund({
+      refundPaisa: 60_000,
+      sale: {
+        netPaisa: 60_000,
+        payments: [
+          { method: "cash" as const, amountPaisa: 20_000 },
+          { method: "bkash" as const, amountPaisa: 30_000 },
+          { method: "card" as const, amountPaisa: 10_000 },
+        ],
+        changePaisa: 0,
+        pointsRedeemed: 0,
+        pointsRedeemedValuePaisa: 0,
+      },
+      creditBalancePaisa: null,
+      nonCashRefundTo: "original_method",
+    });
+    expect(plan.refunds).toEqual([
+      { againstMethod: "bkash", to: "original_method", amountPaisa: 30_000 },
+      { againstMethod: "card", to: "original_method", amountPaisa: 10_000 },
+      { againstMethod: "cash", to: "cash", amountPaisa: 20_000 },
+    ]);
+    expect(plan).toMatchObject({
+      cashPaisa: 20_000,
+      storeCreditPaisa: 0,
+      originalMethodPaisa: 40_000,
+    });
+  });
+
   it("gives redeemed points back in proportion and the rest by the original methods", () => {
     const sale = {
       netPaisa: 100_000,

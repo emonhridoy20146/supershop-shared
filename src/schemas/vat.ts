@@ -475,7 +475,11 @@ export interface Mushak610Dto {
 // ---------------------------------------------------------------------------------------------
 // VAT-12: the Mushak-9.1 return
 
-export const vatReturnQuerySchema = z.strictObject({ month: vatMonthSchema });
+export const vatReturnQuerySchema = z.strictObject({
+  month: vatMonthSchema,
+  /** ORG-13: the legal entity whose return it is; default the main entity. */
+  legalEntityId: idSchema.optional(),
+});
 
 export const vatReturnExportQuerySchema = vatReturnQuerySchema.extend({
   format: z.enum(["json", "xlsx"]).default("json"),
@@ -496,6 +500,8 @@ export interface VatReturnDto {
     readonly bin: string | null;
     readonly vatRegistered: boolean;
   };
+  /** ORG-13: the legal entity the return is for. Always set by the API. */
+  readonly legalEntity?: { readonly id: string; readonly code: string; readonly name: string };
   readonly supplies: {
     /** Standard and reduced-rate supplies, gross of returns. */
     readonly byRate: readonly VatRateLineDto[];

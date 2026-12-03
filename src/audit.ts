@@ -6,6 +6,8 @@ export const AUDIT_ACTIONS = {
   "auth.login": "Signed in",
   "auth.login_failed": "Failed sign-in",
   "auth.otp_requested": "Asked for a sign-in code by SMS",
+  "auth.second_step_sent": "Sent a supplier sign-in code",
+  "portal.downloaded": "Downloaded from the supplier portal",
   "auth.login_blocked": "Sign-in blocked by lockout",
   "auth.locked": "Account locked after failed sign-ins",
   "auth.logout": "Signed out",

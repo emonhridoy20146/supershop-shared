@@ -384,6 +384,8 @@ export const BUSINESS_RULES = {
   SETTLEMENT_BLOCKED: "SETTLEMENT_BLOCKED",
   /** ORG-13: the branches or accounts belong to different legal entities. */
   LEGAL_ENTITY_MISMATCH: "LEGAL_ENTITY_MISMATCH",
+  /** AUTH-13: a supplier-portal account needs a mobile number for the sign-in code. */
+  SECOND_STEP_UNAVAILABLE: "SECOND_STEP_UNAVAILABLE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

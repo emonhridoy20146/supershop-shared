@@ -508,3 +508,44 @@ export const supplierDocumentListQuerySchema = z.strictObject({
   state: z.enum(SUPPLIER_DOCUMENT_STATES).optional(),
   status: z.enum(["active", "inactive", "all"]).default("active"),
 });
+
+// ---------------------------------------------------------------------------------------------
+// AUTH-12 (D-147): a supplier's main portal user manages the supplier's own sub-users.
+
+export const PORTAL_USER_ROLES = ["supplier", "supplier_sales", "supplier_accounts"] as const;
+export type PortalUserRole = (typeof PORTAL_USER_ROLES)[number];
+
+export const createPortalUserBodySchema = z.strictObject({
+  id: idSchema,
+  name: textSchema(80),
+  /** Required: the sign-in code is sent to it (AUTH-13). */
+  phone: bdMobileSchema,
+  email: emailSchema.nullable().default(null),
+  role: z.enum(PORTAL_USER_ROLES),
+  /** Without one a temporary password is generated and shown once. */
+  password: passwordSchema.optional(),
+});
+export type CreatePortalUserBody = z.input<typeof createPortalUserBodySchema>;
+
+export const updatePortalUserBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    role: z.enum(PORTAL_USER_ROLES).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+export type UpdatePortalUserBody = z.input<typeof updatePortalUserBodySchema>;
+
+export interface PortalUserDto {
+  readonly id: string;
+  readonly name: string;
+  /** Masked except to the user themself. */
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly role: PortalUserRole | null;
+  readonly isActive: boolean;
+  readonly lastLoginAt: string | null;
+  readonly createdAt: string;
+  /** Shown once, when the API generated the first password. */
+  readonly temporaryPassword?: string;
+}

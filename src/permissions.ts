@@ -945,6 +945,17 @@ export const PERMISSION_GROUPS = [
         label: "Upload contracts and documents",
         requires: ["supplier_portal.access"],
       },
+      {
+        key: "supplier_portal.finance",
+        label: "See payments, the ledger and statements",
+        requires: ["supplier_portal.access"],
+      },
+      {
+        key: "supplier_portal.users",
+        label: "Add and manage the supplier's own portal users (AUTH-12)",
+        sensitive: true,
+        requires: ["supplier_portal.access"],
+      },
     ],
   },
   {
@@ -1454,6 +1465,19 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "supplier_portal.respond",
     "supplier_portal.asn",
     "supplier_portal.documents",
+    "supplier_portal.finance",
+    "supplier_portal.users",
+  ],
+  supplier_sales: [
+    "supplier_portal.access",
+    "supplier_portal.respond",
+    "supplier_portal.asn",
+    "supplier_portal.documents",
+  ],
+  supplier_accounts: [
+    "supplier_portal.access",
+    "supplier_portal.finance",
+    "supplier_portal.documents",
   ],
   customer: ["store.order", "store.account"],
 };
@@ -1555,6 +1579,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   hr: completeDefaults("hr"),
   auditor: completeDefaults("auditor"),
   supplier: completeDefaults("supplier"),
+  supplier_sales: completeDefaults("supplier_sales"),
+  supplier_accounts: completeDefaults("supplier_accounts"),
   customer: completeDefaults("customer"),
 };
 

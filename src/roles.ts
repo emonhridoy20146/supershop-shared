@@ -168,7 +168,23 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     key: "supplier",
     name: "Supplier",
     description:
-      "External. Read-only view of own purchase orders, receipts, returns, payments and balance.",
+      "External. The supplier's main portal user: orders, receipts, returns, payments, balance, and its own sub-users (AUTH-12).",
+    audience: "supplier",
+    locked: false,
+  },
+  {
+    key: "supplier_sales",
+    name: "Supplier sales rep",
+    description:
+      "External. A supplier's sales rep: answers orders, sends ASNs and documents; no payments.",
+    audience: "supplier",
+    locked: false,
+  },
+  {
+    key: "supplier_accounts",
+    name: "Supplier accountant",
+    description:
+      "External. A supplier's accountant: payments, ledger and statements; no order answers.",
     audience: "supplier",
     locked: false,
   },

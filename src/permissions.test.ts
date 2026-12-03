@@ -68,6 +68,8 @@ describe("permission catalogue", () => {
       "supplier_portal.respond",
       "supplier_portal.asn",
       "supplier_portal.documents",
+      "supplier_portal.finance",
+      "supplier_portal.users",
     ]);
     expect(permissionsForAudience("customer")).toEqual(["store.order", "store.account"]);
     expect(STAFF_PERMISSIONS).not.toContain("supplier_portal.access");

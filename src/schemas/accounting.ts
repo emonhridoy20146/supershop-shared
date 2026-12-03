@@ -120,6 +120,8 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "lease_liabilities",
   "lease_interest",
   "rou_depreciation",
+  // CMP-04 (D-155)
+  "fines_penalties",
   "advance_tax",
   "income_tax_payable",
 ] as const;
@@ -271,6 +273,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     type: "expense",
     systemKey: "rou_depreciation",
   },
+  { code: "6800", name: "Fines and penalties", type: "expense", systemKey: "fines_penalties" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];
 

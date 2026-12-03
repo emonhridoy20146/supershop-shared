@@ -419,6 +419,8 @@ export const BUSINESS_RULES = {
   MATERNITY_LEAVE: "MATERNITY_LEAVE",
   /** HRM-17: nothing to deposit for the month, or it was deposited. */
   SALARY_TAX_DEPOSIT: "SALARY_TAX_DEPOSIT",
+  /** CMP: the licence, inspection or filing is not in the state this step needs. */
+  COMPLIANCE_STATE: "COMPLIANCE_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

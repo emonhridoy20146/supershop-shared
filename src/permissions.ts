@@ -571,6 +571,23 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "compliance",
+    label: "Licences, inspections and filings",
+    audience: "staff",
+    permissions: [
+      {
+        key: "compliance.view",
+        label: "View licences, scales, inspections and the filing calendar",
+      },
+      {
+        key: "compliance.manage",
+        label: "Record licences, scales, inspections, renewals and filings",
+        sensitive: true,
+        requires: ["compliance.view"],
+      },
+    ],
+  },
+  {
     key: "reports",
     label: "Reports",
     audience: "staff",
@@ -1531,6 +1548,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "leave.approve",
     "petty_cash.manage",
     "farm.collect",
+    "compliance.view",
   ],
   area_manager: [
     "warehouse.view",
@@ -1548,6 +1566,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "leave.approve",
     "petty_cash.manage",
     "farm.collect",
+    "compliance.view",
   ],
   inventory: [
     "warehouse.view",
@@ -1576,9 +1595,11 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "rebate.view",
     "claim.manage",
     "consolidation.view",
+    "compliance.view",
+    "compliance.manage",
   ],
-  vat_officer: ["withholding.view"],
-  compliance_officer: ["employee.view"],
+  vat_officer: ["withholding.view", "compliance.view"],
+  compliance_officer: ["employee.view", "compliance.view"],
 };
 
 /**

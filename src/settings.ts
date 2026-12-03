@@ -12,6 +12,7 @@ import { farmGradeFactorsSchema } from "./schemas/farm";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
+import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
 
 export type SettingGroup =
   | "sales"
@@ -570,6 +571,30 @@ export const SETTING_DEFINITIONS = {
       closesAt: "17:00",
       closedWeekdays: [5],
       bookAheadDays: 14,
+    },
+  }),
+  "inventory.coldMonitoring": define({
+    label: "Cold chain alerts",
+    description:
+      "CLD-02: how far out of range makes a deviation critical, when an unacknowledged one is escalated, and the grace before a temperature log counts as missed.",
+    group: "inventory",
+    branchOverride: true,
+    schema: coldMonitoringConfigSchema,
+    defaultValue: { criticalMarginDeci: 30, escalateAfterMinutes: 30, missedLogGraceMinutes: 30 },
+  }),
+  "online.coldDispatchCheck": define({
+    label: "Cool-box check at dispatch",
+    description:
+      "CLD-03: whether a delivery order with chilled or frozen goods needs a passed cool-box temperature check before it goes out, how recent, and the safe ranges.",
+    group: "online",
+    branchOverride: true,
+    schema: dispatchCheckConfigSchema,
+    defaultValue: {
+      required: true,
+      maxAgeMinutes: 60,
+      chilledMinDeci: -20,
+      chilledMaxDeci: 80,
+      frozenMaxDeci: -150,
     },
   }),
   "purchasing.matchTolerance": define({

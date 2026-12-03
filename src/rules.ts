@@ -421,6 +421,10 @@ export const BUSINESS_RULES = {
   SALARY_TAX_DEPOSIT: "SALARY_TAX_DEPOSIT",
   /** CMP: the licence, inspection or filing is not in the state this step needs. */
   COMPLIANCE_STATE: "COMPLIANCE_STATE",
+  /** CLD: the unit, deviation or reading is not in the state this step needs (still out of range…). */
+  COLD_CHAIN_STATE: "COLD_CHAIN_STATE",
+  /** CLD-03: a delivery with chilled or frozen goods needs a passed cool-box check first. */
+  COLD_CHECK_REQUIRED: "COLD_CHECK_REQUIRED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

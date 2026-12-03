@@ -588,6 +588,27 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "cold_chain",
+    label: "Cold chain",
+    audience: "staff",
+    permissions: [
+      {
+        key: "cold_chain.view",
+        label: "View chillers, freezers, temperature logs and deviations",
+      },
+      {
+        key: "cold_chain.log",
+        label: "Record temperatures and delivery cool-box checks",
+        requires: ["cold_chain.view"],
+      },
+      {
+        key: "cold_chain.manage",
+        label: "Register cold units, set their ranges and resolve deviations",
+        requires: ["cold_chain.view"],
+      },
+    ],
+  },
+  {
     key: "reports",
     label: "Reports",
     audience: "staff",
@@ -1549,6 +1570,9 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "petty_cash.manage",
     "farm.collect",
     "compliance.view",
+    "cold_chain.view",
+    "cold_chain.log",
+    "cold_chain.manage",
   ],
   area_manager: [
     "warehouse.view",
@@ -1567,6 +1591,9 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "petty_cash.manage",
     "farm.collect",
     "compliance.view",
+    "cold_chain.view",
+    "cold_chain.log",
+    "cold_chain.manage",
   ],
   inventory: [
     "warehouse.view",
@@ -1578,6 +1605,8 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "serial.manage",
     "asn.receive",
     "requisition.create",
+    "cold_chain.view",
+    "cold_chain.log",
   ],
   accountant: [
     "landed_cost.manage",
@@ -1599,7 +1628,10 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "compliance.manage",
   ],
   vat_officer: ["withholding.view", "compliance.view"],
-  compliance_officer: ["employee.view", "compliance.view"],
+  compliance_officer: ["employee.view", "compliance.view", "cold_chain.view"],
+  supervisor: ["cold_chain.view", "cold_chain.log"],
+  warehouse: ["cold_chain.view", "cold_chain.log"],
+  auditor: ["cold_chain.view"],
 };
 
 /**

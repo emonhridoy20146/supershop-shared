@@ -216,7 +216,7 @@ describe("consignment (SRM-09)", () => {
       supplierId: ID,
       branchId: ID,
     });
-    expect(body).toEqual({ id: ID, supplierId: ID, branchId: ID, note: null });
+    expect(body).toEqual({ id: ID, supplierId: ID, branchId: ID, note: null, mushak: null });
     expect(
       createConsignmentSettlementBodySchema.safeParse({ ...body, periodTo: "2026-02-30" }).success,
     ).toBe(false);

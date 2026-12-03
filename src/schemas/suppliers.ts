@@ -84,6 +84,14 @@ export const addSupplierAccountBodySchema = z.discriminatedUnion("type", [
   z.strictObject({ id: idSchema, ...mfsAccountShape }),
 ]);
 
+/**
+ * D-159 (Q-SRM2): who bears the loss of consignment goods (damage, theft, count losses,
+ * destruction) — the store pays for it like a sale (default), the supplier does not bill it, or
+ * the supplier bears `consignmentSupplierShareBp` of it.
+ */
+export const CONSIGNMENT_SHRINKAGE_BEARERS = ["store", "supplier", "shared"] as const;
+export type ConsignmentShrinkageBearer = (typeof CONSIGNMENT_SHRINKAGE_BEARERS)[number];
+
 export const createSupplierBodySchema = z
   .strictObject({
     id: idSchema,
@@ -111,6 +119,10 @@ export const createSupplierBodySchema = z
     portalShowStock: z.boolean().default(false),
     /** SRM-09: supplies on consignment (needs `consignment.manage`). */
     isConsignment: z.boolean().default(false),
+    /** D-159 (Q-SRM2): the consignment agreement's shrinkage terms (needs `consignment.manage`). */
+    consignmentShrinkageBearer: z.enum(CONSIGNMENT_SHRINKAGE_BEARERS).default("store"),
+    /** The supplier's share when `shared`, basis points (1–9 999). */
+    consignmentSupplierShareBp: z.int().min(0).max(10_000).default(0),
     /** What is owed to the supplier when it is set up (negative: the supplier owes us). */
     openingBalancePaisa: paisaSchema.default(paisa(0)),
     /** Business date of the opening balance (default today). */
@@ -120,7 +132,16 @@ export const createSupplierBodySchema = z
   .refine((body) => body.accounts.filter((account) => account.isDefault).length <= 1, {
     error: "Only one account can be the default",
     path: ["accounts"],
-  });
+  })
+  .refine(
+    (body) =>
+      body.consignmentShrinkageBearer !== "shared" ||
+      (body.consignmentSupplierShareBp > 0 && body.consignmentSupplierShareBp < 10_000),
+    {
+      error: "Give the supplier's share (between 0 and 100 %)",
+      path: ["consignmentSupplierShareBp"],
+    },
+  );
 export type CreateSupplierBody = z.input<typeof createSupplierBodySchema>;
 
 export const updateSupplierBodySchema = z
@@ -145,6 +166,9 @@ export const updateSupplierBodySchema = z
     portalShowStock: z.boolean().optional(),
     /** SRM-09: needs `consignment.manage`; cannot be turned off while its goods are held. */
     isConsignment: z.boolean().optional(),
+    /** D-159 (Q-SRM2): needs `consignment.manage`. */
+    consignmentShrinkageBearer: z.enum(CONSIGNMENT_SHRINKAGE_BEARERS).optional(),
+    consignmentSupplierShareBp: z.int().min(0).max(10_000).optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -250,6 +274,9 @@ export interface SupplierListItemDto {
 }
 
 export interface SupplierDto extends SupplierListItemDto {
+  /** D-159 (Q-SRM2): consignment shrinkage terms. Always set by the API. */
+  readonly consignmentShrinkageBearer?: ConsignmentShrinkageBearer;
+  readonly consignmentSupplierShareBp?: number;
   /** FIN-18: PSR cover. Always set by the API. */
   readonly psrValidUntil?: string | null;
   /** SUP-14. Always set by the API. */

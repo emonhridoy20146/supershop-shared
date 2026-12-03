@@ -24,6 +24,7 @@ import {
   textSchema,
 } from "./common";
 import type { BranchRefDto, LineVariantDto, SupplierRefDto, UserRefDto } from "./purchasing";
+import { binSchema } from "./org";
 
 /** SRM-01 */
 export const REQUISITION_STATUSES = [
@@ -781,6 +782,20 @@ export const createConsignmentSettlementBodySchema = z.strictObject({
   /** Last business day covered; default today. */
   periodTo: businessDateSchema.optional(),
   note: nullableTextSchema(500).default(null),
+  /**
+   * D-159 (Q-SRM2): the supplier's VAT invoice (Mushak-6.3) for what is settled. Its VAT is input
+   * VAT when recoverable and the supplier has a BIN; otherwise part of the cost of sales.
+   */
+  mushak: z
+    .strictObject({
+      no: textSchema(40),
+      date: businessDateSchema,
+      vatPaisa: nonNegativePaisaSchema,
+      /** The BIN printed on it; default the supplier's. */
+      bin: binSchema.nullable().default(null),
+    })
+    .nullable()
+    .default(null),
 });
 export type CreateConsignmentSettlementBody = z.input<typeof createConsignmentSettlementBodySchema>;
 
@@ -810,6 +825,10 @@ export interface ConsignmentLineDto {
   /** Average unit cost over the batches used (amount ÷ units, rounded). */
   readonly costPaisa: number;
   readonly amountPaisa: number;
+  /** D-159 (Q-SRM2): units lost (damage, counts, destruction), net. Always set by the API. */
+  readonly lostMilli?: number;
+  /** The value of losses the supplier bears (not billed). Always set by the API. */
+  readonly supplierBornePaisa?: number;
 }
 
 /** SRM-09: the sale-triggered liability not yet settled. */
@@ -833,6 +852,15 @@ export interface ConsignmentSettlementDto {
   readonly amountPaisa: number;
   readonly note: string | null;
   readonly lines: readonly ConsignmentLineDto[];
+  /** D-159 (Q-SRM2). Always set by the API. */
+  readonly supplierBornePaisa?: number;
+  readonly mushak?: {
+    readonly no: string;
+    readonly date: string;
+    readonly bin: string | null;
+    readonly vatPaisa: number;
+    readonly vatClaimable: boolean;
+  } | null;
   readonly journalEntryId: string | null;
   readonly createdAt: string;
   readonly createdBy: UserRefDto;

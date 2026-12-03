@@ -62,6 +62,11 @@ export const BUSINESS_RULES = {
 
   // Prices, stock and selling (phases 2–3)
   PRICE_ABOVE_MRP: "PRICE_ABOVE_MRP",
+  /**
+   * VAT-13 (D-159, Q-VAT13): the selling price, excluding VAT, would be below the Mushak-4.3
+   * declared price in force; file a new declaration first.
+   */
+  PRICE_BELOW_DECLARED: "PRICE_BELOW_DECLARED",
   /** A region is already in another price group (PRC-12). */
   PRICE_GROUP_REGION_TAKEN: "PRICE_GROUP_REGION_TAKEN",
   /** A deactivated price group takes no prices and no regions. */

@@ -436,6 +436,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(120),
     defaultValue: 12,
   }),
+  "sales.belowDeclaredPrice": define({
+    label: "Price below the Mushak-4.3 declared price",
+    description:
+      "D-159 (Q-VAT13): a selling price that, excluding VAT, is below the price declared on the Mushak-4.3 in force at a branch is refused until a new declaration is filed — or only warned about (the price check lists it).",
+    group: "sales",
+    branchOverride: false,
+    schema: z.enum(["refuse", "warn"]),
+    defaultValue: "refuse",
+  }),
   "sales.tobaccoMinPackCount": define({
     label: "Smallest tobacco pack",
     description:

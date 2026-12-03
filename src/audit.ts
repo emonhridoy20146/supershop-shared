@@ -106,6 +106,7 @@ export const AUDIT_ACTIONS = {
   "role.archived": "Archived a role",
   "role.restored": "Restored a role",
   "role.reset": "Reset a role to its default permissions",
+  "role.discount_limits_changed": "Changed a role's discount limits",
   "business.updated": "Edited the business profile",
   "branch.created": "Created a branch",
   "branch.updated": "Edited a branch",

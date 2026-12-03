@@ -9,6 +9,7 @@ import {
   idSchema,
   ifUnmodifiedSinceSchema,
   listQuerySchema,
+  nonNegativePaisaSchema,
   nullableTextSchema,
   textSchema,
 } from "./common";
@@ -206,6 +207,25 @@ export const setRolePermissionsBodySchema = z.strictObject({
   ifUnmodifiedSince: ifUnmodifiedSinceSchema,
 });
 
+/**
+ * D-159 (Q-PR4, Q-P3a): the manual-discount limits a role gives without a manager PIN (PRC-06):
+ * per line and per bill, as a percentage and optionally as an amount (null: no amount limit).
+ */
+export const setRoleDiscountLimitsBodySchema = z.strictObject({
+  maxLineDiscountBp: z.int().min(0).max(10_000),
+  maxBillDiscountBp: z.int().min(0).max(10_000),
+  maxLineDiscountPaisa: nonNegativePaisaSchema.nullable(),
+  maxBillDiscountPaisa: nonNegativePaisaSchema.nullable(),
+  ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+});
+
+export interface RoleDiscountLimitsDto {
+  readonly maxLineDiscountBp: number;
+  readonly maxBillDiscountBp: number;
+  readonly maxLineDiscountPaisa: number | null;
+  readonly maxBillDiscountPaisa: number | null;
+}
+
 export const roleListQuerySchema = listQuerySchema({
   sort: ["name", "createdAt"],
   defaultSort: "name",
@@ -231,4 +251,8 @@ export interface RoleDto extends RoleListItemDto {
   readonly permissions: readonly string[];
   /** Seeded defaults of a system role (for "reset to default" and the matrix diff). */
   readonly defaultPermissions: readonly string[] | null;
+  /** D-159: the role's manual-discount limits (staff roles). Always set by the API. */
+  readonly discountLimits?: RoleDiscountLimitsDto;
+  /** The seeded limits of a system staff role, for "reset to default"; else null. Always set by the API. */
+  readonly defaultDiscountLimits?: RoleDiscountLimitsDto | null;
 }

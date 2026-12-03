@@ -39,6 +39,7 @@ export * from "./schemas/customers";
 export * from "./schemas/accounting";
 export * from "./schemas/vat";
 export * from "./schemas/vat-coefficients";
+export * from "./schemas/supplier-bills";
 export * from "./schemas/reports";
 export * from "./schemas/jobs";
 export * from "./schemas/notifications";

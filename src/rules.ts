@@ -400,6 +400,8 @@ export const BUSINESS_RULES = {
   ADVANCE_TAX_EXCEEDED: "ADVANCE_TAX_EXCEEDED",
   /** VAT-13: the Mushak-4.3 declaration is not in the state this step needs. */
   VAT_COEFFICIENT_STATE: "VAT_COEFFICIENT_STATE",
+  /** SUP-17: the supplier invoice is not in the state this step needs. */
+  SUPPLIER_INVOICE_STATE: "SUPPLIER_INVOICE_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

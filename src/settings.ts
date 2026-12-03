@@ -10,6 +10,7 @@ import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { railLimitsSchema } from "./schemas/payment-batches";
+import { matchToleranceSchema } from "./schemas/supplier-bills";
 
 export type SettingGroup =
   | "sales"
@@ -552,6 +553,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.enum(["quarantine", "block"]),
     defaultValue: "quarantine",
+  }),
+  "purchasing.matchTolerance": define({
+    label: "Bill matching tolerance",
+    description:
+      "SUP-08: how far a receipt cost may exceed the order cost (basis points) and an invoice total may differ from the receipt (paisa) and still match.",
+    group: "purchasing",
+    branchOverride: false,
+    schema: matchToleranceSchema,
+    defaultValue: { costBp: 0, amountPaisa: 100 },
   }),
   "purchasing.minDaysToExpiry": define({
     label: "Shortest shelf life accepted (days)",

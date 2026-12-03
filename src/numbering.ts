@@ -51,6 +51,7 @@ export const DOCUMENT_TYPES = [
   "vds_certificate",
   "tds_certificate",
   "payment_batch",
+  "production_order",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -97,6 +98,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   vds_certificate: "VDS certificate (Mushak-6.6)",
   tds_certificate: "Tax deduction certificate",
   payment_batch: "Supplier payment batch",
+  production_order: "Production order",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -136,6 +138,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   vds_certificate: "VDS",
   tds_certificate: "TDS",
   payment_batch: "PB",
+  production_order: "PRD",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

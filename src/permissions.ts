@@ -609,6 +609,27 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "production",
+    label: "In-house production",
+    audience: "staff",
+    permissions: [
+      {
+        key: "production.view",
+        label: "View recipes, production orders, the production sheet and labels",
+      },
+      {
+        key: "production.run",
+        label: "Plan, start, complete and cancel production orders",
+        requires: ["production.view"],
+      },
+      {
+        key: "production.manage",
+        label: "Create, revise and retire recipes",
+        requires: ["production.view"],
+      },
+    ],
+  },
+  {
     key: "reports",
     label: "Reports",
     audience: "staff",
@@ -1573,6 +1594,8 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "cold_chain.view",
     "cold_chain.log",
     "cold_chain.manage",
+    "production.view",
+    "production.run",
   ],
   area_manager: [
     "warehouse.view",
@@ -1594,6 +1617,8 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "cold_chain.view",
     "cold_chain.log",
     "cold_chain.manage",
+    "production.view",
+    "production.run",
   ],
   inventory: [
     "warehouse.view",
@@ -1607,6 +1632,8 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "requisition.create",
     "cold_chain.view",
     "cold_chain.log",
+    "production.view",
+    "production.run",
   ],
   accountant: [
     "landed_cost.manage",
@@ -1626,12 +1653,14 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "consolidation.view",
     "compliance.view",
     "compliance.manage",
+    "production.view",
   ],
   vat_officer: ["withholding.view", "compliance.view"],
   compliance_officer: ["employee.view", "compliance.view", "cold_chain.view"],
   supervisor: ["cold_chain.view", "cold_chain.log"],
   warehouse: ["cold_chain.view", "cold_chain.log"],
-  auditor: ["cold_chain.view"],
+  auditor: ["cold_chain.view", "production.view"],
+  category_manager: ["production.view", "production.manage"],
 };
 
 /**

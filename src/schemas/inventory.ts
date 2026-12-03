@@ -48,6 +48,8 @@ export const STOCK_MOVEMENT_TYPES = [
   "repack_in",
   "relocation",
   "destruction",
+  "production_out",
+  "production_in",
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 export const STOCK_MOVEMENT_TYPE_LABELS: Readonly<Record<StockMovementType, string>> = {
@@ -64,6 +66,8 @@ export const STOCK_MOVEMENT_TYPE_LABELS: Readonly<Record<StockMovementType, stri
   repack_in: "Repacked (made)",
   relocation: "Moved between locations",
   destruction: "Destroyed",
+  production_out: "Used in production",
+  production_in: "Produced",
 };
 
 export const ADJUSTMENT_REASONS = [

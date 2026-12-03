@@ -13,6 +13,7 @@ import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
+import { productionPlanningConfigSchema } from "./schemas/production";
 
 export type SettingGroup =
   | "sales"
@@ -581,6 +582,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: coldMonitoringConfigSchema,
     defaultValue: { criticalMarginDeci: 30, escalateAfterMinutes: 30, missedLogGraceMinutes: 30 },
+  }),
+  "inventory.productionPlanning": define({
+    label: "Production planning",
+    description:
+      "PRD-02: how many weeks of same-weekday sales the production forecast averages, and the safety margin added before whole batches are suggested.",
+    group: "inventory",
+    branchOverride: true,
+    schema: productionPlanningConfigSchema,
+    defaultValue: { lookbackWeeks: 4, safetyBp: 1000 },
   }),
   "online.coldDispatchCheck": define({
     label: "Cool-box check at dispatch",

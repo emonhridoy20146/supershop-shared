@@ -425,6 +425,10 @@ export const BUSINESS_RULES = {
   COLD_CHAIN_STATE: "COLD_CHAIN_STATE",
   /** CLD-03: a delivery with chilled or frozen goods needs a passed cool-box check first. */
   COLD_CHECK_REQUIRED: "COLD_CHECK_REQUIRED",
+  /** PRD: the recipe is not in the state this step needs (only drafts change, one active per item). */
+  RECIPE_STATE: "RECIPE_STATE",
+  /** PRD: the production order is not in the state this step needs. */
+  PRODUCTION_STATE: "PRODUCTION_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

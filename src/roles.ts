@@ -235,3 +235,21 @@ export function systemRoleDefinition(key: Role): SystemRoleDefinition {
   if (!definition) throw new RangeError(`unknown system role: ${key}`);
   return definition;
 }
+
+/** The largest manual discount a role gives without a manager PIN (PRC-06), share in basis points. */
+export interface RoleDiscountLimits {
+  readonly lineBp: number;
+  readonly billBp: number;
+}
+
+/**
+ * D-159 (Q-PR4, Q-P3a): the limits a system role starts with; editable per role afterwards.
+ * Roles not listed start at 0 (every manual discount needs a PIN). The owner is unlimited.
+ */
+export const DEFAULT_ROLE_DISCOUNT_LIMITS: Readonly<Partial<Record<Role, RoleDiscountLimits>>> = {
+  cashier: { lineBp: 500, billBp: 200 },
+  supervisor: { lineBp: 1000, billBp: 500 },
+  manager: { lineBp: 2000, billBp: 1000 },
+  area_manager: { lineBp: 2000, billBp: 1000 },
+  owner: { lineBp: 10_000, billBp: 10_000 },
+};

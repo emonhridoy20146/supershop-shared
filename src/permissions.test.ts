@@ -340,3 +340,14 @@ describe("phase-6 roles (task 6.1)", () => {
     expect(roles.supplier).not.toContain("hr.self");
   });
 });
+
+describe("default role discount limits (D-159)", () => {
+  it("seeds cashier 5/2 %, supervisor 10/5 %, manager 20/10 %, owner unlimited", async () => {
+    const { DEFAULT_ROLE_DISCOUNT_LIMITS } = await import("./roles");
+    expect(DEFAULT_ROLE_DISCOUNT_LIMITS.cashier).toEqual({ lineBp: 500, billBp: 200 });
+    expect(DEFAULT_ROLE_DISCOUNT_LIMITS.supervisor).toEqual({ lineBp: 1000, billBp: 500 });
+    expect(DEFAULT_ROLE_DISCOUNT_LIMITS.manager).toEqual({ lineBp: 2000, billBp: 1000 });
+    expect(DEFAULT_ROLE_DISCOUNT_LIMITS.owner).toEqual({ lineBp: 10_000, billBp: 10_000 });
+    expect(DEFAULT_ROLE_DISCOUNT_LIMITS.picker).toBeUndefined();
+  });
+});

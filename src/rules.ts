@@ -404,6 +404,11 @@ export const BUSINESS_RULES = {
   SUPPLIER_INVOICE_STATE: "SUPPLIER_INVOICE_STATE",
   /** SUP-14: the compliance update is not in the state this step needs, or one is pending. */
   COMPLIANCE_REQUEST_STATE: "COMPLIANCE_REQUEST_STATE",
+  /** SUP-16: the slot is full, outside dock hours or too far ahead, or the booking is past. */
+  DOCK_SLOT_UNAVAILABLE: "DOCK_SLOT_UNAVAILABLE",
+  /** SUP-16 / SUP-13: not in the state this step needs. */
+  DOCK_APPOINTMENT_STATE: "DOCK_APPOINTMENT_STATE",
+  PRODUCT_PROPOSAL_STATE: "PRODUCT_PROPOSAL_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

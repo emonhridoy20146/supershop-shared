@@ -11,6 +11,7 @@ import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constan
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
+import { dockConfigSchema } from "./schemas/supplier-collaboration";
 
 export type SettingGroup =
   | "sales"
@@ -553,6 +554,23 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.enum(["quarantine", "block"]),
     defaultValue: "quarantine",
+  }),
+  "purchasing.dock": define({
+    label: "Delivery appointments",
+    description:
+      "SUP-16: whether suppliers book delivery slots at the branch's receiving dock, with the bays, slot length, hours, closed days and how far ahead.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: dockConfigSchema,
+    defaultValue: {
+      enabled: false,
+      docks: 1,
+      slotMinutes: 60,
+      opensAt: "09:00",
+      closesAt: "17:00",
+      closedWeekdays: [5],
+      bookAheadDays: 14,
+    },
   }),
   "purchasing.matchTolerance": define({
     label: "Bill matching tolerance",

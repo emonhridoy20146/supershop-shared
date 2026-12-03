@@ -435,6 +435,8 @@ export interface SupplierPriceListLineDto {
 
 export interface SupplierPriceListDto {
   readonly id: string;
+  /** SUP-17: sent by the supplier from the portal. Always set by the API. */
+  readonly proposedBySupplier?: boolean;
   readonly supplier: SupplierRefDto;
   readonly effectiveFrom: string;
   readonly status: SupplierPriceListStatus;

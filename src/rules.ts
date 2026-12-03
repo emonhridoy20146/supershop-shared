@@ -409,6 +409,12 @@ export const BUSINESS_RULES = {
   /** SUP-16 / SUP-13: not in the state this step needs. */
   DOCK_APPOINTMENT_STATE: "DOCK_APPOINTMENT_STATE",
   PRODUCT_PROPOSAL_STATE: "PRODUCT_PROPOSAL_STATE",
+  /** HRM-14: a woman rostered between 10 pm and 6 am without a written consent on the day. */
+  NIGHT_WORK_CONSENT: "NIGHT_WORK_CONSENT",
+  /** HRM-18: wages by bank or wallet without the employee's written consent. */
+  DIGITAL_WAGE_CONSENT: "DIGITAL_WAGE_CONSENT",
+  /** HRM-19: the case cannot move to that status, or is closed. */
+  HR_CASE_STATE: "HR_CASE_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

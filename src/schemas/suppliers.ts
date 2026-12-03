@@ -100,6 +100,12 @@ export const createSupplierBodySchema = z
     tradeLicenceNo: nullableTextSchema(60).default(null),
     /** FIN-18: the last day the supplier's PSR (proof of return submission) covers. */
     psrValidUntil: businessDateSchema.nullable().default(null),
+    /** SUP-14: licence numbers and expiries. */
+    tradeLicenceExpiresOn: businessDateSchema.nullable().default(null),
+    bfsaRegNo: nullableTextSchema(60).default(null),
+    bfsaExpiresOn: businessDateSchema.nullable().default(null),
+    bstiLicenceNo: nullableTextSchema(60).default(null),
+    bstiExpiresOn: businessDateSchema.nullable().default(null),
     paymentTermsDays: z.int().min(0).max(365).default(0),
     notes: nullableTextSchema(2000).default(null),
     portalShowStock: z.boolean().default(false),
@@ -129,6 +135,11 @@ export const updateSupplierBodySchema = z
     tin: tinSchema.nullable().optional(),
     tradeLicenceNo: nullableTextSchema(60).optional(),
     psrValidUntil: businessDateSchema.nullable().optional(),
+    tradeLicenceExpiresOn: businessDateSchema.nullable().optional(),
+    bfsaRegNo: nullableTextSchema(60).optional(),
+    bfsaExpiresOn: businessDateSchema.nullable().optional(),
+    bstiLicenceNo: nullableTextSchema(60).optional(),
+    bstiExpiresOn: businessDateSchema.nullable().optional(),
     paymentTermsDays: z.int().min(0).max(365).optional(),
     notes: nullableTextSchema(2000).optional(),
     portalShowStock: z.boolean().optional(),
@@ -241,6 +252,16 @@ export interface SupplierListItemDto {
 export interface SupplierDto extends SupplierListItemDto {
   /** FIN-18: PSR cover. Always set by the API. */
   readonly psrValidUntil?: string | null;
+  /** SUP-14. Always set by the API. */
+  readonly tradeLicenceExpiresOn?: string | null;
+  /** SUP-14. Always set by the API. */
+  readonly bfsaRegNo?: string | null;
+  /** SUP-14. Always set by the API. */
+  readonly bfsaExpiresOn?: string | null;
+  /** SUP-14. Always set by the API. */
+  readonly bstiLicenceNo?: string | null;
+  /** SUP-14. Always set by the API. */
+  readonly bstiExpiresOn?: string | null;
   readonly legalName: string | null;
   readonly email: string | null;
   readonly address: string | null;

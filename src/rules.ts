@@ -402,6 +402,8 @@ export const BUSINESS_RULES = {
   VAT_COEFFICIENT_STATE: "VAT_COEFFICIENT_STATE",
   /** SUP-17: the supplier invoice is not in the state this step needs. */
   SUPPLIER_INVOICE_STATE: "SUPPLIER_INVOICE_STATE",
+  /** SUP-14: the compliance update is not in the state this step needs, or one is pending. */
+  COMPLIANCE_REQUEST_STATE: "COMPLIANCE_REQUEST_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

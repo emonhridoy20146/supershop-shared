@@ -87,6 +87,8 @@ export const SUPPLIER_DOCUMENT_TYPES = [
   "bsti_certificate",
   "agreement",
   "other",
+  "bfsa_certificate",
+  "psr_certificate",
 ] as const;
 export type SupplierDocumentType = (typeof SUPPLIER_DOCUMENT_TYPES)[number];
 

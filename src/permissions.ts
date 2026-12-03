@@ -468,6 +468,17 @@ export const PERMISSION_GROUPS = [
         requires: ["supplier_payment.view"],
       },
       {
+        key: "payment_batch.manage",
+        label: "Prepare supplier payment batches and import bank return files (PAY-08, PAY-09)",
+        requires: ["supplier_payment.create"],
+      },
+      {
+        key: "payment_batch.approve",
+        label: "Approve supplier payment batches and export the bank file",
+        sensitive: true,
+        requires: ["supplier_payment.create"],
+      },
+      {
         key: "supplier_payment.void",
         label: "Void supplier payments",
         sensitive: true,
@@ -1236,6 +1247,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "report.accounting",
     "report.export",
     "farm.payout",
+    "payment_batch.manage",
   ],
   delivery: ["order.view", "order.deliver"],
   supervisor: [

@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
+import { railLimitsSchema } from "./schemas/payment-batches";
 
 export type SettingGroup =
   | "sales"
@@ -673,6 +674,19 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.boolean(),
     defaultValue: false,
+  }),
+  "payments.railLimits": define({
+    label: "Bank transfer rail limits",
+    description:
+      "PAY-08: RTGS from this amount, NPSB up to this amount, BEFTN up to this amount (paisa).",
+    group: "payments",
+    branchOverride: false,
+    schema: railLimitsSchema,
+    defaultValue: {
+      rtgsMinPaisa: 10_000_000,
+      npsbMaxPaisa: 50_000_000,
+      beftnMaxPaisa: 5_000_000_000,
+    },
   }),
   "payments.enabledMethods": define({
     label: "Payment methods taken",

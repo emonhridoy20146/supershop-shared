@@ -390,6 +390,10 @@ export const BUSINESS_RULES = {
   LABEL_CHECK: "LABEL_CHECK",
   /** PUR-13: no benchmark price for this product at this centre today. */
   FARM_BENCHMARK_MISSING: "FARM_BENCHMARK_MISSING",
+  /** PAY-08/09: the payment batch is not in the state this step needs. */
+  PAYMENT_BATCH_STATE: "PAYMENT_BATCH_STATE",
+  /** PAY-08: the supplier has no active bank account (with a routing number) to pay into. */
+  PAYEE_ACCOUNT_MISSING: "PAYEE_ACCOUNT_MISSING",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

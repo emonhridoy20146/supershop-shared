@@ -214,6 +214,8 @@ export function payTotals(
 }
 
 export interface PayLineDto {
+  /** Always set by the API; adjustments are removed by it. */
+  readonly id?: string;
   readonly code: PayLineCode;
   readonly label: string;
   readonly amountPaisa: number;
@@ -328,6 +330,11 @@ export interface PayrollRunDto {
   readonly payslips?: readonly PayslipDto[];
   /** Attendance still waiting for approval in the period (counted as worked). */
   readonly pendingAttendance?: number;
+  /** Draft runs, with `GET /payroll-runs/:id`: staff in scope left out, and why. */
+  readonly skipped?: readonly {
+    readonly employee: { readonly id: string; readonly code: string; readonly name: string };
+    readonly reason: "no_salary_structure" | "in_another_run";
+  }[];
 }
 
 // Advances -------------------------------------------------------------------------------------

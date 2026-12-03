@@ -29,6 +29,8 @@ export * from "./schemas/purchasing";
 export * from "./schemas/receiving";
 export * from "./schemas/farm";
 export * from "./schemas/payment-batches";
+export * from "./schemas/leases";
+export * from "./schemas/tax-compliance";
 export * from "./schemas/inventory";
 export * from "./schemas/imports";
 export * from "./schemas/saved-views";

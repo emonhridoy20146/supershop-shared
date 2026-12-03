@@ -98,6 +98,8 @@ export const createSupplierBodySchema = z
     bin: binSchema.nullable().default(null),
     tin: tinSchema.nullable().default(null),
     tradeLicenceNo: nullableTextSchema(60).default(null),
+    /** FIN-18: the last day the supplier's PSR (proof of return submission) covers. */
+    psrValidUntil: businessDateSchema.nullable().default(null),
     paymentTermsDays: z.int().min(0).max(365).default(0),
     notes: nullableTextSchema(2000).default(null),
     portalShowStock: z.boolean().default(false),
@@ -126,6 +128,7 @@ export const updateSupplierBodySchema = z
     bin: binSchema.nullable().optional(),
     tin: tinSchema.nullable().optional(),
     tradeLicenceNo: nullableTextSchema(60).optional(),
+    psrValidUntil: businessDateSchema.nullable().optional(),
     paymentTermsDays: z.int().min(0).max(365).optional(),
     notes: nullableTextSchema(2000).optional(),
     portalShowStock: z.boolean().optional(),
@@ -189,6 +192,10 @@ export const SUPPLIER_LEDGER_TYPES = [
   "debit_note",
   /** SRM-09: a consignment settlement — what was sold of the supplier's goods is now owed. */
   "consignment",
+  /** FIN-13: a month's rent billed by a landlord. */
+  "rent",
+  /** FIN-20: advance tax a supplier collected on its invoice (owed to it with the goods). */
+  "advance_tax",
 ] as const;
 export type SupplierLedgerType = (typeof SUPPLIER_LEDGER_TYPES)[number];
 
@@ -232,6 +239,8 @@ export interface SupplierListItemDto {
 }
 
 export interface SupplierDto extends SupplierListItemDto {
+  /** FIN-18: PSR cover. Always set by the API. */
+  readonly psrValidUntil?: string | null;
   readonly legalName: string | null;
   readonly email: string | null;
   readonly address: string | null;

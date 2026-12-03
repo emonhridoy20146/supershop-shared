@@ -394,6 +394,10 @@ export const BUSINESS_RULES = {
   PAYMENT_BATCH_STATE: "PAYMENT_BATCH_STATE",
   /** PAY-08: the supplier has no active bank account (with a routing number) to pay into. */
   PAYEE_ACCOUNT_MISSING: "PAYEE_ACCOUNT_MISSING",
+  /** FIN-13: the month is outside the lease, or booked already, or an earlier one is not. */
+  LEASE_MONTH: "LEASE_MONTH",
+  /** FIN-20: more advance tax adjusted than is left. */
+  ADVANCE_TAX_EXCEEDED: "ADVANCE_TAX_EXCEEDED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

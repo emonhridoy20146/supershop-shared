@@ -112,6 +112,14 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // HRM-07/10 (D-145)
   "salaries_payable",
   "payroll_deductions",
+  // FIN-13/20 (D-150)
+  "rou_assets",
+  "rou_accumulated_depreciation",
+  "lease_liabilities",
+  "lease_interest",
+  "rou_depreciation",
+  "advance_tax",
+  "income_tax_payable",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -191,7 +199,17 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
   { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
+  { code: "1250", name: "Advance tax paid", type: "asset", systemKey: "advance_tax" },
+  { code: "1750", name: "Right-of-use assets", type: "asset", systemKey: "rou_assets" },
+  {
+    code: "1760",
+    name: "Right-of-use accumulated depreciation",
+    type: "asset",
+    systemKey: "rou_accumulated_depreciation",
+  },
+  { code: "2230", name: "Income tax payable", type: "liability", systemKey: "income_tax_payable" },
   { code: "2500", name: "Salaries payable", type: "liability", systemKey: "salaries_payable" },
+  { code: "2600", name: "Lease liabilities", type: "liability", systemKey: "lease_liabilities" },
   {
     code: "2510",
     name: "Payroll deductions payable",
@@ -238,6 +256,13 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   { code: "6300", name: "Electricity, water and gas", type: "expense", systemKey: "utilities" },
   { code: "6400", name: "Depreciation", type: "expense", systemKey: "depreciation" },
   { code: "6500", name: "Loan interest", type: "expense", systemKey: "loan_interest" },
+  { code: "6510", name: "Lease interest", type: "expense", systemKey: "lease_interest" },
+  {
+    code: "6410",
+    name: "Right-of-use depreciation",
+    type: "expense",
+    systemKey: "rou_depreciation",
+  },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];
 

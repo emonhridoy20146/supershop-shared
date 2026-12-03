@@ -366,6 +366,16 @@ export const BUSINESS_RULES = {
   WITHHOLDING_DEPOSITED: "WITHHOLDING_DEPOSITED",
   /** FIN-10: the fiscal year is not in the state this step needs. */
   FISCAL_YEAR_STATE: "FISCAL_YEAR_STATE",
+  /** HRM-13: above 10 h a day or 60 h a week, or a week without a day off. */
+  ROSTER_LIMIT: "ROSTER_LIMIT",
+  /** HRM-04: already clocked in (or out), or not clocked in yet. */
+  CLOCK_STATE: "CLOCK_STATE",
+  /** HRM-04: the phone is outside the branch's clock-in area. */
+  OUTSIDE_GEOFENCE: "OUTSIDE_GEOFENCE",
+  /** HRM-05: not enough leave left of this type. */
+  LEAVE_BALANCE: "LEAVE_BALANCE",
+  /** HRM-05: the employee already has leave on some of these days. */
+  LEAVE_OVERLAP: "LEAVE_OVERLAP",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

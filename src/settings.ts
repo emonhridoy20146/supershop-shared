@@ -20,7 +20,8 @@ export type SettingGroup =
   | "payments"
   | "display"
   | "sms"
-  | "online";
+  | "online"
+  | "hr";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -490,6 +491,29 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(1).max(60),
     defaultValue: 3,
+  }),
+  "hr.lateGraceMinutes": define({
+    label: "Late after (minutes)",
+    description: "A clock-in this many minutes after the rostered start counts as late (HRM-04).",
+    group: "hr",
+    branchOverride: true,
+    schema: z.int().min(0).max(120),
+    defaultValue: 10,
+  }),
+  "hr.clockInGeofence": define({
+    label: "Phone clock-in area",
+    description:
+      "Where staff may clock in from a phone: the branch's position and a radius in metres. Without it, phone clock-ins wait for approval (HRM-04).",
+    group: "hr",
+    branchOverride: true,
+    schema: z
+      .strictObject({
+        lat: z.number().min(20).max(27),
+        lng: z.number().min(88).max(93),
+        radiusMeters: z.int().min(20).max(2000),
+      })
+      .nullable(),
+    defaultValue: null,
   }),
   "purchasing.withholdingEnabled": define({
     label: "Withhold VAT and tax at source (VDS/TDS)",

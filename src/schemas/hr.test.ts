@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  distanceMeters,
+  leaveDays,
+  minutesOf,
+  punchesToDays,
+  rosterWeekProblems,
+  shiftMinutes,
   createEmployeeBodySchema,
   createSalaryStructureBodySchema,
   maskTail,
@@ -69,5 +75,77 @@ describe("HR core (HRM-01, HRM-02)", () => {
         ],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("rosters, attendance and leave (HRM-03, 04, 05, 13)", () => {
+  it("measures shifts, past midnight too", () => {
+    expect(minutesOf("09:30")).toBe(570);
+    expect(shiftMinutes("09:00", "17:30")).toBe(510);
+    expect(shiftMinutes("22:00", "06:00")).toBe(480);
+  });
+
+  it("holds a week to 10 h a day, 60 h a week and a day off", () => {
+    const day = (workDate: string, minutes: number, isDayOff = false) => ({
+      workDate,
+      minutes,
+      isDayOff,
+    });
+    const week = [
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+    ];
+    expect(
+      rosterWeekProblems(
+        "2026-11-02",
+        week.map((date) => day(date, 600)),
+      ),
+    ).toEqual([]);
+    expect(
+      rosterWeekProblems(
+        "2026-11-02",
+        [...week, "2026-11-08"].map((date) => day(date, 480)),
+      ),
+    ).toEqual(["no_day_off"]);
+    expect(rosterWeekProblems("2026-11-02", [day("2026-11-02", 660)])).toEqual(["day_over_10h"]);
+    expect(
+      rosterWeekProblems(
+        "2026-11-02",
+        week.map((date) => day(date, 610)),
+      ),
+    ).toEqual(["day_over_10h", "week_over_60h"]);
+  });
+
+  it("measures distance for the clock-in area", () => {
+    // Two points about 1.11 km apart along a meridian near Dhaka.
+    expect(distanceMeters({ lat: 23.8, lng: 90.4 }, { lat: 23.81, lng: 90.4 })).toBe(1112);
+    expect(distanceMeters({ lat: 23.8, lng: 90.4 }, { lat: 23.8, lng: 90.4 })).toBe(0);
+  });
+
+  it("counts leave days without holidays, and half days", () => {
+    const holidays = new Set(["2026-12-16"]);
+    expect(leaveDays("2026-12-14", "2026-12-18", holidays)).toBe(4);
+    expect(leaveDays("2026-12-15", "2026-12-15", holidays, true)).toBe(0.5);
+    expect(leaveDays("2026-12-16", "2026-12-16", holidays, true)).toBe(0);
+  });
+
+  it("takes a device's first and last punch of the day", () => {
+    const days = punchesToDays([
+      { code: "E00001", day: "2026-12-01", time: "09:02" },
+      { code: "E00001", day: "2026-12-01", time: "13:00" },
+      { code: "E00001", day: "2026-12-01", time: "18:05" },
+      { code: "E00002", day: "2026-12-01", time: "08:55" },
+    ]);
+    expect(days.get("E00001|2026-12-01")).toEqual({
+      code: "E00001",
+      day: "2026-12-01",
+      first: "09:02",
+      last: "18:05",
+    });
+    expect(days.get("E00002|2026-12-01")).toMatchObject({ first: "08:55", last: "08:55" });
   });
 });

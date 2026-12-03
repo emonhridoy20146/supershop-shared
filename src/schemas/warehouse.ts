@@ -81,7 +81,15 @@ export const ABC_CLASSES = ["A", "B", "C"] as const;
 export type AbcClass = (typeof ABC_CLASSES)[number];
 
 /** WMS-11 / CAT-15 / POS-24 */
-export const SERIAL_STATUSES = ["in_stock", "sold", "returned", "scrapped", "in_transit"] as const;
+/** `supplier_returned`: sent back to the supplier on a purchase return (D-159, Q-SER1). */
+export const SERIAL_STATUSES = [
+  "in_stock",
+  "sold",
+  "returned",
+  "scrapped",
+  "in_transit",
+  "supplier_returned",
+] as const;
 export type SerialStatus = (typeof SERIAL_STATUSES)[number];
 
 // ---------------------------------------------------------------------------------------------
@@ -755,6 +763,13 @@ export const dispatchShipmentBodySchema = z.strictObject({
   driverName: driverShape.driverName.optional(),
   driverPhone: driverShape.driverPhone.optional(),
   fromLocationId: idSchema.nullable().default(null),
+  /** D-159 (Q-SER1): per transfer line of a serial-tracked product, one serial per piece sent. */
+  serials: z
+    .array(
+      z.strictObject({ itemId: idSchema, serialNos: z.array(serialNoSchema).min(1).max(5000) }),
+    )
+    .max(500)
+    .default([]),
 });
 export type DispatchShipmentBody = z.input<typeof dispatchShipmentBodySchema>;
 
@@ -773,6 +788,8 @@ export const receiveShipmentBodySchema = z
           receivedMilli: nonNegativeMilliQtySchema,
           damagedMilli: nonNegativeMilliQtySchema.default(milliQty(0)),
           note: nullableTextSchema(300).default(null),
+          /** D-159 (Q-SER1): serials that arrived, when less arrived than was sent. */
+          serialNos: z.array(serialNoSchema).max(5000).default([]),
         }),
       )
       .min(1)
@@ -1018,6 +1035,8 @@ export const SERIAL_EVENTS = [
   "moved",
   "corrected",
   "scrapped",
+  "dispatched",
+  "supplier_returned",
 ] as const;
 export type SerialEvent = (typeof SERIAL_EVENTS)[number];
 

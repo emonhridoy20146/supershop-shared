@@ -248,6 +248,19 @@ export const postGoodsReceiptBodySchema = z.strictObject({
     .default([]),
 });
 
+/** D-159 (Q-SER1): posting a purchase return names the serials of the units sent back. */
+export const postPurchaseReturnBodySchema = z.strictObject({
+  serials: z
+    .array(
+      z.strictObject({
+        itemId: idSchema,
+        serialNos: z.array(serialNoSchema).min(1).max(5000),
+      }),
+    )
+    .max(500)
+    .default([]),
+});
+
 export const attachFileBodySchema = z.strictObject({ fileId: idSchema });
 export const attachmentParamsSchema = z.strictObject({ id: idSchema, fileId: idSchema });
 

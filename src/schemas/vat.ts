@@ -170,13 +170,15 @@ export interface VatSummaryDto {
 export const VAT_NOTE_KINDS = ["credit", "debit"] as const;
 export type VatNoteKind = (typeof VAT_NOTE_KINDS)[number];
 
-export const VAT_NOTE_SOURCES = ["sale_return", "purchase_return"] as const;
+/** `supplier_claim`: a price-difference claim on a VAT-invoiced purchase (Mushak-6.8, D-159). */
+export const VAT_NOTE_SOURCES = ["sale_return", "purchase_return", "supplier_claim"] as const;
 export type VatNoteSource = (typeof VAT_NOTE_SOURCES)[number];
 
 /** Credit notes are for sale returns (6.7 style); debit notes for purchase returns (6.8 style). */
 export const VAT_NOTE_KIND_OF: Readonly<Record<VatNoteSource, VatNoteKind>> = {
   sale_return: "credit",
   purchase_return: "debit",
+  supplier_claim: "debit",
 };
 
 export const createVatNoteBodySchema = z.strictObject({

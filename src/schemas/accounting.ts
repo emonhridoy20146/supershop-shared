@@ -99,6 +99,8 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "rebates_receivable",
   "supplier_income",
   "consignment_payable",
+  // D-159 (Q-SRM1): rebates and price allowances on purchases reduce cost of sales
+  "purchase_rebates",
   // FIN-02/09 (D-139)
   "fixed_assets",
   "accumulated_depreciation",
@@ -246,6 +248,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "asset_disposal",
   },
   { code: "5100", name: "Cost of goods sold", type: "expense", systemKey: "cogs" },
+  {
+    code: "5110",
+    name: "Supplier rebates and price allowances (reduce cost of sales)",
+    type: "expense",
+    systemKey: "purchase_rebates",
+  },
   {
     code: "5150",
     name: "Input VAT taken back and recovered",

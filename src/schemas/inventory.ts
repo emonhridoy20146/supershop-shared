@@ -19,6 +19,7 @@ import {
   ORDERED_RANGE_ERROR,
   positiveMilliQtySchema,
   positivePaisaSchema,
+  serialNoSchema,
   textSchema,
 } from "./common";
 import type { FileRefDto } from "./org";
@@ -281,6 +282,8 @@ export const dispatchTransferBodySchema = z.strictObject({
         qtyMilli: nonNegativeMilliQtySchema,
         /** A specific batch; otherwise first-expiry-first-out. */
         batchId: idSchema.nullable().default(null),
+        /** D-159 (Q-SER1): one serial per piece of a serial-tracked product. */
+        serialNos: z.array(serialNoSchema).max(5000).default([]),
       }),
     )
     .min(1)
@@ -293,7 +296,17 @@ export const dispatchTransferBodySchema = z.strictObject({
 export const receiveTransferBodySchema = z.strictObject({
   toLocationId: idSchema.nullable().default(null),
   lines: z
-    .array(z.strictObject({ itemId: idSchema, receivedMilli: nonNegativeMilliQtySchema }))
+    .array(
+      z.strictObject({
+        itemId: idSchema,
+        receivedMilli: nonNegativeMilliQtySchema,
+        /**
+         * D-159 (Q-SER1): when less of a serial-tracked product arrives than was sent, the serials
+         * that arrived (the others are written off as lost in transit).
+         */
+        serialNos: z.array(serialNoSchema).max(5000).default([]),
+      }),
+    )
     .min(1)
     .max(500)
     .refine((lines) => uniqueBy(lines, (line) => line.itemId), {
@@ -324,6 +337,11 @@ export const adjustmentLineSchema = z.strictObject({
   /** Negative takes stock out, positive brings it in. */
   qtyMilli: milliQtySchema.refine((qty) => qty !== 0, { error: "Quantity cannot be zero" }),
   note: nullableTextSchema(300).default(null),
+  /**
+   * D-159 (Q-SER1): one serial per piece of a serial-tracked product — the units written off, or
+   * the units found.
+   */
+  serialNos: z.array(serialNoSchema).max(5000).default([]),
 });
 export type AdjustmentLineInput = z.output<typeof adjustmentLineSchema>;
 
@@ -703,6 +721,8 @@ export interface AdjustmentLineDto {
   readonly unitCostPaisa?: number | null;
   readonly valuePaisa?: number | null;
   readonly note: string | null;
+  /** D-159 (Q-SER1): the units of a serial-tracked line. Always set by the API. */
+  readonly serialNos?: readonly string[];
 }
 
 export interface AdjustmentDto {
@@ -903,6 +923,8 @@ const destructionLineSchema = z.strictObject({
   batchId: idSchema.nullable().default(null),
   qtyMilli: positiveMilliQtySchema,
   note: nullableTextSchema(300).default(null),
+  /** D-159 (Q-SER1): one serial per piece of a serial-tracked product. */
+  serialNos: z.array(serialNoSchema).max(5000).default([]),
 });
 export type DestructionLineInput = z.output<typeof destructionLineSchema>;
 
@@ -975,6 +997,8 @@ export interface DestructionLineDto {
   readonly batch: BatchRefDto | null;
   readonly qtyMilli: number;
   readonly note: string | null;
+  /** D-159 (Q-SER1): the units of a serial-tracked line. Always set by the API. */
+  readonly serialNos?: readonly string[];
   /** Average cost at which the stock left (when posted); only with `cost.view`. */
   readonly unitCostPaisa?: number | null;
   readonly valuePaisa?: number | null;

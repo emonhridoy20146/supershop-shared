@@ -362,6 +362,8 @@ export const BUSINESS_RULES = {
   BANK_STATEMENT_LOCKED: "BANK_STATEMENT_LOCKED",
   /** FIN-08: withholding is switched off, or the rule does not apply to this payment. */
   WITHHOLDING_NOT_APPLICABLE: "WITHHOLDING_NOT_APPLICABLE",
+  /** FIN-18: the supplier has no PSR covering the payment date and the setting blocks the payment. */
+  PSR_REQUIRED: "PSR_REQUIRED",
   /** FIN-08: deposited withholdings stay; the payment cannot be voided. */
   WITHHOLDING_DEPOSITED: "WITHHOLDING_DEPOSITED",
   /** FIN-10: the fiscal year is not in the state this step needs. */

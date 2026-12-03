@@ -548,6 +548,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: false,
   }),
+  "purchasing.psrMissing": define({
+    label: "Supplier without a valid PSR",
+    description:
+      "D-159 (Q-FIN18): when a payment with a TDS rule goes to a supplier whose proof of return submission (PSR) does not cover the payment date — withhold at the rule's higher rate, or refuse the payment until the PSR is recorded.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.enum(["higher_rate", "block"]),
+    defaultValue: "higher_rate",
+  }),
   "purchasing.documentExpiryNoticeDays": define({
     label: "Supplier document expiry notice (days)",
     description:

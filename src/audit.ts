@@ -20,6 +20,8 @@ export const AUDIT_ACTIONS = {
   "payment_batch.returns": "Imported a bank return file",
   "lease.created": "Recorded a lease",
   "lease.booked": "Booked a lease month",
+  "lease.renewed": "Renewed a lease (liability re-measured)",
+  "lease.terminated": "Ended a lease early",
   "advance_tax.recorded": "Recorded advance tax collected by a supplier",
   "advance_tax.adjusted": "Adjusted advance tax against tax payable",
   "vat_coefficient.created": "Drafted a Mushak-4.3 declaration",

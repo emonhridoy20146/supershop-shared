@@ -398,6 +398,8 @@ export const BUSINESS_RULES = {
   LEASE_MONTH: "LEASE_MONTH",
   /** FIN-20: more advance tax adjusted than is left. */
   ADVANCE_TAX_EXCEEDED: "ADVANCE_TAX_EXCEEDED",
+  /** VAT-13: the Mushak-4.3 declaration is not in the state this step needs. */
+  VAT_COEFFICIENT_STATE: "VAT_COEFFICIENT_STATE",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

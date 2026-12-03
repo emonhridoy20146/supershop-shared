@@ -533,6 +533,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(120),
     defaultValue: 10,
   }),
+  "hr.leaveSkipsDayOff": define({
+    label: "Leave skips rostered days off",
+    description:
+      "D-159 (Q-HR1): a day the roster marks as the employee's weekly day off, inside a leave request, is not charged as a leave day (holidays never are).",
+    group: "hr",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "hr.absenceDeductionMethod": define({
+    label: "Absence and unpaid leave deduction",
+    description:
+      "D-159 (Q-HR2): what a day of absence or unpaid leave costs — basic ÷ days in the month, basic ÷ 30, or gross ÷ 30.",
+    group: "hr",
+    branchOverride: true,
+    schema: z.enum(["basic_days_in_month", "basic_30", "gross_30"]),
+    defaultValue: "basic_days_in_month",
+  }),
   "hr.clockInGeofence": define({
     label: "Phone clock-in area",
     description:

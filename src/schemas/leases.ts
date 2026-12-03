@@ -160,6 +160,16 @@ export interface LeaseDto {
   readonly createdBy: UserRefDto | null;
 }
 
+/** The result of booking a month: leases with an earlier month still open are skipped. */
+export interface LeaseRunResultDto {
+  readonly booked: readonly string[];
+  readonly skipped: readonly {
+    readonly leaseId: string;
+    readonly code: string;
+    readonly firstUnbookedMonth: string;
+  }[];
+}
+
 export interface LeaseTaxRowDto {
   readonly lease: { readonly id: string; readonly code: string; readonly description: string };
   /** Book expense: depreciation + interest of the year's booked months. */

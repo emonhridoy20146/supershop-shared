@@ -184,6 +184,17 @@ export const createFarmPayoutBodySchema = z.strictObject({
 });
 export type CreateFarmPayoutBody = z.input<typeof createFarmPayoutBodySchema>;
 
+/** The payout register (reconciled against the wallet statement). */
+export const farmPayoutListQuerySchema = listQuerySchema({
+  sort: ["paidOn", "createdAt"],
+  defaultSort: "-paidOn",
+  filters: {
+    branchId: idSchema.optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  },
+});
+
 export interface FarmPayoutDto {
   readonly id: string;
   readonly branch: BranchRefDto;

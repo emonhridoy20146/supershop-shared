@@ -64,10 +64,13 @@ export type RestrictedClass = (typeof RESTRICTED_CLASSES)[number];
 export const SENSITIVE_SITES = ["school", "hospital", "playground"] as const;
 export type SensitiveSite = (typeof SENSITIVE_SITES)[number];
 
+/** D-159 (Q-CAT21): the smallest tobacco pack sold by the piece, by default (`sales.tobaccoMinPackCount`). */
+export const TOBACCO_MIN_PACK_DEFAULT = 10;
+
 /**
  * CAT-21: why a SKU may not be sold at a branch under the tobacco rules, or null. Tobacco sold by
- * the piece must be a pack of at least two (no single sticks), and no tobacco is sold at a branch
- * near a school, hospital or playground.
+ * the piece must come in packs of at least `minPackCount` sticks (no single sticks; 10 by default,
+ * D-159), and no tobacco is sold at a branch near a school, hospital or playground.
  */
 export function tobaccoSaleBlock(
   item: {
@@ -76,11 +79,13 @@ export function tobaccoSaleBlock(
     readonly contentCount: number | null;
   },
   branchNear: SensitiveSite | null,
+  minPackCount: number = TOBACCO_MIN_PACK_DEFAULT,
 ): string | null {
   if (item.restrictedClass !== "tobacco") return null;
   if (branchNear !== null) return `Tobacco may not be sold at this branch (near a ${branchNear})`;
-  if (item.saleType === "piece" && (item.contentCount === null || item.contentCount < 2)) {
-    return "Single sticks may not be sold; set the pack size (pieces per pack) of this SKU";
+  const least = Math.max(minPackCount, 2);
+  if (item.saleType === "piece" && (item.contentCount === null || item.contentCount < least)) {
+    return `Single sticks may not be sold: tobacco comes in packs of at least ${least}; set the pack size (pieces per pack) of this SKU`;
   }
   return null;
 }

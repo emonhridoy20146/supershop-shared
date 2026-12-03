@@ -19,6 +19,14 @@ describe("tobacco rules (CAT-21)", () => {
     ).toBeNull();
   });
 
+  it("needs packs of 10 by default, editable (D-159, Q-CAT21)", () => {
+    expect(tobaccoSaleBlock({ ...pack, contentCount: 5 }, null)).toMatch(/at least 10/);
+    expect(tobaccoSaleBlock({ ...pack, contentCount: 10 }, null)).toBeNull();
+    expect(tobaccoSaleBlock({ ...pack, contentCount: 5 }, null, 5)).toBeNull();
+    // Never below 2: a single stick is always refused.
+    expect(tobaccoSaleBlock({ ...pack, contentCount: 1 }, null, 1)).toMatch(/Single sticks/);
+  });
+
   it("hides tobacco pictures online", () => {
     expect(showsImagesOnline("tobacco")).toBe(false);
     expect(showsImagesOnline("infant_formula")).toBe(true);

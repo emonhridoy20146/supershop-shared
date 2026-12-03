@@ -436,6 +436,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(120),
     defaultValue: 12,
   }),
+  "sales.tobaccoMinPackCount": define({
+    label: "Smallest tobacco pack",
+    description:
+      "CAT-21, D-159 (Q-CAT21): tobacco sold by the piece must come in packs of at least this many sticks (no single sticks).",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(2).max(100),
+    defaultValue: 10,
+  }),
   "sales.electronicRefundMethod": define({
     label: "Refund of MFS, card and bank payments",
     description:

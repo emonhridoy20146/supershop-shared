@@ -1039,9 +1039,14 @@ export function withholdingRateBp(
     readonly supplierHasBin: boolean;
     readonly supplierHasTin: boolean;
     readonly viaBank: boolean;
+    /** FIN-18: the supplier's PSR covers the payment date (TDS only; assumed when not given). */
+    readonly supplierHasPsr?: boolean;
   },
 ): number {
-  const lacksId = rule.type === "vds" ? !payment.supplierHasBin : !payment.supplierHasTin;
+  const lacksId =
+    rule.type === "vds"
+      ? !payment.supplierHasBin
+      : !payment.supplierHasTin || payment.supplierHasPsr === false;
   return rule.higherRateBp !== null && (lacksId || !payment.viaBank)
     ? rule.higherRateBp
     : rule.rateBp;

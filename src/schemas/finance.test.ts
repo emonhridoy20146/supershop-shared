@@ -312,6 +312,21 @@ describe("withholding at source (FIN-08, FIN-18)", () => {
     );
   });
 
+  it("takes the higher TDS rate when the supplier has no PSR (FIN-18)", () => {
+    const tds = { type: "tds" as const, rateBp: 300, higherRateBp: 450 };
+    const withTin = { supplierHasBin: false, supplierHasTin: true, viaBank: true };
+    expect(withholdingRateBp(tds, withTin)).toBe(300);
+    expect(withholdingRateBp(tds, { ...withTin, supplierHasPsr: true })).toBe(300);
+    expect(withholdingRateBp(tds, { ...withTin, supplierHasPsr: false })).toBe(450);
+    // VDS does not look at the PSR.
+    expect(
+      withholdingRateBp(
+        { ...tds, type: "vds" },
+        { ...withTin, supplierHasBin: true, supplierHasPsr: false },
+      ),
+    ).toBe(300);
+  });
+
   it("is due by the 15th of the next month", () => {
     expect(withholdingDepositDue("2026-11-30")).toBe("2026-12-15");
     expect(withholdingDepositDue("2026-12-01")).toBe("2027-01-15");

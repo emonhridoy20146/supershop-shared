@@ -438,6 +438,20 @@ export const BUSINESS_RULES = {
   RECIPE_STATE: "RECIPE_STATE",
   /** PRD: the production order is not in the state this step needs. */
   PRODUCTION_STATE: "PRODUCTION_STATE",
+  /** 7.X1: medicines are not sold here (module off, no valid drug licence). */
+  PHARMACY_UNAVAILABLE: "PHARMACY_UNAVAILABLE",
+  /** 7.X1: prescription-only medicines need a recorded prescription naming them. */
+  PRESCRIPTION_REQUIRED: "PRESCRIPTION_REQUIRED",
+  /** 7.X1: the prescription is expired, cancelled, of another branch or does not cover the quantity. */
+  PRESCRIPTION_INVALID: "PRESCRIPTION_INVALID",
+  /** 7.X1: only a pharmacist (`pharmacy.dispense`) sells prescription-only medicines. */
+  PHARMACIST_REQUIRED: "PHARMACIST_REQUIRED",
+  /** 7.X1: a medicine arrives with less shelf life than `pharmacy.minShelfLifeDaysOnReceipt`. */
+  SHORT_SHELF_LIFE: "SHORT_SHELF_LIFE",
+  /** 7.X1: medicines are bought only from a supplier with a valid drug licence. */
+  SUPPLIER_DRUG_LICENCE: "SUPPLIER_DRUG_LICENCE",
+  /** 7.X1: medicines need a batch number. */
+  BATCH_REQUIRED: "BATCH_REQUIRED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

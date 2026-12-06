@@ -114,6 +114,9 @@ export const createSupplierBodySchema = z
     bfsaExpiresOn: businessDateSchema.nullable().default(null),
     bstiLicenceNo: nullableTextSchema(60).default(null),
     bstiExpiresOn: businessDateSchema.nullable().default(null),
+    /** 7.X1: wholesale drug licence (DGDA); medicines are received only while it is in force. */
+    drugLicenceNo: nullableTextSchema(60).default(null),
+    drugLicenceExpiresOn: businessDateSchema.nullable().default(null),
     paymentTermsDays: z.int().min(0).max(365).default(0),
     notes: nullableTextSchema(2000).default(null),
     portalShowStock: z.boolean().default(false),
@@ -161,6 +164,8 @@ export const updateSupplierBodySchema = z
     bfsaExpiresOn: businessDateSchema.nullable().optional(),
     bstiLicenceNo: nullableTextSchema(60).optional(),
     bstiExpiresOn: businessDateSchema.nullable().optional(),
+    drugLicenceNo: nullableTextSchema(60).optional(),
+    drugLicenceExpiresOn: businessDateSchema.nullable().optional(),
     paymentTermsDays: z.int().min(0).max(365).optional(),
     notes: nullableTextSchema(2000).optional(),
     portalShowStock: z.boolean().optional(),
@@ -281,6 +286,10 @@ export interface SupplierDto extends SupplierListItemDto {
   readonly psrValidUntil?: string | null;
   /** SUP-14. Always set by the API. */
   readonly tradeLicenceExpiresOn?: string | null;
+  /** 7.X1: drug licence. Always set by the API. */
+  readonly drugLicenceNo?: string | null;
+  /** 7.X1. Always set by the API. */
+  readonly drugLicenceExpiresOn?: string | null;
   /** SUP-14. Always set by the API. */
   readonly bfsaRegNo?: string | null;
   /** SUP-14. Always set by the API. */

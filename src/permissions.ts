@@ -609,6 +609,23 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "pharmacy",
+    label: "Pharmacy",
+    audience: "staff",
+    permissions: [
+      {
+        key: "pharmacy.view",
+        label: "View prescriptions, the dispensing register and the pharmacy status",
+      },
+      {
+        key: "pharmacy.dispense",
+        label: "Record prescriptions and sell prescription-only medicines (pharmacist)",
+        sensitive: true,
+        requires: ["pharmacy.view"],
+      },
+    ],
+  },
+  {
     key: "production",
     label: "In-house production",
     audience: "staff",
@@ -1596,6 +1613,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "cold_chain.manage",
     "production.view",
     "production.run",
+    "pharmacy.view",
   ],
   area_manager: [
     "warehouse.view",
@@ -1619,6 +1637,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "cold_chain.manage",
     "production.view",
     "production.run",
+    "pharmacy.view",
   ],
   inventory: [
     "warehouse.view",
@@ -1656,10 +1675,10 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "production.view",
   ],
   vat_officer: ["withholding.view", "compliance.view"],
-  compliance_officer: ["employee.view", "compliance.view", "cold_chain.view"],
+  compliance_officer: ["employee.view", "compliance.view", "cold_chain.view", "pharmacy.view"],
   supervisor: ["cold_chain.view", "cold_chain.log"],
   warehouse: ["cold_chain.view", "cold_chain.log"],
-  auditor: ["cold_chain.view", "production.view"],
+  auditor: ["cold_chain.view", "production.view", "pharmacy.view"],
   category_manager: ["production.view", "production.manage"],
 };
 

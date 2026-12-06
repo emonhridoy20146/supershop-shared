@@ -47,6 +47,7 @@ export * from "./schemas/hr-statutory";
 export * from "./schemas/compliance";
 export * from "./schemas/cold-chain";
 export * from "./schemas/production";
+export * from "./schemas/pharmacy";
 export * from "./schemas/reports";
 export * from "./schemas/jobs";
 export * from "./schemas/notifications";

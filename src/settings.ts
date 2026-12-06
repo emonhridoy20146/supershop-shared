@@ -27,7 +27,8 @@ export type SettingGroup =
   | "display"
   | "sms"
   | "online"
-  | "hr";
+  | "hr"
+  | "pharmacy";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -879,6 +880,51 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.array(paymentAccountSchema).max(20),
     defaultValue: [],
+  }),
+  "pharmacy.enabled": define({
+    label: "Pharmacy counter",
+    description:
+      "7.X1 (D-159, D-161): medicines are sold at the branch only when this is on and the branch holds a drug licence in force. Off by default.",
+    group: "pharmacy",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "pharmacy.prescriptionValidDays": define({
+    label: "Prescription valid for",
+    description:
+      "Days after the prescription's date during which prescription-only medicines may be dispensed against it.",
+    group: "pharmacy",
+    branchOverride: false,
+    schema: z.int().min(1).max(365),
+    defaultValue: 30,
+  }),
+  "pharmacy.minShelfLifeDaysOnReceipt": define({
+    label: "Shortest shelf life accepted on receipt",
+    description:
+      "Medicines that arrive expiring sooner than this many days are refused at goods receipt (0 = only expired stock is refused).",
+    group: "pharmacy",
+    branchOverride: true,
+    schema: z.int().min(0).max(730),
+    defaultValue: 90,
+  }),
+  "pharmacy.requireSupplierLicence": define({
+    label: "Buy medicines only from licensed suppliers",
+    description:
+      "Goods receipts of medicines need the supplier's drug licence on file and in force on the receipt date.",
+    group: "pharmacy",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "pharmacy.returnsRestock": define({
+    label: "Returned medicines go back on sale",
+    description:
+      "Off: medicines a customer returns always go to the damaged location, never back to the shelf.",
+    group: "pharmacy",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
   }),
 } as const;
 

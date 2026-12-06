@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DrugClass } from "./pharmacy";
 import { paisa, type Paisa } from "../money";
 import { PAYMENT_METHODS, type PaymentMethod } from "../pricing/constants";
 import type { ScaleBarcodeFormat } from "../barcode";
@@ -297,6 +298,8 @@ export interface PosCatalogItemDto extends PricingItem {
   readonly trackSerial?: boolean;
   /** POS-24: printed on the warranty slip. Always set by the API. */
   readonly warrantyMonths?: number | null;
+  /** 7.X1: the medicine class; prescription-only items need a recorded prescription. Always set by the API. */
+  readonly drugClass?: DrugClass | null;
 }
 
 export interface PosCatalogDto {
@@ -482,6 +485,8 @@ export const saleBodyObjectSchema = z.strictObject({
   notes: nullableTextSchema(500).default(null),
   /** POS-32: required on a tax invoice above `sales.buyerDetailsThresholdPaisa`. */
   buyer: saleBuyerSchema.nullable().default(null),
+  /** 7.X1: the recorded prescription that covers the bill's prescription-only medicines. */
+  prescriptionId: idSchema.nullable().default(null),
 });
 
 export const createSaleBodySchema = saleBodyObjectSchema
@@ -838,6 +843,7 @@ export interface ReceiptDto {
 export const heldCartSchema = saleBodyObjectSchema
   .omit({
     id: true,
+    prescriptionId: true,
     payments: true,
     expectedTotalPaisa: true,
     notes: true,

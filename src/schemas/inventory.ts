@@ -910,6 +910,8 @@ export interface RepackLabelDto {
   readonly lineNo: number;
   readonly sku: string;
   readonly productName: string;
+  /** 7.X2 (D-162): Bangla name, printed as a raster image. Always set by the API. */
+  readonly productNameBn?: string | null;
   readonly variantName: string;
   readonly barcode: string | null;
   /** Content of one pack, e.g. 1000 milli-units of kg. */

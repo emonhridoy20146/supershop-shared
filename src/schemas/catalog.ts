@@ -4,6 +4,7 @@
  * Selling prices change only through `schemas/pricing.ts` (PRC-01, 02).
  */
 import { z } from "zod";
+import { drugInfoSchema, type DrugInfoDto } from "./pharmacy";
 import { gtinKind, looksLikeGtin } from "../barcode";
 import { MILLI, milliQty } from "../money";
 import type { FileRefDto } from "./org";
@@ -459,6 +460,10 @@ export const createProductBodySchema = z
     bfsaNo: complianceShape.bfsaNo.default(null),
     bfsaValidUntil: complianceShape.bfsaValidUntil.default(null),
     restrictedClass: complianceShape.restrictedClass.default(null),
+    /** 7.X1: medicine details; a drug must be expiry-tracked. */
+    drug: drugInfoSchema.nullable().default(null),
+    /** 7.X2: optional Bangla name, printed on repack and shelf labels (raster). */
+    nameBn: nullableTextSchema(160).default(null),
     /** PRC-17: no promotion discounts this product. */
     promotionExcluded: z.boolean().default(false),
     /** CAT-15 / WMS-11: each unit has a serial or IMEI, captured at receipt and sale. */
@@ -469,6 +474,13 @@ export const createProductBodySchema = z
     variants: z.array(variantInputSchema).min(1).max(MAX_VARIANTS_PER_PRODUCT),
   })
   .superRefine((body, ctx) => {
+    if (body.drug !== null && !body.trackExpiry) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Medicines are tracked by batch and expiry",
+        path: ["trackExpiry"],
+      });
+    }
     if (body.trackSerial && body.saleType !== "piece") {
       ctx.addIssue({
         code: "custom",
@@ -506,6 +518,8 @@ export const updateProductBodySchema = z
     bfsaNo: complianceShape.bfsaNo.optional(),
     bfsaValidUntil: complianceShape.bfsaValidUntil.optional(),
     restrictedClass: complianceShape.restrictedClass.optional(),
+    drug: drugInfoSchema.nullable().optional(),
+    nameBn: nullableTextSchema(160).optional(),
     promotionExcluded: z.boolean().optional(),
     trackSerial: z.boolean().optional(),
     warrantyMonths: warrantyMonthsSchema.nullable().optional(),
@@ -673,6 +687,8 @@ export interface VariantDto {
   readonly contentCount?: number | null;
   /** CAT-06: code printed on scale labels. Always set by the API. */
   readonly scaleCode?: string | null;
+  /** 7.X2 (D-162): the product's Bangla name for shelf labels. Always set by the API. */
+  readonly productNameBn?: string | null;
   readonly barcodes: readonly BarcodeDto[];
   readonly packs: readonly PackDto[];
   /** Present when the request names a branch (`X-Branch-Id`). */
@@ -726,6 +742,10 @@ export interface ProductDto {
   readonly bfsaNo: string | null;
   readonly bfsaValidUntil: string | null;
   readonly restrictedClass: RestrictedClass | null;
+  /** 7.X1: medicine details, null for other goods. Always set by the API. */
+  readonly drug?: DrugInfoDto | null;
+  /** 7.X2: Bangla name for labels. Always set by the API. */
+  readonly nameBn?: string | null;
   /** PRC-17. Always set by the API. */
   readonly promotionExcluded?: boolean;
   /** VAT-17. Always set by the API. */

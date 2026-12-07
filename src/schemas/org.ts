@@ -1,5 +1,6 @@
 /** Requests and responses of the organisation module (ORG-01, 02, 03, 05, 08, 10, 11, 12, 15). */
 import { z } from "zod";
+import { geoPointSchema, type GeoPoint } from "../geo";
 import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, type DocumentType } from "../numbering";
 import type { SettingGroup } from "../settings";
 import { SENSITIVE_SITES, type SensitiveSite } from "./catalog";
@@ -288,6 +289,8 @@ export const createBranchBodySchema = z
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.default(null),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.default(null),
     nearSensitiveSite: branchProfileShape.nearSensitiveSite.default(null),
+    /** INT-11 (D-171): where the branch is on the map (delivery distance, courier pickup). */
+    location: geoPointSchema.nullable().default(null),
     /** ORG-13: the legal entity the branch trades under; default: the main entity. */
     legalEntityId: idSchema.optional(),
   })
@@ -321,6 +324,7 @@ export const updateBranchBodySchema = z
     closingRuleExemptionRef: branchProfileShape.closingRuleExemptionRef.optional(),
     closingRuleExemptUntil: branchProfileShape.closingRuleExemptUntil.optional(),
     nearSensitiveSite: branchProfileShape.nearSensitiveSite.optional(),
+    location: geoPointSchema.nullable().optional(),
     /** ORG-13: only while the branch has no sales, receipts or transfers. */
     legalEntityId: idSchema.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
@@ -393,6 +397,8 @@ export interface BranchDto {
   readonly nearSensitiveSite?: SensitiveSite | null;
   /** ORG-13: the legal entity the branch trades under. Always set by the API. */
   readonly legalEntity?: LegalEntityRefDto;
+  /** INT-11 (D-171). Always set by the API. */
+  readonly location?: GeoPoint | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

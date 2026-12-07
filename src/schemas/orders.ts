@@ -3,6 +3,7 @@
  * events, storefront banners. Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import type { CourierBookingDto } from "./couriers";
 import type { OrderOnlinePaymentDto } from "./online-payments";
 import {
   businessDateSchema,
@@ -60,7 +61,8 @@ export function canMoveOrder(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 /** ONL-02 */
-export const ORDER_FULFILMENTS = ["delivery", "pickup"] as const;
+/** `courier`: out of the delivery zones, shipped by a courier (ONL-18, D-171). */
+export const ORDER_FULFILMENTS = ["delivery", "pickup", "courier"] as const;
 export type OrderFulfilment = (typeof ORDER_FULFILMENTS)[number];
 
 /** ONL-25: where the order came from; phone, WhatsApp and Facebook orders are keyed by staff. */
@@ -357,6 +359,10 @@ export interface OrderDto {
   readonly paymentMethod: OrderPaymentMethod;
   /** ONL-14 (D-170): set for orders paid online, else null. Always set by the API. */
   readonly onlinePayment?: OrderOnlinePaymentDto | null;
+  /** ONL-18 (D-171): the live (or last) courier booking of a courier order. Always set by the API. */
+  readonly courier?: CourierBookingDto | null;
+  /** INT-11 (D-171): straight-line metres from the branch to the pinned address, when both are known. */
+  readonly distanceM?: number | null;
   /** ONL-19. Always set by the API. */
   readonly substitutionPreference?: SubstitutionPreference;
   /** ONL-21. Always set by the API. */

@@ -9,7 +9,13 @@
 import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
-import { PAYMENT_GATEWAYS, type PaymentGateway } from "./schemas/integrations";
+import { BD_DISTRICTS } from "./bd-address";
+import {
+  COURIER_PROVIDERS,
+  PAYMENT_GATEWAYS,
+  type CourierProvider,
+  type PaymentGateway,
+} from "./schemas/integrations";
 import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
@@ -201,6 +207,45 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(1).max(60),
     defaultValue: 10,
+  }),
+  "online.couriers": define({
+    label: "Couriers for out-of-area orders",
+    description:
+      "ONL-18, INT-03 (D-171): couriers this branch ships with, first one preferred. Empty: no orders outside the delivery zones. A courier also needs its keys on the server.",
+    group: "online",
+    branchOverride: true,
+    schema: z
+      .array(z.enum(COURIER_PROVIDERS))
+      .max(COURIER_PROVIDERS.length)
+      .refine((couriers) => new Set(couriers).size === couriers.length, {
+        error: "List each courier once",
+      }),
+    defaultValue: [] as CourierProvider[],
+  }),
+  "online.courierHomeDistrict": define({
+    label: "Branch district (courier rates)",
+    description:
+      "ONL-18 (D-171): parcels to this district are charged the inside-district fee and given the local delivery deadline; others the outside fee and deadline.",
+    group: "online",
+    branchOverride: true,
+    schema: z.enum(BD_DISTRICTS as [string, ...string[]]).nullable(),
+    defaultValue: null as string | null,
+  }),
+  "online.courierFeeInsidePaisa": define({
+    label: "Courier delivery fee inside the district",
+    description: "ONL-18 (D-171): charged to the customer for a courier parcel within the branch's district.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000_000),
+    defaultValue: 7_000,
+  }),
+  "online.courierFeeOutsidePaisa": define({
+    label: "Courier delivery fee to other districts",
+    description: "ONL-18 (D-171): charged to the customer for a courier parcel to another district.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000_000),
+    defaultValue: 13_000,
   }),
   "online.advanceRefundDays": define({
     label: "Refund an advance within (days)",

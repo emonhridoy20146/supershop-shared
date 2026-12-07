@@ -118,6 +118,12 @@ export const AUDIT_ACTIONS = {
   "payment_settlement.created": "Imported a gateway settlement",
   "payment_settlement.posted": "Posted a gateway settlement",
   "payment_settlement.cancelled": "Cancelled a gateway settlement",
+  "courier_booking.created": "Booked a courier",
+  "courier_booking.cancelled": "Cancelled a courier booking",
+  "courier_booking.status": "Courier status changed",
+  "courier_remittance.created": "Entered a courier remittance",
+  "courier_remittance.posted": "Posted a courier remittance",
+  "courier_remittance.cancelled": "Cancelled a courier remittance",
   "automation.created": "Created an automation",
   "automation.updated": "Changed an automation",
   "feedback.recorded": "Recorded customer feedback",
@@ -682,6 +688,8 @@ export const AUDIT_ENTITY_TYPES = {
   payment_intent: "Online or QR payment",
   payment_refund: "Gateway refund",
   payment_settlement: "Gateway settlement",
+  courier_booking: "Courier booking",
+  courier_remittance: "Courier remittance",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

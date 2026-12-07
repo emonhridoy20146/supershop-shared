@@ -137,6 +137,7 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "gateway_clearing",
   "order_prepayments",
   "gateway_fees",
+  "courier_charges",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -335,6 +336,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "rou_depreciation",
   },
   { code: "6600", name: "Payment gateway charges", type: "expense", systemKey: "gateway_fees" },
+  { code: "6610", name: "Courier charges", type: "expense", systemKey: "courier_charges" },
   { code: "6800", name: "Fines and penalties", type: "expense", systemKey: "fines_penalties" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];

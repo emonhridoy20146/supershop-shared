@@ -4,6 +4,7 @@
  * signed-in customer's account summary on the storefront.
  */
 import { z } from "zod";
+import { geoPolygonSchema, type GeoPolygon } from "../geo";
 import { paisa } from "../money";
 import {
   booleanQuerySchema,
@@ -62,12 +63,16 @@ const zoneShape = {
   expressSurchargePaisa: nonNegativePaisaSchema,
   expressMinutes: z.int().min(15).max(720),
   nextDayEnabled: z.boolean(),
+  /** INT-11 (D-171): the zone drawn on the map; a pinned address inside it is served here. */
+  polygon: geoPolygonSchema.nullable(),
 };
 
 const servesSomewhere = (zone: {
   areas?: readonly string[] | undefined;
   postcodes?: readonly string[] | undefined;
+  polygon?: readonly unknown[] | null | undefined;
 }) =>
+  (zone.polygon !== undefined && zone.polygon !== null) ||
   zone.areas === undefined ||
   zone.postcodes === undefined ||
   zone.areas.length + zone.postcodes.length > 0;
@@ -83,9 +88,10 @@ export const createDeliveryZoneBodySchema = z
     expressSurchargePaisa: zoneShape.expressSurchargePaisa.default(paisa(0)),
     expressMinutes: zoneShape.expressMinutes.default(60),
     nextDayEnabled: zoneShape.nextDayEnabled.default(true),
+    polygon: zoneShape.polygon.default(null),
   })
   .refine(servesSomewhere, {
-    error: "List at least one area or postcode",
+    error: "List at least one area or postcode, or draw the zone",
     path: ["areas"],
   });
 export type CreateDeliveryZoneBody = z.infer<typeof createDeliveryZoneBodySchema>;
@@ -102,9 +108,13 @@ export const updateDeliveryZoneBodySchema = z
     expressSurchargePaisa: zoneShape.expressSurchargePaisa.optional(),
     expressMinutes: zoneShape.expressMinutes.optional(),
     nextDayEnabled: zoneShape.nextDayEnabled.optional(),
+    polygon: zoneShape.polygon.optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
-  .refine(servesSomewhere, { error: "List at least one area or postcode", path: ["areas"] });
+  .refine(servesSomewhere, {
+    error: "List at least one area or postcode, or draw the zone",
+    path: ["areas"],
+  });
 export type UpdateDeliveryZoneBody = z.infer<typeof updateDeliveryZoneBodySchema>;
 
 export const deliverySetupQuerySchema = z.strictObject({
@@ -126,6 +136,8 @@ export interface DeliveryZoneDto {
   readonly expressSurchargePaisa?: number;
   readonly expressMinutes?: number;
   readonly nextDayEnabled?: boolean;
+  /** INT-11 (D-171). Always set by the API. */
+  readonly polygon?: GeoPolygon | null;
   readonly isActive: boolean;
   /** Orders to this zone not yet delivered, cancelled or returned. */
   readonly openOrders: number;

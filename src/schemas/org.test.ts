@@ -82,6 +82,7 @@ describe("branches", () => {
       name: "Gazipur",
       type: "store",
       address: null,
+      location: null,
       phone: null,
       email: null,
       openingHours: [],

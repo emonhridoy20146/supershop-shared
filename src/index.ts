@@ -1,5 +1,6 @@
 export * from "./money";
 export * from "./bd-address";
+export * from "./geo";
 export * from "./dates";
 export * from "./ids";
 export * from "./phone";
@@ -74,6 +75,7 @@ export * from "./schemas/campaigns";
 export * from "./schemas/feedback";
 export * from "./schemas/stored-value";
 export * from "./schemas/online-payments";
+export * from "./schemas/couriers";
 export * from "./schemas/integrations";
 export * from "./schemas/b2b";
 export * from "./schemas/analytics";

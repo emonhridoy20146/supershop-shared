@@ -484,6 +484,10 @@ export const BUSINESS_RULES = {
   PAYMENT_REFUND_EXCEEDS: "PAYMENT_REFUND_EXCEEDS",
   /** PAY-07: Σ lines − Σ fees ≠ net, or lines not ours while exceptions were not accepted. */
   SETTLEMENT_MISMATCH: "SETTLEMENT_MISMATCH",
+  /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
+  COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
+  /** INT-03: the order is not a packed courier order, or already has a live booking. */
+  COURIER_BOOKING_INVALID: "COURIER_BOOKING_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

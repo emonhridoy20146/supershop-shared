@@ -6,6 +6,7 @@
 import { z } from "zod";
 import type { OrderOnlinePaymentDto } from "./online-payments";
 import { BD_DISTRICTS, BD_DIVISION_NAMES, divisionOfDistrict } from "../bd-address";
+import { geoPointSchema, type GeoPolygon } from "../geo";
 import {
   bdMobileSchema,
   businessDateSchema,
@@ -54,11 +55,21 @@ export const storeZoneMatchQuerySchema = z
       .string()
       .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
       .optional(),
+    /** INT-11 (D-171): the map pin; a zone drawn on the map that holds it wins. */
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+  })
+  .refine((query) => (query.lat === undefined) === (query.lng === undefined), {
+    error: "Give both lat and lng",
+    path: ["lat"],
   })
   .refine(
     (query) =>
-      query.area !== undefined || query.upazila !== undefined || query.postcode !== undefined,
-    { error: "Give an area, an upazila or a postcode" },
+      query.area !== undefined ||
+      query.upazila !== undefined ||
+      query.postcode !== undefined ||
+      query.lat !== undefined,
+    { error: "Give an area, an upazila, a postcode or a map pin" },
   );
 
 export const storeSlotQuerySchema = z.strictObject({
@@ -89,6 +100,8 @@ export interface StoreZoneDto {
   readonly express?: { readonly surchargePaisa: number; readonly minutes: number } | null;
   /** ONL-21. Always set by the API. */
   readonly nextDay?: boolean;
+  /** INT-11 (D-171). Always set by the API. */
+  readonly polygon?: GeoPolygon | null;
 }
 
 export interface StoreSlotDto {
@@ -198,6 +211,8 @@ export const storeAddressSchema = z
       .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
       .optional(),
     landmark: textSchema(100).optional(),
+    /** INT-11 (D-171): the pin from the map (autocomplete or "use my location"). */
+    location: geoPointSchema.optional(),
   })
   .refine(
     (address) =>
@@ -293,6 +308,8 @@ export const CHECKOUT_PROBLEMS = [
   "speed_unavailable",
   /** ONL-14: the branch takes no online payment (no gateway set up). */
   "online_payment_unavailable",
+  /** ONL-18: no courier ships for this branch, or the address is inside a delivery zone. */
+  "courier_unavailable",
 ] as const;
 export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
 

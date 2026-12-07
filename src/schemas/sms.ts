@@ -48,6 +48,7 @@ export const SMS_TEMPLATE_KEYS = [
   "order_delayed",
   "marketing_message",
   "order_payment_link",
+  "order_shipped",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -135,6 +136,13 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "name", "order", "total", "link", "minutes"],
     defaultBody:
       "{shop}: Pay {total} for order {order} within {minutes} minutes: {link}",
+  },
+  order_shipped: {
+    label: "Order sent by courier",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "courier", "tracking", "link"],
+    defaultBody:
+      "{shop}: Your order {order} is on its way with {courier}, tracking {tracking}. Pay {total} on delivery. Track: {link}",
   },
   marketing_message: {
     label: "Campaign and automation messages",

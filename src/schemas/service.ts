@@ -581,6 +581,11 @@ export const createRecallBodySchema = z
     { error: "Each product and batch once", path: ["items"] },
   );
 
+export const recallNotifyBodySchema = z.strictObject({
+  /** Also try again the buyers a message failed to reach. */
+  retryFailed: z.boolean().default(false),
+});
+
 export const closeRecallBodySchema = z.strictObject({ note: textSchema(1000) });
 
 export const recallListQuerySchema = listQuerySchema({

@@ -23,7 +23,11 @@ import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
 import { productionPlanningConfigSchema } from "./schemas/production";
-import { assortmentRulesSchema, forecastingConfigSchema } from "./schemas/analytics";
+import {
+  assortmentRulesSchema,
+  supplierScoreWeightsSchema,
+  forecastingConfigSchema,
+} from "./schemas/analytics";
 
 export type SettingGroup =
   | "sales"
@@ -949,6 +953,21 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: farmGradeFactorsSchema,
     defaultValue: { A: 10_000, B: 9_000, C: 7_500 },
+  }),
+  "purchasing.supplierScoreWeights": define({
+    label: "Supplier scorecard weights",
+    description:
+      "SRM-06: how much on-time delivery, fill rate, quality (returns), price stability and claims count in a supplier's overall score; they add up to 100 %.",
+    group: "purchasing",
+    branchOverride: false,
+    schema: supplierScoreWeightsSchema,
+    defaultValue: {
+      onTimeBp: 3000,
+      fillRateBp: 3000,
+      qualityBp: 2000,
+      priceBp: 1000,
+      claimsBp: 1000,
+    },
   }),
   "purchasing.reorderVelocityDays": define({
     label: "Sales history for reorders (days)",

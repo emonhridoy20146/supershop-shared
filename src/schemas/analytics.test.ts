@@ -8,6 +8,7 @@ import {
   kpiPeriodRange,
   kpiTargetBodySchema,
   lossPreventionQuerySchema,
+  supplierScoreWeightsSchema,
   analyticsPeriodRange,
   measureDefinition,
   nextAnalyticsRunOn,
@@ -241,6 +242,47 @@ describe("KPI targets and periods (BIZ-10)", () => {
     );
     expect(
       lossPreventionQuerySchema.safeParse({ from: "2026-12-07", to: "2026-12-01" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("scorecards (SRM-06, WMS-12)", () => {
+  it("needs supplier weights that add up to 100 %", () => {
+    const weights = {
+      onTimeBp: 3000,
+      fillRateBp: 3000,
+      qualityBp: 2000,
+      priceBp: 1000,
+      claimsBp: 1000,
+    };
+    expect(supplierScoreWeightsSchema.safeParse(weights).success).toBe(true);
+    expect(supplierScoreWeightsSchema.safeParse({ ...weights, claimsBp: 900 }).success).toBe(false);
+  });
+
+  it("sets supplier and warehouse KPI targets", () => {
+    const base = { id: ID, subjectId: ID, period: "month", periodOf: "2026-12-01", target: 9000 };
+    expect(
+      kpiTargetBodySchema.safeParse({
+        ...base,
+        subject: "supplier",
+        kpi: "on_time_bp",
+        branchId: ID,
+      }).success,
+    ).toBe(true);
+    expect(
+      kpiTargetBodySchema.safeParse({ ...base, subject: "warehouse", kpi: "pick_accuracy_bp" })
+        .success,
+    ).toBe(true);
+    expect(
+      kpiTargetBodySchema.safeParse({
+        ...base,
+        subject: "warehouse",
+        kpi: "pick_accuracy_bp",
+        branchId: ID,
+      }).success,
+    ).toBe(false);
+    expect(
+      kpiTargetBodySchema.safeParse({ ...base, subject: "supplier", kpi: "net_sales" }).success,
     ).toBe(false);
   });
 });

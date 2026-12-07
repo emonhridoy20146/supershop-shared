@@ -994,7 +994,7 @@ export interface ChurnRowDto {
   readonly risk: ChurnRisk;
 }
 
-/** BIZ-10: what a KPI target can measure, per subject. Supplier and warehouse KPIs come with 7.14. */
+/** BIZ-10: what a KPI target can measure, per subject (supplier and warehouse KPIs: 7.14, D-177). */
 export const KPI_KEYS = [
   "net_sales",
   "gross_margin",
@@ -1002,6 +1002,10 @@ export const KPI_KEYS = [
   "bills",
   "avg_basket",
   "items_per_bill",
+  "sales_per_hour",
+  "on_time_bp",
+  "fill_rate_bp",
+  "pick_accuracy_bp",
 ] as const;
 export type KpiKey = (typeof KPI_KEYS)[number];
 export const KPI_KEY_LABELS: Readonly<Record<KpiKey, string>> = {
@@ -1011,6 +1015,10 @@ export const KPI_KEY_LABELS: Readonly<Record<KpiKey, string>> = {
   bills: "Bills",
   avg_basket: "Average bill",
   items_per_bill: "Items per bill",
+  sales_per_hour: "Sales per hour on shift",
+  on_time_bp: "On-time delivery",
+  fill_rate_bp: "Fill rate",
+  pick_accuracy_bp: "Pick accuracy",
 };
 export const KPI_KEY_KINDS: Readonly<Record<KpiKey, ReportColumnKind>> = {
   net_sales: "money",
@@ -1019,17 +1027,33 @@ export const KPI_KEY_KINDS: Readonly<Record<KpiKey, ReportColumnKind>> = {
   bills: "int",
   avg_basket: "money",
   items_per_bill: "qty",
+  sales_per_hour: "money",
+  on_time_bp: "percent_bp",
+  fill_rate_bp: "percent_bp",
+  pick_accuracy_bp: "percent_bp",
 };
 /** Totals that build up over the period (judged by pace); the rest are averages. */
 export const KPI_CUMULATIVE: readonly KpiKey[] = ["net_sales", "gross_margin", "bills"];
+const SALES_KPIS: readonly KpiKey[] = [
+  "net_sales",
+  "gross_margin",
+  "margin_bp",
+  "bills",
+  "avg_basket",
+  "items_per_bill",
+];
 export const KPI_SUBJECT_KEYS: Readonly<Record<KpiSubject, readonly KpiKey[]>> = {
-  business: KPI_KEYS,
-  branch: KPI_KEYS,
+  business: SALES_KPIS,
+  branch: SALES_KPIS,
   category: ["net_sales", "gross_margin", "margin_bp"],
-  staff: ["net_sales", "bills", "avg_basket", "items_per_bill"],
-  supplier: [],
-  warehouse: [],
+  staff: ["net_sales", "bills", "avg_basket", "items_per_bill", "sales_per_hour"],
+  /** SRM-06 (7.14): the supplier's deliveries. */
+  supplier: ["on_time_bp", "fill_rate_bp"],
+  /** WMS-12 (7.14): the warehouse branch's picking. */
+  warehouse: ["fill_rate_bp", "pick_accuracy_bp"],
 };
+/** Subjects whose targets may be narrowed to one branch (branch and warehouse targets are one). */
+export const KPI_BRANCH_SUBJECTS: readonly KpiSubject[] = ["category", "staff", "supplier"];
 export const KPI_STATUSES = ["on_track", "at_risk", "behind", "met", "missed"] as const;
 export type KpiStatus = (typeof KPI_STATUSES)[number];
 
@@ -1039,7 +1063,7 @@ export const kpiTargetBodySchema = z
     subject: z.enum(KPI_SUBJECTS),
     /** Null for the business; else the branch, category or staff member. */
     subjectId: idSchema.nullable().default(null),
-    /** Category and staff targets: count this branch only (null: every branch). */
+    /** Category, staff and supplier targets: count this branch only (null: every branch). */
     branchId: idSchema.nullable().default(null),
     kpi: z.enum(KPI_KEYS),
     period: z.enum(KPI_PERIODS),
@@ -1065,11 +1089,11 @@ export const kpiTargetBodySchema = z
         message: body.subject === "business" ? "Leave empty for the business" : "Required",
       });
     }
-    if (body.branchId !== null && body.subject !== "category" && body.subject !== "staff") {
+    if (body.branchId !== null && !KPI_BRANCH_SUBJECTS.includes(body.subject)) {
       context.addIssue({
         code: "custom",
         path: ["branchId"],
-        message: "Only category and staff targets are set per branch",
+        message: "Only category, staff and supplier targets are set per branch",
       });
     }
   });
@@ -1173,4 +1197,125 @@ export interface CustomerInsightsDto {
   }[];
   readonly preferredBranch: { readonly id: string; readonly name: string } | null;
   readonly churnRisk: ChurnRisk | null;
+}
+
+// Scorecards: supplier, warehouse, staff (SRM-06, WMS-12, HRM-12; task 7.14, D-177) -------------
+
+/** SRM-06: how much each measure weighs in a supplier's overall score (they add up to 100 %). */
+export const supplierScoreWeightsSchema = z
+  .strictObject({
+    onTimeBp: z.int().min(0).max(10_000),
+    fillRateBp: z.int().min(0).max(10_000),
+    qualityBp: z.int().min(0).max(10_000),
+    priceBp: z.int().min(0).max(10_000),
+    claimsBp: z.int().min(0).max(10_000),
+  })
+  .refine(
+    (weights) =>
+      weights.onTimeBp +
+        weights.fillRateBp +
+        weights.qualityBp +
+        weights.priceBp +
+        weights.claimsBp ===
+      10_000,
+    { error: "The weights must add up to 100 %" },
+  );
+export type SupplierScoreWeights = z.output<typeof supplierScoreWeightsSchema>;
+
+export const supplierScorecardQuerySchema = listQuerySchema({
+  sort: ["score", "name", "onTime", "fillRate", "purchases"],
+  defaultSort: "-purchases",
+  filters: {
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+    supplierId: idSchema.optional(),
+  },
+}).superRefine(orderedPeriod);
+
+export interface SupplierScorecardRowDto {
+  readonly supplier: { readonly id: string; readonly name: string };
+  /** Orders whose expected date fell in the period (and has passed). */
+  readonly ordersDue: number;
+  readonly ordersOnTime: number;
+  /** Received in full by the expected date, over orders due. */
+  readonly onTimeBp: number | null;
+  readonly orderedMilli: number;
+  readonly receivedMilli: number;
+  /** Received (up to the ordered quantity) over ordered, on orders due. */
+  readonly fillRateBp: number | null;
+  /** Posted receipts in the period, with VAT. */
+  readonly purchasesPaisa: number;
+  /** Returned to the supplier as damaged, expired, wrong or poor quality. */
+  readonly rejectedPaisa: number;
+  readonly rejectBp: number | null;
+  readonly receiptLines: number;
+  /** Lines whose cost differed from the last receipt of the same product from this supplier. */
+  readonly priceChangedLines: number;
+  readonly priceStabilityBp: number | null;
+  /** Average cost change against the last receipt (signed, weighted by value). */
+  readonly avgCostChangeBp: number | null;
+  readonly claims: number;
+  readonly claimPaisa: number;
+  readonly claimBp: number | null;
+  /** 0–100 from the weighted measures it has; null with nothing to measure. */
+  readonly score: number | null;
+}
+
+export const warehouseScorecardQuerySchema = z
+  .strictObject({ ...periodQueryShape })
+  .superRefine(orderedPeriod);
+
+export interface WarehouseScorecardRowDto {
+  readonly branch: { readonly id: string; readonly name: string };
+  readonly pickLists: number;
+  readonly pickLines: number;
+  /** Lines picked exactly as listed. */
+  readonly exactLines: number;
+  readonly pickAccuracyBp: number | null;
+  readonly orderedMilli: number;
+  readonly pickedMilli: number;
+  readonly fillRateBp: number | null;
+  readonly putaways: number;
+  /** Average minutes from a receipt being posted to its goods being put away. */
+  readonly dockToStockMinutes: number | null;
+  /** Now: stock in bins with a capacity over that capacity. */
+  readonly capacityMilli: number;
+  readonly usedMilli: number;
+  readonly spaceUtilisationBp: number | null;
+}
+
+export const staffPerformanceQuerySchema = listQuerySchema({
+  sort: ["name", "sales", "salesPerHour", "itemsPerMinute", "voidRate"],
+  defaultSort: "-sales",
+  filters: {
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+    userId: idSchema.optional(),
+  },
+}).superRefine(orderedPeriod);
+
+export interface StaffPerformanceRowDto {
+  readonly user: { readonly id: string; readonly name: string };
+  readonly employee: { readonly id: string; readonly code: string } | null;
+  readonly shifts: number;
+  readonly minutesOnShift: number;
+  readonly bills: number;
+  /** Net of returns they handled, VAT left out. */
+  readonly salesPaisa: number;
+  readonly itemsMilli: number;
+  readonly salesPerHourPaisa: number | null;
+  readonly itemsPerMinuteMilli: number | null;
+  readonly voids: number;
+  readonly voidRateBp: number | null;
+  /** Days by attendance status (HR attendance of the linked employee). */
+  readonly attendance: {
+    readonly present: number;
+    readonly late: number;
+    readonly absent: number;
+    readonly onLeave: number;
+  };
+  /** Present or late over days expected (present, late, absent). */
+  readonly attendanceBp: number | null;
 }

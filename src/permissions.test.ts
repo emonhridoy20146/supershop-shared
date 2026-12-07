@@ -71,7 +71,13 @@ describe("permission catalogue", () => {
       "supplier_portal.finance",
       "supplier_portal.users",
     ]);
-    expect(permissionsForAudience("customer")).toEqual(["store.order", "store.account"]);
+    expect(permissionsForAudience("customer")).toEqual([
+      "store.order",
+      "store.account",
+      "business_portal.access",
+      "business_portal.order",
+      "business_portal.finance",
+    ]);
     expect(STAFF_PERMISSIONS).not.toContain("supplier_portal.access");
     expect(
       STAFF_PERMISSIONS.length +
@@ -349,5 +355,119 @@ describe("default role discount limits (D-159)", () => {
     expect(DEFAULT_ROLE_DISCOUNT_LIMITS.manager).toEqual({ lineBp: 2000, billBp: 1000 });
     expect(DEFAULT_ROLE_DISCOUNT_LIMITS.owner).toEqual({ lineBp: 10_000, billBp: 10_000 });
     expect(DEFAULT_ROLE_DISCOUNT_LIMITS.picker).toBeUndefined();
+  });
+});
+
+describe("phase-7 permissions and roles (task 7.1, D-163)", () => {
+  const roles = DEFAULT_ROLE_PERMISSIONS;
+  const ownerOnly = [
+    "approval_rule.manage",
+    "delegation.manage",
+    "integration.manage",
+    "platform.impersonate",
+    "fiscal_device.manage",
+    "commission.manage",
+    "wallet.adjust",
+    "business_price_list.manage",
+  ] as const;
+
+  it("adds the phase-7 permission groups", () => {
+    const keys = PERMISSION_GROUPS.map((group) => group.key);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "workflow",
+        "crm",
+        "stored_value",
+        "integrations",
+        "b2b",
+        "analytics",
+        "service",
+        "platform",
+        "b2b_portal",
+      ]),
+    );
+  });
+
+  it("seeds marketing, support and sales rep as editable staff roles and the B2B buyer as external", () => {
+    for (const key of ["marketing", "support", "sales_rep"] as const) {
+      expect(systemRoleDefinition(key).audience, key).toBe("staff");
+      expect(systemRoleDefinition(key).locked, key).toBe(false);
+      expect(STAFF_ROLES, key).toContain(key);
+      expect(roles[key], key).toContain("hr.self");
+    }
+    expect(systemRoleDefinition("b2b_buyer").audience).toBe("customer");
+    expect([...roles.b2b_buyer].sort()).toEqual([
+      "business_portal.access",
+      "business_portal.finance",
+      "business_portal.order",
+    ]);
+    expect(STAFF_ROLES as readonly string[]).not.toContain("b2b_buyer");
+  });
+
+  it("gives each new role the work of its summary and no cost data", () => {
+    expect(roles.marketing).toEqual(
+      expect.arrayContaining([
+        "segment.manage",
+        "campaign.send",
+        "tier.manage",
+        "gift_card.manage",
+        "storefront.manage",
+      ]),
+    );
+    expect(roles.support).toEqual(
+      expect.arrayContaining(["ticket.manage", "customer_profile.view", "payment_gateway.refund"]),
+    );
+    expect(roles.sales_rep).toEqual(
+      expect.arrayContaining(["field_sales.access", "quote.create", "sales_order.manage"]),
+    );
+    expect(roles.sales_rep).not.toContain("quote.approve");
+    for (const key of ["marketing", "support", "sales_rep"] as const) {
+      expect(roles[key], key).not.toContain("cost.view");
+    }
+  });
+
+  it("keeps rules, delegations for others, keys, impersonation and commission schemes with the owner", () => {
+    for (const [role, granted] of Object.entries(roles)) {
+      if (role === "owner") continue;
+      for (const permission of ownerOnly) {
+        expect(granted as readonly string[], `${role}: ${permission}`).not.toContain(permission);
+      }
+    }
+    expect(roles.owner).toEqual(expect.arrayContaining([...ownerOnly]));
+  });
+
+  it("keeps the area manager equal to the manager and the fixed roles unchanged", () => {
+    expect([...roles.area_manager].sort()).toEqual([...roles.manager].sort());
+    expect([...roles.delivery].sort()).toEqual(["hr.self", "order.deliver", "order.view"]);
+    expect([...roles.picker].sort()).toEqual([
+      "hr.self",
+      "order.pick",
+      "order.view",
+      "product.view",
+      "stock.view",
+    ]);
+    expect([...roles.customer].sort()).toEqual(["store.account", "store.order"]);
+  });
+
+  it("gives existing roles their phase-7 work only", () => {
+    expect(roles.cashier).toEqual(expect.arrayContaining(["gift_card.sell", "wallet.topup"]));
+    expect(roles.cashier).not.toContain("gift_card.manage");
+    expect(roles.cashier).not.toContain("customer_profile.view");
+    expect(roles.manager).toEqual(
+      expect.arrayContaining(["approval.view", "quote.approve", "analytics.view"]),
+    );
+    expect(roles.accountant).toContain("payment_gateway.reconcile");
+    expect(roles.system_admin).toEqual(
+      expect.arrayContaining(["api_key.manage", "webhook.manage"]),
+    );
+    expect(roles.system_admin).not.toContain("message.view");
+    expect(
+      roles.auditor.some((p) =>
+        /\.(create|update|manage|post|adjust|approve|settle|send|refund|topup|sell|book)$/.test(p),
+      ),
+    ).toBe(false);
+    expect(
+      roles.compliance_officer.some((p) => /\.(create|update|manage|post|adjust)$/.test(p)),
+    ).toBe(false);
   });
 });

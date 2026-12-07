@@ -46,8 +46,6 @@ describe("pharmacy schemas (7.X1)", () => {
     const parsed = createProductBodySchema.safeParse(product);
     expect(parsed.success).toBe(false);
     expect(parsed.error?.issues.some((issue) => issue.path[0] === "trackExpiry")).toBe(true);
-    expect(createProductBodySchema.safeParse({ ...product, trackExpiry: true }).success).toBe(
-      true,
-    );
+    expect(createProductBodySchema.safeParse({ ...product, trackExpiry: true }).success).toBe(true);
   });
 });

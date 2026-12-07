@@ -2,8 +2,8 @@
  * System roles. Summaries come from docs/01-requirements.md §3; the default permissions of each
  * role are in `permissions.ts` (`DEFAULT_ROLE_PERMISSIONS`).
  *
- * Roles for later phases (warehouse, purchaser, hr, auditor, marketing, support, sales_rep,
- * b2b_buyer) are added by the tasks that build those modules (6.1, 7.1). The AUTH-10 roles
+ * Roles of later phases were added by the tasks that build those modules: warehouse, purchaser,
+ * hr, auditor (6.1); marketing, support, sales_rep, b2b_buyer (7.1). The AUTH-10 roles
  * (supervisor … system admin) are seeded from phase 1.
  */
 
@@ -164,6 +164,31 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     audience: "staff",
     locked: false,
   },
+  // Phase 7 (task 7.1).
+  {
+    key: "marketing",
+    name: "Marketing",
+    description:
+      "Segments, campaigns, automations, loyalty tiers, referrals, gift cards and storefront content. No cost data.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "support",
+    name: "Customer support",
+    description:
+      "Customer service tickets, order issues and refunds within the support limit; sees the customer 360 view.",
+    audience: "staff",
+    locked: false,
+  },
+  {
+    key: "sales_rep",
+    name: "Sales rep",
+    description:
+      "B2B field sales: own business customers and beats, quotations, sales orders and collections.",
+    audience: "staff",
+    locked: false,
+  },
   {
     key: "supplier",
     name: "Supplier",
@@ -195,6 +220,14 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     audience: "customer",
     locked: false,
   },
+  {
+    key: "b2b_buyer",
+    name: "B2B buyer",
+    description:
+      "External. A business customer's buyer: the company's price list, quotes, orders, invoices and statement.",
+    audience: "customer",
+    locked: false,
+  },
 ] as const satisfies readonly SystemRoleDefinition[];
 
 export type Role = (typeof SYSTEM_ROLE_DEFINITIONS)[number]["key"];
@@ -222,6 +255,9 @@ export const STAFF_ROLES = [
   "purchaser",
   "hr",
   "auditor",
+  "marketing",
+  "support",
+  "sales_rep",
 ] as const satisfies readonly Role[];
 
 export const OWNER_ROLE = "owner" satisfies Role;

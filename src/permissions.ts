@@ -1024,6 +1024,314 @@ export const PERMISSION_GROUPS = [
       { key: "sms.template.manage", label: "Edit SMS templates", requires: ["sms.view"] },
     ],
   },
+  // Phase 7 (task 7.1, D-163).
+  {
+    key: "workflow",
+    label: "Approvals and tasks",
+    audience: "staff",
+    permissions: [
+      { key: "approval.view", label: "View approval requests and the approval inbox (WFL-01)" },
+      {
+        key: "approval_rule.manage",
+        label: "Create and edit approval rules, levels and thresholds (WFL-01…03)",
+        sensitive: true,
+        requires: ["approval.view"],
+      },
+      {
+        key: "delegation.manage",
+        label: "Set up and end approval delegations for other users (WFL-04)",
+        sensitive: true,
+        requires: ["approval.view"],
+      },
+      { key: "task.view", label: "View tasks, checklists and document comments (WFL-05, 06)" },
+      {
+        key: "task.manage",
+        label: "Create, assign and close tasks and checklists",
+        requires: ["task.view"],
+      },
+    ],
+  },
+  {
+    key: "crm",
+    label: "CRM and marketing",
+    audience: "staff",
+    permissions: [
+      {
+        key: "customer_profile.view",
+        label: "See the customer 360 view: purchases, orders, tickets, messages and value",
+        sensitive: true,
+        requires: ["customer.view_details"],
+      },
+      {
+        key: "tier.manage",
+        label: "Manage loyalty tiers and their benefits (MKT-01)",
+        sensitive: true,
+        requires: ["customer.view"],
+      },
+      {
+        key: "segment.view",
+        label: "View customer segments and their sizes",
+        requires: ["customer.view"],
+      },
+      {
+        key: "segment.manage",
+        label: "Build and edit customer segments (MKT-02)",
+        requires: ["segment.view"],
+      },
+      { key: "campaign.view", label: "View campaigns, automations and their results" },
+      {
+        key: "campaign.manage",
+        label: "Create and edit campaigns, automations and targeted coupons (MKT-03, 04)",
+        requires: ["campaign.view", "segment.view"],
+      },
+      {
+        key: "campaign.send",
+        label: "Launch campaigns and switch automations on",
+        sensitive: true,
+        requires: ["campaign.manage"],
+      },
+      {
+        key: "referral.manage",
+        label: "Run the referral programme (MKT-07)",
+        requires: ["customer.view"],
+      },
+      {
+        key: "feedback.view",
+        label: "View customer feedback and NPS (MKT-08)",
+        requires: ["customer.view"],
+      },
+      {
+        key: "consent.manage",
+        label: "Record and withdraw customers' consents by purpose (CUS-07)",
+        sensitive: true,
+        requires: ["customer.view"],
+      },
+    ],
+  },
+  {
+    key: "stored_value",
+    label: "Gift cards and wallet",
+    audience: "staff",
+    permissions: [
+      { key: "gift_card.view", label: "Look up gift cards, their balances and ledger" },
+      {
+        key: "gift_card.sell",
+        label: "Sell and activate gift cards (MKT-05)",
+        requires: ["gift_card.view"],
+      },
+      {
+        key: "gift_card.manage",
+        label: "Issue gift-card batches, block cards and correct balances",
+        sensitive: true,
+        requires: ["gift_card.view"],
+      },
+      {
+        key: "wallet.view",
+        label: "View customer wallets and their ledger (MKT-06)",
+        requires: ["customer.view"],
+      },
+      {
+        key: "wallet.topup",
+        label: "Take money into customer wallets",
+        sensitive: true,
+        requires: ["wallet.view"],
+      },
+      {
+        key: "wallet.adjust",
+        label: "Correct wallet balances by hand",
+        sensitive: true,
+        requires: ["wallet.view"],
+      },
+    ],
+  },
+  {
+    key: "integrations",
+    label: "Payments, couriers and messaging",
+    audience: "staff",
+    permissions: [
+      {
+        key: "payment_gateway.view",
+        label: "View online payments, gateway transactions and settlements (INT-01)",
+      },
+      {
+        key: "payment_gateway.refund",
+        label: "Refund online payments through the gateway",
+        sensitive: true,
+        requires: ["payment_gateway.view"],
+      },
+      {
+        key: "payment_gateway.reconcile",
+        label: "Reconcile gateway settlements (INT-02)",
+        sensitive: true,
+        requires: ["payment_gateway.view"],
+      },
+      { key: "courier.view", label: "View courier bookings and tracking (INT-03)" },
+      {
+        key: "courier.book",
+        label: "Book couriers, print their labels and cancel bookings",
+        requires: ["courier.view"],
+      },
+      {
+        key: "integration.manage",
+        label: "Configure payment, courier, messaging and map providers and their keys",
+        sensitive: true,
+      },
+      {
+        key: "message.view",
+        label: "View the unified message log: SMS, email, push and WhatsApp (INT-04)",
+      },
+    ],
+  },
+  {
+    key: "b2b",
+    label: "B2B and field sales",
+    audience: "staff",
+    permissions: [
+      {
+        key: "business_customer.view",
+        label: "View business customers, quotes, sales orders, challans and tax invoices",
+      },
+      {
+        key: "business_customer.manage",
+        label: "Create and edit business customers, their buyers and terms (B2B-01)",
+        sensitive: true,
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "business_price_list.manage",
+        label: "Manage B2B price lists (B2B-02)",
+        sensitive: true,
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "quote.create",
+        label: "Prepare quotations for business customers (B2B-03)",
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "quote.approve",
+        label: "Approve quotations priced below the price list",
+        sensitive: true,
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "sales_order.manage",
+        label: "Create, confirm and cancel B2B sales orders (B2B-04)",
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "challan.create",
+        label: "Issue delivery challans and tax invoices against sales orders (B2B-05, 06)",
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "beat.manage",
+        label: "Plan sales beats and assign them to sales reps (B2B-08)",
+        requires: ["business_customer.view"],
+      },
+      {
+        key: "field_sales.access",
+        label: "Use the field-sales app: own beats, visits, orders and collections (B2B-07)",
+      },
+    ],
+  },
+  {
+    key: "analytics",
+    label: "Analytics and performance",
+    audience: "staff",
+    permissions: [
+      {
+        key: "analytics.view",
+        label: "Use the analytics workspace and the executive dashboard (BIZ-01, 08)",
+      },
+      {
+        key: "analytics.manage",
+        label: "Save shared views and schedule analytics emails (BIZ-02)",
+        requires: ["analytics.view"],
+      },
+      {
+        key: "forecast.view",
+        label: "View demand forecasts, ABC/XYZ classes and basket affinity (BIZ-03…05)",
+      },
+      {
+        key: "forecast.manage",
+        label: "Tune forecasts and record forecast events",
+        requires: ["forecast.view"],
+      },
+      {
+        key: "loss_prevention.view",
+        label: "View loss-prevention scores and exceptions (BIZ-06)",
+        sensitive: true,
+      },
+      { key: "kpi.view", label: "View scorecards and KPI targets (SRM-06, WMS-12, HRM-09)" },
+      { key: "kpi.manage", label: "Set KPI targets (BIZ-10)", requires: ["kpi.view"] },
+      {
+        key: "commission.view",
+        label: "View commission schemes and earnings (HRM-12)",
+        sensitive: true,
+      },
+      {
+        key: "commission.manage",
+        label: "Define commission schemes",
+        sensitive: true,
+        requires: ["commission.view"],
+      },
+    ],
+  },
+  {
+    key: "service",
+    label: "Customer service",
+    audience: "staff",
+    permissions: [
+      { key: "ticket.view", label: "View customer service tickets (SVC-01)" },
+      {
+        key: "ticket.manage",
+        label: "Open, assign, resolve and close tickets and take their linked actions (SVC-02, 03)",
+        requires: ["ticket.view"],
+      },
+      {
+        key: "recall.manage",
+        label: "Run product recalls: block stock and contact buyers (SVC-05)",
+        sensitive: true,
+        requires: ["product.view"],
+      },
+    ],
+  },
+  {
+    key: "platform",
+    label: "Platform and devices",
+    audience: "staff",
+    permissions: [
+      { key: "api_key.manage", label: "Issue and revoke API keys (INT-05)", sensitive: true },
+      { key: "webhook.manage", label: "Manage outbound webhooks (INT-06)", sensitive: true },
+      {
+        key: "feature_flag.manage",
+        label: "Turn feature flags on and off (OPS-05)",
+        sensitive: true,
+      },
+      {
+        key: "platform.impersonate",
+        label: "Act as another user for support, recorded in the audit log (OPS-08)",
+        sensitive: true,
+        requires: ["user.view"],
+      },
+      {
+        key: "esl.manage",
+        label: "Manage the electronic shelf label feed (INT-09)",
+        requires: ["product.view"],
+      },
+      {
+        key: "planogram.manage",
+        label: "Manage planograms and shelf layouts (CAT-17)",
+        requires: ["product.view"],
+      },
+      {
+        key: "fiscal_device.manage",
+        label: "Register and configure fiscal devices",
+        sensitive: true,
+      },
+    ],
+  },
   {
     key: "supplier_portal",
     label: "Supplier portal",
@@ -1068,6 +1376,27 @@ export const PERMISSION_GROUPS = [
     permissions: [
       { key: "store.order", label: "Place and track own online orders" },
       { key: "store.account", label: "Manage own profile, addresses, points and credit statement" },
+    ],
+  },
+  {
+    key: "b2b_portal",
+    label: "B2B portal",
+    audience: "customer",
+    permissions: [
+      {
+        key: "business_portal.access",
+        label: "Use the B2B portal: own company's price list, quotes and orders",
+      },
+      {
+        key: "business_portal.order",
+        label: "Request quotes and place orders for own company",
+        requires: ["business_portal.access"],
+      },
+      {
+        key: "business_portal.finance",
+        label: "See own company's invoices, payments and statement",
+        requires: ["business_portal.access"],
+      },
     ],
   },
 ] as const satisfies readonly PermissionGroupDefinition[];
@@ -1587,6 +1916,153 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "supplier_portal.documents",
   ],
   customer: ["store.order", "store.account"],
+  // Phase 7 (task 7.1, D-163).
+  marketing: [
+    "notification.view",
+    "dashboard.view",
+    "product.view",
+    "customer.view",
+    "promotion.view",
+    "coupon.manage",
+    "storefront.manage",
+    "sms.view",
+    "message.view",
+    "tier.manage",
+    "segment.view",
+    "segment.manage",
+    "campaign.view",
+    "campaign.manage",
+    "campaign.send",
+    "referral.manage",
+    "feedback.view",
+    "gift_card.view",
+    "gift_card.manage",
+    "analytics.view",
+  ],
+  support: [
+    "notification.view",
+    "product.view",
+    "customer.view",
+    "customer.view_details",
+    "customer.update",
+    "customer_profile.view",
+    "consent.manage",
+    "sale.view",
+    "order.view",
+    "order.manage",
+    "message.view",
+    "feedback.view",
+    "gift_card.view",
+    "wallet.view",
+    "courier.view",
+    "payment_gateway.view",
+    // Refunds within the support limit (setting, D-163); larger ones go through approval.
+    "payment_gateway.refund",
+    "ticket.view",
+    "ticket.manage",
+  ],
+  sales_rep: [
+    "notification.view",
+    "product.view",
+    "stock.view",
+    "customer.view",
+    "credit.view",
+    "credit.collect",
+    "business_customer.view",
+    "quote.create",
+    "sales_order.manage",
+    "field_sales.access",
+  ],
+  b2b_buyer: ["business_portal.access", "business_portal.order", "business_portal.finance"],
+};
+
+/**
+ * Phase-7 additions to the roles that existed before (task 7.1, D-163). The area manager gets
+ * exactly the manager's additions so both keep the same defaults.
+ */
+const MANAGER_PHASE7: readonly Permission[] = [
+  "approval.view",
+  "task.view",
+  "task.manage",
+  "customer_profile.view",
+  "segment.view",
+  "campaign.view",
+  "feedback.view",
+  "gift_card.view",
+  "gift_card.sell",
+  "wallet.view",
+  "wallet.topup",
+  "payment_gateway.view",
+  "courier.view",
+  "courier.book",
+  "message.view",
+  "business_customer.view",
+  "quote.create",
+  "quote.approve",
+  "sales_order.manage",
+  "challan.create",
+  "beat.manage",
+  "analytics.view",
+  "forecast.view",
+  "loss_prevention.view",
+  "kpi.view",
+  "ticket.view",
+  "ticket.manage",
+];
+
+const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
+  manager: MANAGER_PHASE7,
+  area_manager: MANAGER_PHASE7,
+  // POS-23: gift cards and wallet top-ups at the counter.
+  cashier: ["gift_card.sell", "wallet.view", "wallet.topup", "task.view"],
+  supervisor: [
+    "gift_card.sell",
+    "wallet.view",
+    "wallet.topup",
+    "approval.view",
+    "task.view",
+    "task.manage",
+    "ticket.view",
+  ],
+  inventory: ["task.view", "forecast.view"],
+  accountant: [
+    "approval.view",
+    "task.view",
+    "payment_gateway.view",
+    "payment_gateway.reconcile",
+    "gift_card.view",
+    "wallet.view",
+    "business_customer.view",
+    "commission.view",
+    "analytics.view",
+    "kpi.view",
+  ],
+  category_manager: [
+    "task.view",
+    "analytics.view",
+    "forecast.view",
+    "forecast.manage",
+    "kpi.view",
+    "planogram.manage",
+    "esl.manage",
+    "recall.manage",
+  ],
+  call_centre_agent: ["ticket.view", "ticket.manage", "message.view", "feedback.view"],
+  vat_officer: ["business_customer.view"],
+  compliance_officer: ["approval.view"],
+  system_admin: ["api_key.manage", "webhook.manage", "feature_flag.manage"],
+  warehouse: ["task.view", "courier.view", "courier.book"],
+  purchaser: ["approval.view", "task.view", "forecast.view", "kpi.view"],
+  hr: ["task.view", "kpi.view", "commission.view"],
+  auditor: [
+    "approval.view",
+    "gift_card.view",
+    "wallet.view",
+    "payment_gateway.view",
+    "business_customer.view",
+    "commission.view",
+    "analytics.view",
+  ],
 };
 
 /** Phase-6 additions to the roles that existed before (task 6.1, D-129). */
@@ -1687,7 +2163,11 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
  * has employee self-service (`hr.self`); every set is closed under `requires`.
  */
 function completeDefaults(role: Role): readonly Permission[] {
-  const base = [...BASE_ROLE_PERMISSIONS[role], ...(PHASE6_ADDITIONS[role] ?? [])];
+  const base = [
+    ...BASE_ROLE_PERMISSIONS[role],
+    ...(PHASE6_ADDITIONS[role] ?? []),
+    ...(PHASE7_ADDITIONS[role] ?? []),
+  ];
   if (role === OWNER_ROLE) return base;
   const staff = systemRoleDefinition(role).audience === "staff";
   return [...withRequiredPermissions(staff ? [...base, "hr.self"] : base)];
@@ -1716,6 +2196,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   supplier_sales: completeDefaults("supplier_sales"),
   supplier_accounts: completeDefaults("supplier_accounts"),
   customer: completeDefaults("customer"),
+  marketing: completeDefaults("marketing"),
+  support: completeDefaults("support"),
+  sales_rep: completeDefaults("sales_rep"),
+  b2b_buyer: completeDefaults("b2b_buyer"),
 };
 
 /** A user's granted permissions, as delivered by the API (`/auth/me`) or loaded per request. */

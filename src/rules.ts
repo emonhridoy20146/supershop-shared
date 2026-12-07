@@ -460,6 +460,10 @@ export const BUSINESS_RULES = {
   APPROVAL_STATE: "APPROVAL_STATE",
   /** WFL-02: a delegation to oneself, overlapping, or to someone who cannot approve. */
   DELEGATION_INVALID: "DELEGATION_INVALID",
+  /** MKT-01: active tiers need distinct ranks and a minimum spend that rises with the rank. */
+  TIER_LADDER: "TIER_LADDER",
+  /** MKT-02: a dynamic segment's members follow its rules; a static one is changed by hand. */
+  SEGMENT_STATIC: "SEGMENT_STATIC",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

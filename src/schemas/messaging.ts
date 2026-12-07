@@ -271,6 +271,7 @@ export const EMAIL_SUBJECTS: Readonly<Record<SmsTemplateKey, string>> = {
   credit_payment: "{shop}: payment received",
   credit_statement: "{shop}: statement for {month}",
   order_delayed: "{shop}: order {order} is running late",
+  marketing_message: "{shop}: news for you",
 };
 
 // Push devices -----------------------------------------------------------------------------------

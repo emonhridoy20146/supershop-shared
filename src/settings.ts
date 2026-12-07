@@ -455,6 +455,101 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(120),
     defaultValue: 12,
   }),
+  "loyalty.tierWindowMonths": define({
+    label: "Tier qualifying window",
+    description:
+      "Months of spend (sales less returns) that count towards a membership tier (MKT-01).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(36),
+    defaultValue: 12,
+  }),
+  "loyalty.tierValidityMonths": define({
+    label: "Tier kept for",
+    description:
+      "Months a tier is kept once reached or renewed; a lower tier applies only after this (MKT-01).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(36),
+    defaultValue: 12,
+  }),
+  "loyalty.rfmWindowDays": define({
+    label: "RFM window",
+    description:
+      "Days of sales that RFM scores (recency, frequency, spend) are worked out over, for segments (MKT-02).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(30).max(1095),
+    defaultValue: 365,
+  }),
+  "loyalty.referralEnabled": define({
+    label: "Referral programme",
+    description:
+      "When on, a new customer can name the customer who sent them; both earn points once the new customer's first purchases reach the minimum (MKT-07).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "loyalty.referrerPoints": define({
+    label: "Points for the referrer",
+    description: "Points the referring customer earns for each new customer who qualifies.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(0).max(100_000),
+    defaultValue: 100,
+  }),
+  "loyalty.refereePoints": define({
+    label: "Points for the new customer",
+    description: "Points the new customer earns when their purchases qualify.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(0).max(100_000),
+    defaultValue: 50,
+  }),
+  "loyalty.referralMinSpendPaisa": define({
+    label: "Qualifying spend",
+    description:
+      "What the new customer must spend (sales less returns) within the qualifying window for the referral to pay out.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(0).max(100_000_000),
+    defaultValue: 50_000,
+  }),
+  "loyalty.referralWindowDays": define({
+    label: "Qualifying window",
+    description: "Days after the referral is recorded in which the new customer's purchases count.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(365),
+    defaultValue: 30,
+  }),
+  "loyalty.referralMonthlyCap": define({
+    label: "Referrals rewarded a month",
+    description: "Most referrals one customer is rewarded for in a calendar month (abuse guard).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1).max(1000),
+    defaultValue: 10,
+  }),
+  "sms.campaignPerMinute": define({
+    label: "Campaign messages a minute",
+    description:
+      "How many campaign and automation messages go out each minute, across channels (MKT-03 throttling); a campaign may set a lower rate.",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(1).max(1000),
+    defaultValue: 60,
+  }),
+  "sms.feedbackLinkDays": define({
+    label: "Feedback links stay open",
+    description:
+      "Days a personal feedback link ({feedback} in a message) can be answered (MKT-10).",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(1).max(90),
+    defaultValue: 14,
+  }),
   "sales.belowDeclaredPrice": define({
     label: "Price below the Mushak-4.3 declared price",
     description:

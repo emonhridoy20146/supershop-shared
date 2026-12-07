@@ -46,6 +46,7 @@ export const SMS_TEMPLATE_KEYS = [
   "credit_payment",
   "credit_statement",
   "order_delayed",
+  "marketing_message",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -125,6 +126,12 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "name", "order", "eta"],
     defaultBody:
       "{shop}: Sorry {name}, your order {order} is running late. We now expect it by {eta}.",
+  },
+  marketing_message: {
+    label: "Campaign and automation messages",
+    purpose: "marketing",
+    placeholders: ["shop", "text", "optout"],
+    defaultBody: "{shop}: {text} {optout}",
   },
   /** CRD-17 */
   credit_statement: {

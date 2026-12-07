@@ -181,6 +181,12 @@ export const customerAddressParamsSchema = z.strictObject({
   addressId: idSchema,
 });
 
+/** A past date of birth (MKT-04). */
+export const birthDateSchema = businessDateSchema.refine(
+  (date) => date >= "1900-01-01" && Date.parse(`${date}T00:00:00Z`) <= Date.now(),
+  { error: "Enter a date of birth in the past" },
+);
+
 export const createCustomerBodySchema = z
   .strictObject({
     id: idSchema,
@@ -191,6 +197,8 @@ export const createCustomerBodySchema = z
     groupId: idSchema.nullable().default(null),
     marketingConsent: z.boolean().default(false),
     notes: nullableTextSchema(1000).default(null),
+    /** MKT-04: for the birthday automation (YYYY-MM-DD; the year may be a guess). */
+    birthDate: birthDateSchema.nullable().default(null),
     addresses: z.array(customerAddressBodySchema).max(MAX_CUSTOMER_ADDRESSES).default([]),
   })
   .refine((body) => body.addresses.filter((a) => a.isDefault).length <= 1, {
@@ -207,6 +215,7 @@ export const updateCustomerBodySchema = z
     groupId: idSchema.nullable().optional(),
     marketingConsent: z.boolean().optional(),
     notes: nullableTextSchema(1000).optional(),
+    birthDate: birthDateSchema.nullable().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
   .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
@@ -255,8 +264,16 @@ export interface CustomerDto {
     readonly name: string;
     readonly discountBp: number | null;
   } | null;
+  /** MKT-01 (task 7.6): the membership tier held now (active, not run out). */
+  readonly tier?: {
+    readonly id: string;
+    readonly name: string;
+    readonly validUntil: string;
+  } | null;
   readonly marketingConsent: boolean;
   readonly notes: string | null;
+  /** MKT-04 (task 7.6); hidden when the customer is shown masked. */
+  readonly birthDate?: string | null;
   readonly homeBranch: { readonly id: string; readonly code: string; readonly name: string } | null;
   readonly isActive: boolean;
   readonly pointsBalance: number;

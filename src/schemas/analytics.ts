@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { addBusinessDays, businessDaysBetween } from "../dates";
+import { divRoundHalfUp } from "../money";
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
 import {
   businessDateSchema,
@@ -14,6 +15,7 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
+import { yearMonthSchema } from "./finance";
 import type { ReportColumnKind } from "./reports";
 import { ABC_CLASSES, type AbcClass } from "./warehouse";
 
@@ -1318,4 +1320,164 @@ export interface StaffPerformanceRowDto {
   };
   /** Present or late over days expected (present, late, absent). */
   readonly attendanceBp: number | null;
+}
+
+// Commission and incentive schemes (HRM-09; task 7.14 part 2, D-178) ------------------------------
+
+/** How the tiers apply: the tier reached pays on everything, or each slice at its own tier. */
+export const COMMISSION_METHODS = ["whole", "marginal"] as const;
+export type CommissionMethod = (typeof COMMISSION_METHODS)[number];
+export const COMMISSION_METHOD_LABELS: Readonly<Record<CommissionMethod, string>> = {
+  whole: "The tier reached pays on the whole amount",
+  marginal: "Each slice pays at its own tier",
+};
+
+const MAX_COMMISSION_TIERS = 10;
+const MILLI_PER_UNIT = 1000;
+const BP_WHOLE = 10_000;
+
+/**
+ * A scheme's rule. `from` and `minimum` are paisa for net sales and gross margin, milli-units for
+ * quantity; `rate` is basis points of the amount for net sales and gross margin, paisa per unit
+ * for quantity.
+ */
+export const commissionRuleSchema = z
+  .strictObject({
+    basis: z.enum(COMMISSION_BASES),
+    method: z.enum(COMMISSION_METHODS).default("whole"),
+    tiers: z
+      .array(
+        z.strictObject({
+          from: z.int().min(0).max(Number.MAX_SAFE_INTEGER),
+          rate: z.int().min(0).max(1_000_000),
+        }),
+      )
+      .min(1)
+      .max(MAX_COMMISSION_TIERS),
+    /** Nothing is paid below this. */
+    minimum: z.int().min(0).max(Number.MAX_SAFE_INTEGER).default(0),
+    /** The most one person earns from the scheme in a month (null: no cap). */
+    capPaisa: z.int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().default(null),
+    /** Null: every branch / product / employee. */
+    branchIds: z.array(idSchema).min(1).max(100).nullable().default(null),
+    categoryIds: z.array(idSchema).min(1).max(100).nullable().default(null),
+    employeeIds: z.array(idSchema).min(1).max(500).nullable().default(null),
+  })
+  .superRefine((rule, context) => {
+    if (rule.tiers[0]?.from !== 0) {
+      context.addIssue({
+        code: "custom",
+        path: ["tiers", 0, "from"],
+        message: "The first tier starts at 0",
+      });
+    }
+    rule.tiers.slice(1).forEach((tier, index) => {
+      if (tier.from <= (rule.tiers[index]?.from ?? 0)) {
+        context.addIssue({
+          code: "custom",
+          path: ["tiers", index + 1, "from"],
+          message: "Each tier starts above the one before",
+        });
+      }
+    });
+    if (rule.basis !== "quantity" && rule.tiers.some((tier) => tier.rate > BP_WHOLE)) {
+      context.addIssue({ code: "custom", path: ["tiers"], message: "A rate is at most 100 %" });
+    }
+  });
+export type CommissionRule = z.output<typeof commissionRuleSchema>;
+
+export const commissionSchemeBodySchema = z
+  .strictObject({
+    id: idSchema,
+    name: textSchema(120),
+    rule: commissionRuleSchema,
+    validFrom: businessDateSchema,
+    validTo: businessDateSchema.nullable().default(null),
+    isActive: z.boolean().default(true),
+  })
+  .refine((body) => body.validTo === null || body.validTo >= body.validFrom, {
+    path: ["validTo"],
+    error: "The scheme ends before it starts",
+  });
+
+export const updateCommissionSchemeBodySchema = z
+  .strictObject({
+    name: textSchema(120).optional(),
+    rule: commissionRuleSchema.optional(),
+    validTo: businessDateSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export const commissionSchemeListQuerySchema = listQuerySchema({
+  sort: ["name", "validFrom"],
+  defaultSort: "name",
+  filters: { active: z.enum(["active", "inactive", "all"]).default("active") },
+});
+
+export interface CommissionSchemeDto {
+  readonly id: string;
+  readonly name: string;
+  readonly rule: CommissionRule;
+  readonly validFrom: string;
+  readonly validTo: string | null;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export const commissionCalculateBodySchema = z.strictObject({
+  period: yearMonthSchema,
+  /** One scheme, or every scheme valid in the period. */
+  schemeId: idSchema.nullable().default(null),
+});
+
+export const commissionEarningListQuerySchema = listQuerySchema({
+  sort: ["amount", "employee"],
+  defaultSort: "-amount",
+  filters: {
+    period: yearMonthSchema.optional(),
+    schemeId: idSchema.optional(),
+    employeeId: idSchema.optional(),
+    branchId: idSchema.optional(),
+  },
+});
+
+export interface CommissionEarningDto {
+  readonly id: string;
+  readonly scheme: { readonly id: string; readonly name: string };
+  readonly employee: { readonly id: string; readonly code: string; readonly name: string };
+  readonly branchId: string;
+  readonly period: string;
+  readonly basis: CommissionBasis;
+  /** What the rule measured: paisa, or milli-units for quantity. */
+  readonly basisAmount: number;
+  readonly amountPaisa: number;
+  /** Set once the payroll run that paid it is approved; it cannot be recalculated then. */
+  readonly payslipId: string | null;
+  readonly calculatedAt: string;
+}
+
+export interface CommissionCalculateResultDto {
+  readonly period: string;
+  readonly schemes: number;
+  readonly earnings: number;
+  readonly totalPaisa: number;
+}
+
+/** HRM-09: what a scheme pays on an amount, integer paisa. */
+export function commissionFor(rule: CommissionRule, amount: number): number {
+  if (amount <= 0 || amount < rule.minimum) return 0;
+  const unitScale = rule.basis === "quantity" ? MILLI_PER_UNIT : BP_WHOLE;
+  const pay = (slice: number, rate: number) =>
+    Number(divRoundHalfUp(BigInt(slice) * BigInt(rate), BigInt(unitScale)));
+  const reached = rule.tiers.filter((tier) => tier.from <= amount);
+  const earned =
+    rule.method === "whole"
+      ? pay(amount, reached.at(-1)?.rate ?? 0)
+      : reached.reduce((sum, tier, index) => {
+          const end = Math.min(amount, rule.tiers[index + 1]?.from ?? amount);
+          return sum + pay(end - tier.from, tier.rate);
+        }, 0);
+  return rule.capPaisa === null ? earned : Math.min(earned, rule.capPaisa);
 }

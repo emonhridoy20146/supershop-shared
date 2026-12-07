@@ -5,6 +5,8 @@ import {
   analyticsScheduleBodySchema,
   assortmentRulesSchema,
   forecastEventBodySchema,
+  commissionFor,
+  commissionRuleSchema,
   kpiPeriodRange,
   kpiTargetBodySchema,
   lossPreventionQuerySchema,
@@ -283,6 +285,50 @@ describe("scorecards (SRM-06, WMS-12)", () => {
     ).toBe(false);
     expect(
       kpiTargetBodySchema.safeParse({ ...base, subject: "supplier", kpi: "net_sales" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("commission schemes (HRM-09)", () => {
+  const rule = commissionRuleSchema.parse({
+    basis: "net_sales",
+    tiers: [
+      { from: 0, rate: 100 },
+      { from: 10_000_000, rate: 200 },
+    ],
+  });
+
+  it("pays the reached tier on the whole amount, or each slice at its tier", () => {
+    // ৳1,50,000 of sales: 2 % on all of it, or 1 % of ৳1,00,000 + 2 % of ৳50,000.
+    expect(commissionFor(rule, 15_000_000)).toBe(300_000);
+    expect(commissionFor({ ...rule, method: "marginal" }, 15_000_000)).toBe(200_000);
+    expect(commissionFor({ ...rule, minimum: 20_000_000 }, 15_000_000)).toBe(0);
+    expect(commissionFor({ ...rule, capPaisa: 250_000 }, 15_000_000)).toBe(250_000);
+    expect(commissionFor(rule, -5)).toBe(0);
+    // Quantity: ৳2 a unit on 3.5 units.
+    const units = commissionRuleSchema.parse({
+      basis: "quantity",
+      tiers: [{ from: 0, rate: 200 }],
+    });
+    expect(commissionFor(units, 3500)).toBe(700);
+  });
+
+  it("checks the tiers", () => {
+    const base = { basis: "net_sales", tiers: [{ from: 0, rate: 100 }] };
+    expect(
+      commissionRuleSchema.safeParse({ ...base, tiers: [{ from: 5, rate: 100 }] }).success,
+    ).toBe(false);
+    expect(
+      commissionRuleSchema.safeParse({
+        ...base,
+        tiers: [
+          { from: 0, rate: 100 },
+          { from: 0, rate: 200 },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      commissionRuleSchema.safeParse({ ...base, tiers: [{ from: 0, rate: 10_001 }] }).success,
     ).toBe(false);
   });
 });

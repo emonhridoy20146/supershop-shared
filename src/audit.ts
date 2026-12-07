@@ -168,6 +168,9 @@ export const AUDIT_ACTIONS = {
   "forecast.run": "Recalculated demand forecasts",
   "kpi_target.created": "Set a KPI target",
   "kpi_target.updated": "Changed a KPI target",
+  "commission_scheme.created": "Added a commission scheme",
+  "commission_scheme.updated": "Changed a commission scheme",
+  "commission.calculated": "Calculated commissions",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -751,6 +754,8 @@ export const AUDIT_ENTITY_TYPES = {
   forecast_event: "Forecast event",
   forecast: "Demand forecast",
   kpi_target: "KPI target",
+  commission_scheme: "Commission scheme",
+  commission: "Commission",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

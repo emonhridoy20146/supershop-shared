@@ -178,6 +178,8 @@ export const PAY_EARNING_CODES = [
   "adjustment_earning",
   "maternity_leave",
   "maternity_benefit",
+  /** HRM-09 (D-178): commission and incentive earnings of the month. */
+  "commission",
 ] as const;
 export const PAY_DEDUCTION_CODES = [
   "deduction",

@@ -18,8 +18,7 @@ describe("courier and map schemas (INT-03, INT-11, ONL-18, D-171)", () => {
         orderId: newId(),
         courier: "pathao",
         weightGrams: 0,
-      })
-        .success,
+      }).success,
     ).toBe(false);
     const remittance = {
       id: newId(),

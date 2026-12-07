@@ -10,6 +10,7 @@ export const FILE_PURPOSES = [
   "banner_image",
   "supplier_document",
   "employee_document",
+  "delivery_proof",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -49,6 +50,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     label: "Employee document",
     maxBytes: 10 * MB,
     accept: ["application/pdf", "image/jpeg", "image/png"],
+    visibility: "private",
+  },
+  /** ONL-15 (D-172): the rider's photo of the handover; private, re-encoded (no GPS left). */
+  delivery_proof: {
+    label: "Proof of delivery photo",
+    maxBytes: 8 * MB,
+    accept: ["image/jpeg", "image/png", "image/webp"],
     visibility: "private",
   },
   /** Product photos and category pictures (CAT-07): public, re-encoded to WebP by the API. */

@@ -16,6 +16,7 @@ import {
   type CourierProvider,
   type PaymentGateway,
 } from "./schemas/integrations";
+import { DELIVERY_PROOF_MODES } from "./schemas/orders";
 import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
@@ -233,7 +234,8 @@ export const SETTING_DEFINITIONS = {
   }),
   "online.courierFeeInsidePaisa": define({
     label: "Courier delivery fee inside the district",
-    description: "ONL-18 (D-171): charged to the customer for a courier parcel within the branch's district.",
+    description:
+      "ONL-18 (D-171): charged to the customer for a courier parcel within the branch's district.",
     group: "online",
     branchOverride: true,
     schema: z.int().min(0).max(10_000_000),
@@ -241,11 +243,65 @@ export const SETTING_DEFINITIONS = {
   }),
   "online.courierFeeOutsidePaisa": define({
     label: "Courier delivery fee to other districts",
-    description: "ONL-18 (D-171): charged to the customer for a courier parcel to another district.",
+    description:
+      "ONL-18 (D-171): charged to the customer for a courier parcel to another district.",
     group: "online",
     branchOverride: true,
     schema: z.int().min(0).max(10_000_000),
     defaultValue: 13_000,
+  }),
+  "online.deliveryProof": define({
+    label: "Proof of delivery",
+    description:
+      "ONL-15 (D-172): what our rider needs to mark an order delivered — the code the customer got by SMS, a photo of the handover, or either.",
+    group: "online",
+    branchOverride: true,
+    schema: z.enum(DELIVERY_PROOF_MODES),
+    defaultValue: "otp_or_photo",
+  }),
+  "online.riderLocationSharing": define({
+    label: "Show the rider's location to the customer",
+    description:
+      "ONL-15 (D-172): while an order is out, the customer's tracking page shows where the rider is. Positions are kept only while riders have orders out.",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "online.riderLocationStaleMinutes": define({
+    label: "Hide a rider position older than (minutes)",
+    description: "ONL-15 (D-172): an old position is not shown as the rider's location.",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(120),
+    defaultValue: 10,
+  }),
+  "online.riderLocationRetentionDays": define({
+    label: "Keep rider positions for (days)",
+    description:
+      "ONL-15 (D-172): positions older than this are deleted each night (personal data, kept no longer than needed).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(365),
+    defaultValue: 30,
+  }),
+  "online.scheduleMaxActive": define({
+    label: "Scheduled orders per customer",
+    description:
+      "ONL-17 (D-172): the most active or paused scheduled orders one customer may keep.",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(50),
+    defaultValue: 10,
+  }),
+  "online.recommendationDays": define({
+    label: "Learn recommendations from the last (days)",
+    description:
+      'ONL-16 (D-172): products bought together in sales of this many days feed "frequently bought together" and "picked for you".',
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(7).max(730),
+    defaultValue: 90,
   }),
   "online.advanceRefundDays": define({
     label: "Refund an advance within (days)",
@@ -1203,6 +1259,8 @@ export interface PaymentSettingsDto {
     readonly fileId: string;
     readonly url: string;
   }[];
+  /** POS-25 (D-170): the branch has a Bangla QR merchant set up, so the till shows a dynamic QR. */
+  readonly dynamicBanglaQr?: boolean;
 }
 
 /** Customer display of a branch (CFD-02): the `display.*` settings with image URLs. */

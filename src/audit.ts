@@ -124,6 +124,16 @@ export const AUDIT_ACTIONS = {
   "courier_remittance.created": "Entered a courier remittance",
   "courier_remittance.posted": "Posted a courier remittance",
   "courier_remittance.cancelled": "Cancelled a courier remittance",
+  "order_schedule.created": "Set up a scheduled order",
+  "order_schedule.updated": "Changed a scheduled order",
+  "order_schedule.paused": "Paused a scheduled order",
+  "order_schedule.resumed": "Resumed a scheduled order",
+  "order_schedule.cancelled": "Stopped a scheduled order",
+  "order_schedule.skipped": "Skipped the next scheduled order",
+  "order_schedule.run": "A scheduled order ran",
+  "order.route_set": "Set the delivery route",
+  "rider_location.purged": "Deleted old rider positions",
+  "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
   "automation.updated": "Changed an automation",
   "feedback.recorded": "Recorded customer feedback",
@@ -690,6 +700,8 @@ export const AUDIT_ENTITY_TYPES = {
   payment_settlement: "Gateway settlement",
   courier_booking: "Courier booking",
   courier_remittance: "Courier remittance",
+  order_schedule: "Scheduled order",
+  rider_location: "Rider position",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

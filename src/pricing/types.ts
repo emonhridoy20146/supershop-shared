@@ -37,6 +37,8 @@ export type ManualDiscount =
       readonly reason?: string | null;
       /** The `overrides` row of the manager PIN approval, when the discount is above the limit. */
       readonly approvalId?: string | null;
+      /** POS-25: the paid dynamic Bangla QR this payment is (method bangla_qr). */
+      readonly intentId?: string | null;
     }
   | {
       readonly kind: "amount";

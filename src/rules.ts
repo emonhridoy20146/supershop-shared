@@ -488,6 +488,16 @@ export const BUSINESS_RULES = {
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** INT-03: the order is not a packed courier order, or already has a live booking. */
   COURIER_BOOKING_INVALID: "COURIER_BOOKING_INVALID",
+  /** ONL-15: the branch asks for proof of delivery (the customer's code or a photo). */
+  DELIVERY_PROOF_REQUIRED: "DELIVERY_PROOF_REQUIRED",
+  /** ONL-15: the customer's delivery code is wrong, or too many wrong tries. */
+  DELIVERY_CODE_INVALID: "DELIVERY_CODE_INVALID",
+  /** ONL-15: the rider sent a route that is not exactly their open orders. */
+  RIDER_ROUTE_INVALID: "RIDER_ROUTE_INVALID",
+  /** ONL-17: the scheduled order cannot be kept as asked (date, branch, products, address). */
+  ORDER_SCHEDULE_INVALID: "ORDER_SCHEDULE_INVALID",
+  /** ONL-17: the customer has the most scheduled orders allowed. */
+  ORDER_SCHEDULE_LIMIT: "ORDER_SCHEDULE_LIMIT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

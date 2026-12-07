@@ -49,6 +49,9 @@ export const SMS_TEMPLATE_KEYS = [
   "marketing_message",
   "order_payment_link",
   "order_shipped",
+  "order_delivery_code",
+  "order_schedule_placed",
+  "order_schedule_failed",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -76,9 +79,9 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
   order_out_for_delivery: {
     label: "Order out for delivery",
     purpose: "transactional",
-    placeholders: ["shop", "name", "order", "total", "rider"],
+    placeholders: ["shop", "name", "order", "total", "rider", "link"],
     defaultBody:
-      "{shop}: Your order {order} is on its way with {rider}. Please keep {total} ready.",
+      "{shop}: Your order {order} is on its way with {rider}. Please keep {total} ready. Track: {link}",
   },
   order_delivered: {
     label: "Order delivered",
@@ -134,8 +137,27 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     label: "Pay for an order online",
     purpose: "transactional",
     placeholders: ["shop", "name", "order", "total", "link", "minutes"],
+    defaultBody: "{shop}: Pay {total} for order {order} within {minutes} minutes: {link}",
+  },
+  order_delivery_code: {
+    label: "Order out for delivery, with the delivery code",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "rider", "code", "link"],
     defaultBody:
-      "{shop}: Pay {total} for order {order} within {minutes} minutes: {link}",
+      "{shop}: Order {order} is on its way with {rider}. Give the rider code {code} at the door. Pay {total}. Track: {link}",
+  },
+  order_schedule_placed: {
+    label: "Scheduled order placed",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "schedule", "missing"],
+    defaultBody:
+      '{shop}: Your scheduled order "{schedule}" is placed as {order}, {total}.{missing}',
+  },
+  order_schedule_failed: {
+    label: "Scheduled order not placed",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "schedule", "reason"],
+    defaultBody: '{shop}: Your scheduled order "{schedule}" could not be placed today: {reason}',
   },
   order_shipped: {
     label: "Order sent by courier",

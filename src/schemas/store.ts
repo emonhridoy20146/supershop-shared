@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import type { OrderOnlinePaymentDto } from "./online-payments";
+import type { RiderLocationDto } from "./orders";
 import { BD_DISTRICTS, BD_DIVISION_NAMES, divisionOfDistrict } from "../bd-address";
 import { geoPointSchema, type GeoPolygon } from "../geo";
 import {
@@ -172,7 +173,7 @@ export interface StoreProductDto {
 // ---------------------------------------------------------------------------------------------
 // Cart and checkout (signed-in customers)
 
-const cartLinesSchema = z
+export const cartLinesSchema = z
   .array(
     z.strictObject({
       variantId: idSchema,
@@ -390,6 +391,12 @@ export interface StoreOrderDto {
   readonly totalPaisa: number;
   readonly note: string | null;
   readonly placedAt: string;
+  /** ONL-15 (D-172): while out with our rider; location only when shared and fresh. */
+  readonly rider?: { readonly name: string; readonly location: RiderLocationDto | null } | null;
+  /** ONL-15: the public tracking page of this order. */
+  readonly trackingUrl?: string | null;
+  /** ONL-17: the scheduled or recurring order that placed it. */
+  readonly scheduleId?: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -433,4 +440,35 @@ export interface StoreLegalDto {
   readonly refundPolicy: string;
   readonly returnPolicy: string;
   readonly deliveryTerms: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// ONL-16 (D-172): recommendations
+
+export const storeRecommendationQuerySchema = z.strictObject({
+  branchId: idSchema,
+  /** "Frequently bought together" for this product. */
+  productId: idSchema,
+});
+
+export const STORE_HOME_SECTIONS = ["buy_again", "for_you", "popular", "featured"] as const;
+export type StoreHomeSectionKey = (typeof STORE_HOME_SECTIONS)[number];
+export const STORE_HOME_SECTION_TITLES: Readonly<Record<StoreHomeSectionKey, string>> = {
+  buy_again: "Buy again",
+  for_you: "Picked for you",
+  popular: "Popular at this shop",
+  featured: "Featured",
+};
+
+export interface StoreHomeSectionDto {
+  readonly key: StoreHomeSectionKey;
+  readonly title: string;
+  readonly products: readonly StoreProductCardDto[];
+}
+
+/** The storefront home: personalised sections first for a signed-in customer. */
+export interface StoreHomeDto {
+  readonly branchId: string;
+  readonly personalised: boolean;
+  readonly sections: readonly StoreHomeSectionDto[];
 }

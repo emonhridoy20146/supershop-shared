@@ -3,6 +3,7 @@
  * events, storefront banners. Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import { geoPointSchema, type GeoPoint } from "../geo";
 import type { CourierBookingDto } from "./couriers";
 import type { OrderOnlinePaymentDto } from "./online-payments";
 import {
@@ -66,7 +67,8 @@ export const ORDER_FULFILMENTS = ["delivery", "pickup", "courier"] as const;
 export type OrderFulfilment = (typeof ORDER_FULFILMENTS)[number];
 
 /** ONL-25: where the order came from; phone, WhatsApp and Facebook orders are keyed by staff. */
-export const ORDER_SOURCES = ["web", "app", "phone", "whatsapp", "facebook"] as const;
+/** `schedule`: placed by a customer's scheduled or recurring order (ONL-17, D-172). */
+export const ORDER_SOURCES = ["web", "app", "phone", "whatsapp", "facebook", "schedule"] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];
 
 export const ORDER_SOURCE_LABELS: Readonly<Record<OrderSource, string>> = {
@@ -75,6 +77,7 @@ export const ORDER_SOURCE_LABELS: Readonly<Record<OrderSource, string>> = {
   phone: "Phone",
   whatsapp: "WhatsApp",
   facebook: "Facebook",
+  schedule: "Scheduled order",
 };
 
 /**
@@ -235,7 +238,122 @@ export const deliverOrderBodySchema = z.strictObject({
       error: "A product is listed twice",
     })
     .default([]),
+  /** ONL-15 (D-172): the code the customer got by SMS, when the branch asks for one. */
+  otp: z
+    .string()
+    .trim()
+    // 4–6 digits: "4821" matches, "48a1" does not.
+    // https://regex101.com/?regex=%5E%5Cd%7B4%2C6%7D%24&testString=4821
+    .regex(/^\d{4,6}$/, { error: "Enter the customer's code" })
+    .optional(),
+  /** ONL-15: a photo of the handover (upload with purpose `delivery_proof` first). */
+  proofFileId: idSchema.optional(),
+  /** Where the rider was at the handover. */
+  location: geoPointSchema.optional(),
 });
+
+/** ONL-15 (D-172): how a delivery is proven at the door (setting `online.deliveryProof`). */
+export const DELIVERY_PROOF_MODES = ["none", "otp", "photo", "otp_or_photo"] as const;
+export type DeliveryProofMode = (typeof DELIVERY_PROOF_MODES)[number];
+export const DELIVERY_PROOF_MODE_LABELS: Readonly<Record<DeliveryProofMode, string>> = {
+  none: "No proof",
+  otp: "Customer's code",
+  photo: "Photo of the handover",
+  otp_or_photo: "Customer's code or a photo",
+};
+export const DELIVERY_PROOF_TYPES = ["otp", "photo"] as const;
+export type DeliveryProofType = (typeof DELIVERY_PROOF_TYPES)[number];
+
+export interface DeliveryProofDto {
+  readonly type: DeliveryProofType;
+  readonly photo: { readonly id: string; readonly url: string } | null;
+  readonly location: GeoPoint | null;
+  readonly at: string;
+}
+
+/** ONL-15: the rider's position, sent every few seconds while out with orders. */
+export const riderLocationBodySchema = z.strictObject({
+  lat: geoPointSchema.shape.lat,
+  lng: geoPointSchema.shape.lng,
+  /** GPS accuracy in whole metres. */
+  accuracyM: z.int().min(0).max(100_000).optional(),
+});
+
+export interface RiderLocationDto {
+  readonly lat: number;
+  readonly lng: number;
+  readonly accuracyM: number | null;
+  readonly at: string;
+}
+
+/** ONL-15: which branch's stops the rider is looking at (all their branches when left out). */
+export const riderRouteQuerySchema = z.strictObject({ branchId: idSchema.optional() });
+
+/** ONL-15: the rider's own order of stops (all of their open orders, each once). */
+export const riderRouteBodySchema = z.strictObject({
+  orderIds: z
+    .array(idSchema)
+    .min(1)
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length, { error: "An order is listed twice" }),
+});
+
+export interface RiderStopDto {
+  readonly position: number;
+  readonly order: {
+    readonly id: string;
+    readonly number: string;
+    readonly status: OrderStatus;
+    readonly contactName: string;
+    readonly contactPhone: string;
+    readonly address: Readonly<Record<string, unknown>> | null;
+    readonly slotDate: string | null;
+    readonly slot: { readonly startTime: string; readonly endTime: string } | null;
+    readonly etaAt: string | null;
+    readonly codDuePaisa: number;
+    readonly totalPaisa: number;
+  };
+  readonly location: GeoPoint | null;
+  /** From the previous stop (the shop for the first), when both are pinned. */
+  readonly legM: number | null;
+  /** Opens turn-by-turn directions in the phone's map app. */
+  readonly navigationUrl: string;
+}
+
+export interface RiderRouteDto {
+  readonly branch: {
+    readonly id: string;
+    readonly code: string;
+    readonly name: string;
+    readonly location: GeoPoint | null;
+  };
+  /** `rider` when the rider set the order, else `suggested` (nearest stop next). */
+  readonly ordering: "rider" | "suggested";
+  readonly stops: readonly RiderStopDto[];
+  readonly totalM: number | null;
+  readonly proof: DeliveryProofMode;
+  readonly shareLocation: boolean;
+}
+
+/** ONL-15: the public tracking page of an order (signed link in the SMS; no sign-in). */
+export interface PublicOrderTrackingDto {
+  readonly shop: string;
+  readonly orderNumber: string;
+  readonly branch: { readonly name: string; readonly phone: string | null };
+  readonly status: OrderStatus;
+  readonly fulfilment: OrderFulfilment;
+  readonly placedAt: string;
+  readonly etaAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly events: readonly { readonly status: OrderStatus; readonly at: string }[];
+  /** While out for delivery with our rider and sharing is on. */
+  readonly rider: { readonly name: string; readonly location: RiderLocationDto | null } | null;
+  readonly courier: {
+    readonly name: string;
+    readonly trackingCode: string | null;
+    readonly trackingUrl: string | null;
+  } | null;
+}
 
 /** ONL-31: the rider asks for the order to be taken back, with a reason code. */
 export const returnRequestBodySchema = z.strictObject({
@@ -361,6 +479,14 @@ export interface OrderDto {
   readonly onlinePayment?: OrderOnlinePaymentDto | null;
   /** ONL-18 (D-171): the live (or last) courier booking of a courier order. Always set by the API. */
   readonly courier?: CourierBookingDto | null;
+  /** ONL-15 (D-172): how the handover was proven, once delivered by our rider. */
+  readonly deliveryProof?: DeliveryProofDto | null;
+  /** ONL-15: the rider's latest position while the order is out. */
+  readonly riderLocation?: RiderLocationDto | null;
+  /** ONL-15: the public tracking link (also sent by SMS). */
+  readonly trackingUrl?: string | null;
+  /** ONL-17: the scheduled or recurring order that placed it. */
+  readonly scheduleId?: string | null;
   /** INT-11 (D-171): straight-line metres from the branch to the pinned address, when both are known. */
   readonly distanceM?: number | null;
   /** ONL-19. Always set by the API. */

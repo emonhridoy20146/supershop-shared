@@ -361,4 +361,26 @@ export interface StoreAccountDto {
     readonly balancePaisa: number;
     readonly availablePaisa: number;
   } | null;
+  /**
+   * MKT-01: the membership tier, from the same evaluation as `CustomerTierDto`. `enabled` false
+   * when no tier is active. Always set by the API.
+   */
+  readonly membership?: {
+    readonly enabled: boolean;
+    readonly tier: {
+      readonly name: string;
+      readonly earnMultiplierBp: number;
+      readonly benefits: string | null;
+    } | null;
+    readonly since: string | null;
+    readonly validUntil: string | null;
+    readonly qualifyingSpendPaisa: number;
+    readonly windowMonths: number;
+    readonly next: {
+      readonly name: string;
+      readonly spendNeededPaisa: number;
+      readonly earnMultiplierBp: number;
+      readonly benefits: string | null;
+    } | null;
+  };
 }

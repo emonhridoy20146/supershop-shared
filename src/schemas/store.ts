@@ -87,6 +87,21 @@ export interface StoreBranchDto {
   readonly phone: string | null;
   readonly pickup: boolean;
   readonly zones: number;
+  /** ONL-18: a courier ships for this branch (set up and chosen). Always set by the API. */
+  readonly courier?: boolean;
+  /** The courier fee inside / outside the home district, when `courier`. Always set by the API. */
+  readonly courierFeeInsidePaisa?: number;
+  readonly courierFeeOutsidePaisa?: number;
+  readonly courierHomeDistrict?: string | null;
+}
+
+/** MKT-01: a membership level, for the shop's membership page (`GET /store/tiers`). */
+export interface StoreTierDto {
+  readonly name: string;
+  readonly rank: number;
+  readonly minSpendPaisa: number;
+  readonly earnMultiplierBp: number;
+  readonly benefits: string | null;
 }
 
 export interface StoreZoneDto {

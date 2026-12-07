@@ -524,6 +524,8 @@ export const saleListQuerySchema = listQuerySchema({
     cashierId: idSchema.optional(),
     customerId: idSchema.optional(),
     shiftId: idSchema.optional(),
+    /** BIZ-08: only bills with a line of this SKU (`matched` then says how much of it). */
+    variantId: idSchema.optional(),
     needsReview: z
       .enum(["true", "false"])
       .transform((value) => value === "true")
@@ -633,6 +635,11 @@ export interface SaleDto {
     readonly address: string;
     readonly bin: string | null;
   } | null;
+  /**
+   * BIZ-08: with the list's `variantId` filter, what this bill sold of that SKU (net of line and
+   * bill discounts, VAT included as on the lines); absent otherwise.
+   */
+  readonly matched?: { readonly qtyMilli: number; readonly netPaisa: number } | null;
 }
 
 // ---------------------------------------------------------------------------------------------

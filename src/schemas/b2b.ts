@@ -4,6 +4,7 @@
  * 7.11. Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import type { SaleType } from "./catalog";
 import { paisa } from "../money";
 import { geoPointSchema, type GeoPoint } from "../geo";
 import {
@@ -347,6 +348,10 @@ export interface B2bPriceListItemDto {
   readonly pricePaisa: number;
   /** Today's shelf price for comparison. */
   readonly shelfPricePaisa: number;
+  /** The product's unit (quantity breaks are in it). Always set by the API. */
+  readonly unitCode?: string;
+  /** `weighed` goods allow fractional breaks. Always set by the API. */
+  readonly saleType?: SaleType;
 }
 
 export interface B2bPriceListDto {

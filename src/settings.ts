@@ -22,6 +22,7 @@ import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
+import { DEFAULT_TICKET_SLA, ticketSlaSchema } from "./schemas/service";
 import { productionPlanningConfigSchema } from "./schemas/production";
 import {
   assortmentRulesSchema,
@@ -953,6 +954,24 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: farmGradeFactorsSchema,
     defaultValue: { A: 10_000, B: 9_000, C: 7_500 },
+  }),
+  "sales.ticketSlaHours": define({
+    label: "Customer service response times (hours)",
+    description:
+      "SVC-02: hours to the first reply and to resolution of a ticket, per priority. The resolution clock stops while waiting for the customer.",
+    group: "sales",
+    branchOverride: true,
+    schema: ticketSlaSchema,
+    defaultValue: DEFAULT_TICKET_SLA,
+  }),
+  "sales.ticketGoodwillLimitPaisa": define({
+    label: "Goodwill wallet credit without approval",
+    description:
+      "SVC-03: the most customer service may put in a customer's wallet per ticket; more needs the wallet adjust permission.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000_000),
+    defaultValue: 50_000,
   }),
   "purchasing.supplierScoreWeights": define({
     label: "Supplier scorecard weights",

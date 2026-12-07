@@ -171,6 +171,16 @@ export const AUDIT_ACTIONS = {
   "commission_scheme.created": "Added a commission scheme",
   "commission_scheme.updated": "Changed a commission scheme",
   "commission.calculated": "Calculated commissions",
+  "ticket.created": "Opened a service ticket",
+  "ticket.updated": "Changed a service ticket",
+  "ticket.status_changed": "Moved a service ticket on",
+  "ticket.replied": "Replied on a service ticket",
+  "ticket.action_taken": "Took an action on a service ticket",
+  "warranty_service.created": "Booked a unit in for warranty service",
+  "warranty_service.status_changed": "Moved a warranty service job on",
+  "recall.opened": "Opened a product recall",
+  "recall.customers_notified": "Told buyers about a product recall",
+  "recall.closed": "Closed a product recall",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -756,6 +766,9 @@ export const AUDIT_ENTITY_TYPES = {
   kpi_target: "KPI target",
   commission_scheme: "Commission scheme",
   commission: "Commission",
+  ticket: "Service ticket",
+  warranty_service: "Warranty service job",
+  recall: "Product recall",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

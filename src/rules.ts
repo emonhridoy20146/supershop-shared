@@ -73,6 +73,10 @@ export const BUSINESS_RULES = {
   PRICE_GROUP_INACTIVE: "PRICE_GROUP_INACTIVE",
   PRICE_ABOVE_GOVERNMENT_MAX: "PRICE_ABOVE_GOVERNMENT_MAX",
   BATCH_EXPIRED: "BATCH_EXPIRED",
+  /** SVC-05 (D-182): the stock is under an open product recall and may not be sold or moved out. */
+  BATCH_RECALLED: "BATCH_RECALLED",
+  /** SVC-03 (D-182): a goodwill wallet credit above `sales.ticketGoodwillLimitPaisa` needs `wallet.adjust`. */
+  GOODWILL_LIMIT: "GOODWILL_LIMIT",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",
   PRODUCT_DISCONTINUED: "PRODUCT_DISCONTINUED",
   /** A legally restricted product class blocks the action (CAT-20, e.g. banned packaging, CAT-22). */

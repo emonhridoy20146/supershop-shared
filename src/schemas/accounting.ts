@@ -138,6 +138,8 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "order_prepayments",
   "gateway_fees",
   "courier_charges",
+  // SVC-03 (D-182): goodwill given to customers by customer service
+  "customer_goodwill",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -337,6 +339,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "6600", name: "Payment gateway charges", type: "expense", systemKey: "gateway_fees" },
   { code: "6610", name: "Courier charges", type: "expense", systemKey: "courier_charges" },
+  { code: "6620", name: "Customer goodwill", type: "expense", systemKey: "customer_goodwill" },
   { code: "6800", name: "Fines and penalties", type: "expense", systemKey: "fines_penalties" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];
@@ -1366,6 +1369,7 @@ export const CASH_FLOW_CLASS: Readonly<Record<SystemAccountKey, CashFlowActivity
   order_prepayments: "operating",
   gateway_fees: "operating",
   courier_charges: "operating",
+  customer_goodwill: "operating",
 };
 
 export const cashFlowStatementQuerySchema = z

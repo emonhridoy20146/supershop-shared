@@ -611,6 +611,8 @@ export const STORE_CREDIT_ENTRY_TYPES = [
   "topup",
   "withdraw",
   "cashback",
+  // SVC-03 (D-182)
+  "goodwill",
 ] as const;
 export type StoreCreditEntryType = (typeof STORE_CREDIT_ENTRY_TYPES)[number];
 export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryType, string>> = {
@@ -621,6 +623,7 @@ export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryTyp
   topup: "Wallet top-up",
   withdraw: "Paid out of the wallet",
   cashback: "Cashback",
+  goodwill: "Goodwill from customer service",
 };
 
 // ---------------------------------------------------------------------------------------------

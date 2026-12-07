@@ -58,6 +58,10 @@ export const DOCUMENT_TYPES = [
   "quote",
   "sales_order",
   "challan",
+  // SVC-01, 04, 05 (D-182)
+  "ticket",
+  "warranty_service",
+  "recall",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -110,6 +114,9 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   quote: "Quotation to a business customer",
   sales_order: "B2B sales order",
   challan: "Delivery challan",
+  ticket: "Customer service ticket",
+  warranty_service: "Warranty service job",
+  recall: "Product recall",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -155,6 +162,9 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   quote: "QT",
   sales_order: "SO",
   challan: "DC",
+  ticket: "TKT",
+  warranty_service: "WS",
+  recall: "RCL",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

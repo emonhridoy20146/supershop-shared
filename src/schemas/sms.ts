@@ -53,6 +53,10 @@ export const SMS_TEMPLATE_KEYS = [
   "order_schedule_placed",
   "order_schedule_failed",
   "analytics_report",
+  // SVC-02, 04, 05 (D-182)
+  "ticket_reply",
+  "warranty_update",
+  "product_recall",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -159,6 +163,26 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     purpose: "transactional",
     placeholders: ["shop", "name", "schedule", "reason"],
     defaultBody: '{shop}: Your scheduled order "{schedule}" could not be placed today: {reason}',
+  },
+  ticket_reply: {
+    label: "Reply on a service ticket",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "ticket", "status", "link"],
+    defaultBody:
+      "{shop}: We have replied on your request {ticket} ({status}). Read it here: {link}",
+  },
+  warranty_update: {
+    label: "Warranty service update",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "job", "product", "status"],
+    defaultBody: "{shop}: Your {product} (service {job}) is now: {status}.",
+  },
+  product_recall: {
+    label: "Product recall notice",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "product", "batch", "action"],
+    defaultBody:
+      "{shop} safety notice: {product} (batch {batch}) you bought is being recalled. {action}",
   },
   analytics_report: {
     label: "Scheduled analytics report (email)",

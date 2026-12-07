@@ -107,7 +107,8 @@ export const feedbackSummaryQuerySchema = z
 
 export interface FeedbackDto {
   readonly id: string;
-  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  /** Null for business-wide feedback (no sale or home branch to tie it to). */
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string } | null;
   readonly customer: { readonly id: string; readonly name: string } | null;
   readonly sale: { readonly id: string; readonly number: string } | null;
   readonly source: FeedbackSource;

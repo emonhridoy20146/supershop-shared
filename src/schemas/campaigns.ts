@@ -265,6 +265,11 @@ export const automationMessageQuerySchema = listQuerySchema({
 
 // Unsubscribe (opt-out) --------------------------------------------------------------------------
 
+/** Stop marketing on every channel (default, the safer reading) or only on the link's channel. */
+export const unsubscribeBodySchema = z.strictObject({
+  everyChannel: z.boolean().default(true),
+});
+
 /** The public unsubscribe link's answer. */
 export interface UnsubscribeResultDto {
   readonly shop: string;

@@ -464,6 +464,8 @@ export const BUSINESS_RULES = {
   TIER_LADDER: "TIER_LADDER",
   /** MKT-02: a dynamic segment's members follow its rules; a static one is changed by hand. */
   SEGMENT_STATIC: "SEGMENT_STATIC",
+  /** MKT-07: programme off, self-referral, an existing buyer, or already referred. */
+  REFERRAL_INVALID: "REFERRAL_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

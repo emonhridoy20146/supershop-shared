@@ -7,6 +7,7 @@ import {
   activeFilterSchema,
   bdMobileSchema,
   idSchema,
+  searchQuerySchema,
   ifUnmodifiedSinceSchema,
   listQuerySchema,
   nonNegativePaisaSchema,
@@ -116,6 +117,22 @@ export const userListQuerySchema = listQuerySchema({
   },
 });
 export type UserListQuery = z.input<typeof userListQuerySchema>;
+
+/**
+ * D-167: the colleague picker (mentions, delegations, task assignees) for staff without
+ * `user.view`: active staff who share a branch with the caller, names only.
+ */
+export const userDirectoryQuerySchema = z.strictObject({
+  q: searchQuerySchema,
+  branchId: idSchema.optional(),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export interface UserDirectoryEntryDto {
+  readonly id: string;
+  readonly name: string;
+  readonly username: string | null;
+}
 
 export interface UserRoleRef {
   readonly id: string;

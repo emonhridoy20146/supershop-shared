@@ -197,6 +197,12 @@ export const AUDIT_ACTIONS = {
   "planogram.updated": "Changed a planogram layout",
   "esl.refreshed": "Refreshed the shelf label feed",
   "esl.acknowledged": "Shelf label system reported labels",
+  "fiscal_device.registered": "Registered a fiscal device",
+  "fiscal_device.updated": "Changed a fiscal device",
+  "fiscal_device.retired": "Retired a fiscal device",
+  "fiscal_device.key_rotated": "Replaced a fiscal device's signing key",
+  "fiscal_receipt.failed": "A fiscal receipt could not be signed",
+  "fiscal_receipt.retried": "Sent a failed fiscal receipt again",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -791,6 +797,8 @@ export const AUDIT_ENTITY_TYPES = {
   impersonation: "View-as-user session",
   fixture: "Shelf fixture",
   esl_feed: "Shelf label feed",
+  fiscal_device: "Fiscal device",
+  fiscal_receipt: "Fiscal receipt",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

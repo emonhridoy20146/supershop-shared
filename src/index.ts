@@ -83,3 +83,4 @@ export * from "./schemas/analytics";
 export * from "./schemas/service";
 export * from "./schemas/platform";
 export * from "./schemas/shelf";
+export * from "./schemas/fiscal";

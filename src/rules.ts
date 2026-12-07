@@ -85,6 +85,12 @@ export const BUSINESS_RULES = {
   PLANOGRAM_CAPACITY_REQUIRED: "PLANOGRAM_CAPACITY_REQUIRED",
   /** INT-06 (D-186): the branch has no shelf label feed (`display.eslEnabled` is off). */
   ESL_DISABLED: "ESL_DISABLED",
+  /** VAT-18 (D-187): the signed result is for a different document than the receipt holds. */
+  FISCAL_PAYLOAD_MISMATCH: "FISCAL_PAYLOAD_MISMATCH",
+  /** VAT-18 (D-187): the PKI key cannot sign (unreadable, encrypted or not a private key). */
+  FISCAL_KEY_INVALID: "FISCAL_KEY_INVALID",
+  /** VAT-18 (D-187): the simulator cannot be used in production. */
+  FISCAL_SIMULATOR_FORBIDDEN: "FISCAL_SIMULATOR_FORBIDDEN",
   /** SVC-03 (D-182): a goodwill wallet credit above `sales.ticketGoodwillLimitPaisa` needs `wallet.adjust`. */
   GOODWILL_LIMIT: "GOODWILL_LIMIT",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",

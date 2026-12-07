@@ -1331,6 +1331,10 @@ export const PERMISSION_GROUPS = [
         label: "Register and configure fiscal devices",
         sensitive: true,
       },
+      {
+        key: "fiscal_device.report",
+        label: "Report fiscal signing results (a counter's SDC or a device bridge, VAT-18)",
+      },
     ],
   },
   {
@@ -1570,6 +1574,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   manager: MANAGER_DEFAULTS,
   cashier: [
     "notification.view",
+    "fiscal_device.report",
     "pos.access",
     "pos.discount",
     "shift.operate",

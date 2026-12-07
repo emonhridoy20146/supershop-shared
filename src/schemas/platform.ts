@@ -27,6 +27,7 @@ export const API_KEY_SCOPES = [
   "product.view",
   "product.create",
   "esl.manage",
+  "fiscal_device.report",
   "product.update",
   "category.manage",
   "brand.manage",

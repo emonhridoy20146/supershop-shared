@@ -1247,6 +1247,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(3).max(120),
     defaultValue: 8,
   }),
+  "sales.fiscalBacklogAlertMinutes": define({
+    label: "Alert when fiscal receipts wait longer than (minutes)",
+    description:
+      "Branch managers are told when a sale or return has waited this long for its fiscal device to sign it (VAT-18).",
+    group: "sales",
+    branchOverride: true,
+    schema: z.int().min(5).max(1440),
+    defaultValue: 60,
+  }),
   "display.eslEnabled": define({
     label: "Electronic shelf labels",
     description:

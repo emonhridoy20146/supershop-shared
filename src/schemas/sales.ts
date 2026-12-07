@@ -1,3 +1,4 @@
+import type { FiscalStampDto } from "./fiscal";
 import { z } from "zod";
 import type { DrugClass } from "./pharmacy";
 import { paisa, type Paisa } from "../money";
@@ -576,6 +577,8 @@ export interface SaleDto {
   readonly cashier: { readonly id: string; readonly name: string };
   readonly customer: { readonly id: string; readonly code: string; readonly name: string } | null;
   readonly lines: readonly SaleLineDto[];
+  /** VAT-18 (D-187): the fiscal receipt, when the branch has a fiscal device. */
+  readonly fiscal?: FiscalStampDto | null;
   readonly charges: readonly {
     readonly type: SaleChargeType;
     readonly name: string;
@@ -708,6 +711,8 @@ export interface SaleReturnRefDto {
 
 export interface SaleReturnDto {
   readonly id: string;
+  /** VAT-18 (D-187): the credit note's fiscal receipt, when the branch has a fiscal device. */
+  readonly fiscal?: FiscalStampDto | null;
   readonly number: string;
   readonly sale: { readonly id: string; readonly invoiceNo: string };
   readonly branch: { readonly id: string; readonly code: string; readonly name: string };

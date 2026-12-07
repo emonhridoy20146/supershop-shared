@@ -54,6 +54,7 @@ export const JOB_NAMES = [
   "ticket-sla",
   "webhook-deliver",
   "esl-refresh",
+  "fiscal-submit",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

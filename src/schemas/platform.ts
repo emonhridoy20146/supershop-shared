@@ -26,6 +26,7 @@ export const API_KEY_SCOPES = [
   "branch.view",
   "product.view",
   "product.create",
+  "esl.manage",
   "product.update",
   "category.manage",
   "brand.manage",

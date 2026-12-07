@@ -1318,7 +1318,7 @@ export const PERMISSION_GROUPS = [
       },
       {
         key: "esl.manage",
-        label: "Manage the electronic shelf label feed (INT-09)",
+        label: "Manage the electronic shelf label feed (INT-06)",
         requires: ["product.view"],
       },
       {

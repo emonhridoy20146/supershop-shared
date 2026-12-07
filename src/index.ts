@@ -82,3 +82,4 @@ export * from "./schemas/b2b";
 export * from "./schemas/analytics";
 export * from "./schemas/service";
 export * from "./schemas/platform";
+export * from "./schemas/shelf";

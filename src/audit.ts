@@ -192,6 +192,11 @@ export const AUDIT_ACTIONS = {
   "feature_flag.updated": "Changed a feature flag",
   "impersonation.started": "Started viewing the system as another user",
   "impersonation.stopped": "Stopped viewing the system as another user",
+  "fixture.created": "Added a shelf fixture",
+  "fixture.updated": "Changed a shelf fixture",
+  "planogram.updated": "Changed a planogram layout",
+  "esl.refreshed": "Refreshed the shelf label feed",
+  "esl.acknowledged": "Shelf label system reported labels",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -784,6 +789,8 @@ export const AUDIT_ENTITY_TYPES = {
   webhook: "Webhook endpoint",
   feature_flag: "Feature flag",
   impersonation: "View-as-user session",
+  fixture: "Shelf fixture",
+  esl_feed: "Shelf label feed",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

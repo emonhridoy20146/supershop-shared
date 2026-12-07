@@ -1247,6 +1247,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(3).max(120),
     defaultValue: 8,
   }),
+  "display.eslEnabled": define({
+    label: "Electronic shelf labels",
+    description:
+      "Keep a shelf label feed for the branch: every price, promotion or location change becomes a label update for the ESL system (INT-06).",
+    group: "display",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
   "payments.accounts": define({
     label: "Merchant numbers and accounts",
     description:

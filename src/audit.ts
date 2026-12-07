@@ -163,6 +163,9 @@ export const AUDIT_ACTIONS = {
   "analytics_schedule.updated": "Changed a scheduled analytics email",
   "analytics_schedule.deleted": "Deleted a scheduled analytics email",
   "analytics_schedule.sent": "Sent a scheduled analytics email now",
+  "forecast_event.created": "Added a forecast event",
+  "forecast_event.updated": "Changed a forecast event",
+  "forecast.run": "Recalculated demand forecasts",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -743,6 +746,8 @@ export const AUDIT_ENTITY_TYPES = {
   visit: "Field visit",
   analytics_schedule: "Scheduled analytics email",
   analytics: "Reporting store",
+  forecast_event: "Forecast event",
+  forecast: "Demand forecast",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

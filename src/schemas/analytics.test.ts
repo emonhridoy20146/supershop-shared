@@ -3,6 +3,8 @@ import {
   analyticsQueryBodySchema,
   analyticsRefreshBodySchema,
   analyticsScheduleBodySchema,
+  assortmentRulesSchema,
+  forecastEventBodySchema,
   analyticsPeriodRange,
   measureDefinition,
   nextAnalyticsRunOn,
@@ -153,5 +155,30 @@ describe("schedule dates", () => {
     expect(
       nextAnalyticsRunOn({ frequency: "monthly", weekday: null, monthDay: 1 }, "2026-01-31"),
     ).toBe("2026-02-01");
+  });
+});
+
+describe("forecast events and assortment rules (BIZ-03, 04)", () => {
+  it("bounds an event and its lift", () => {
+    const event = {
+      id: ID,
+      name: "Eid-ul-Fitr",
+      kind: "festival",
+      startsOn: "2027-03-08",
+      endsOn: "2027-03-12",
+      upliftBp: 8000,
+    };
+    expect(forecastEventBodySchema.parse(event)).toMatchObject({ branchIds: null, isActive: true });
+    expect(forecastEventBodySchema.safeParse({ ...event, endsOn: "2027-03-01" }).success).toBe(
+      false,
+    );
+    expect(forecastEventBodySchema.safeParse({ ...event, upliftBp: -9500 }).success).toBe(false);
+  });
+
+  it("keeps the class limits in order", () => {
+    const rules = { windowWeeks: 13, aShareBp: 8000, bShareBp: 9500, xCvBp: 5000, yCvBp: 10000 };
+    expect(assortmentRulesSchema.safeParse(rules).success).toBe(true);
+    expect(assortmentRulesSchema.safeParse({ ...rules, bShareBp: 7000 }).success).toBe(false);
+    expect(assortmentRulesSchema.safeParse({ ...rules, yCvBp: 4000 }).success).toBe(false);
   });
 });

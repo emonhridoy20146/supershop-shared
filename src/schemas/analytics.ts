@@ -7,8 +7,15 @@
 import { z } from "zod";
 import { addBusinessDays, businessDaysBetween } from "../dates";
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
-import { businessDateSchema, idSchema, listQuerySchema, textSchema } from "./common";
+import {
+  businessDateSchema,
+  idSchema,
+  listQuerySchema,
+  nullableTextSchema,
+  textSchema,
+} from "./common";
 import type { ReportColumnKind } from "./reports";
+import { ABC_CLASSES, type AbcClass } from "./warehouse";
 
 /** BIZ-04: demand variability. */
 export const XYZ_CLASSES = ["X", "Y", "Z"] as const;
@@ -519,3 +526,247 @@ export interface AnalyticsStatusDto {
     readonly rows: number;
   }[];
 }
+
+// Demand forecast, assortment classes and basket affinity (BIZ-03…05; task 7.13, D-175) --------
+
+/** The forecast method stored with each row, so a later model can be told apart. */
+export const FORECAST_MODEL = "weekday-ma-1";
+
+/** A planned event that lifts or lowers demand (BIZ-03, 11): Eid, Puja, a holiday, a campaign. */
+export const forecastEventBodySchema = z
+  .strictObject({
+    id: idSchema,
+    name: textSchema(80),
+    kind: z.enum(FORECAST_EVENT_KINDS),
+    startsOn: businessDateSchema,
+    endsOn: businessDateSchema,
+    /** Change in demand on the event's days: +3000 = 30 % more, −5000 = half. */
+    upliftBp: z.int().min(-9000).max(50_000),
+    /** Null: every branch. */
+    branchIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().default(null),
+    /** Null: every product; a category takes in the categories below it. */
+    categoryIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().default(null),
+    note: nullableTextSchema(500).default(null),
+    isActive: z.boolean().default(true),
+  })
+  .refine((event) => event.endsOn >= event.startsOn, {
+    error: "The event ends before it starts",
+    path: ["endsOn"],
+  });
+
+export const updateForecastEventBodySchema = z
+  .strictObject({
+    name: textSchema(80).optional(),
+    kind: z.enum(FORECAST_EVENT_KINDS).optional(),
+    startsOn: businessDateSchema.optional(),
+    endsOn: businessDateSchema.optional(),
+    upliftBp: z.int().min(-9000).max(50_000).optional(),
+    branchIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().optional(),
+    categoryIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().optional(),
+    note: nullableTextSchema(500).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export const forecastEventListQuerySchema = listQuerySchema({
+  sort: ["startsOn", "name"],
+  defaultSort: "-startsOn",
+  filters: {
+    kind: z.enum(FORECAST_EVENT_KINDS).optional(),
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+    active: z.stringbool().optional(),
+  },
+});
+
+export const FORECAST_EVENT_KIND_LABELS: Readonly<Record<ForecastEventKind, string>> = {
+  festival: "Festival (Eid, Puja, Pohela Boishakh)",
+  promotion: "Campaign or promotion",
+  holiday: "Public holiday",
+  weather: "Weather (flood, heat, cold spell)",
+  other: "Other",
+};
+
+export interface ForecastEventDto {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: ForecastEventKind;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly upliftBp: number;
+  readonly branches: readonly { readonly id: string; readonly name: string }[] | null;
+  readonly categories: readonly { readonly id: string; readonly name: string }[] | null;
+  readonly note: string | null;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export const forecastListQuerySchema = listQuerySchema({
+  sort: ["name", "forecast", "accuracy"],
+  defaultSort: "-forecast",
+  filters: {
+    branchId: idSchema,
+    categoryId: idSchema.optional(),
+    /** Days from today the totals cover (1–90). */
+    days: z.coerce.number().int().min(1).max(90).default(7),
+  },
+});
+
+export const forecastDetailQuerySchema = z.strictObject({
+  branchId: idSchema,
+  /** Past days shown next to their forecast (7–120). */
+  historyDays: z.coerce.number().int().min(7).max(120).default(28),
+});
+
+export const forecastRunBodySchema = z.strictObject({
+  /** Null: every active branch. */
+  branchId: idSchema.nullable().default(null),
+});
+
+export interface ForecastAccuracyDto {
+  /** Σ|forecast − actual| ÷ Σ actual over the last 28 days, in basis points (null: no sales). */
+  readonly wapeBp: number | null;
+  /** Σ(forecast − actual) ÷ Σ actual: positive = forecast too high. */
+  readonly biasBp: number | null;
+  readonly days: number;
+}
+
+export interface ForecastRowDto {
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly category: { readonly id: string; readonly name: string };
+  readonly branchId: string;
+  /** Forecast for the requested days from today. */
+  readonly forecastMilli: number;
+  readonly baseDailyMilli: number;
+  readonly onHandMilli: number;
+  /** Days today's stock lasts at the forecast (null: no demand forecast). */
+  readonly coverDays: number | null;
+  readonly accuracy: ForecastAccuracyDto;
+  readonly generatedAt: string;
+}
+
+export interface ForecastDayDto {
+  readonly date: string;
+  readonly qtyMilli: number;
+  readonly weekdayIndexBp: number;
+  readonly eventUpliftBp: number;
+  readonly promotionUpliftBp: number;
+  readonly eventNames: readonly string[];
+  readonly onPromotion: boolean;
+}
+
+export interface ForecastDetailDto {
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly branchId: string;
+  readonly model: string;
+  readonly baseDailyMilli: number;
+  readonly generatedAt: string | null;
+  readonly days: readonly ForecastDayDto[];
+  /** Past days: what sold and what had been forecast for the day. */
+  readonly history: readonly {
+    readonly date: string;
+    readonly actualMilli: number;
+    readonly forecastMilli: number | null;
+  }[];
+  readonly accuracy: ForecastAccuracyDto;
+}
+
+export interface ForecastRunResultDto {
+  readonly branches: number;
+  readonly variants: number;
+  readonly rows: number;
+}
+
+/** BIZ-04: what the assortment review suggests for a product at a branch. */
+export const ASSORTMENT_ACTIONS = ["expand", "keep", "review", "delist"] as const;
+export type AssortmentAction = (typeof ASSORTMENT_ACTIONS)[number];
+export const ASSORTMENT_ACTION_LABELS: Readonly<Record<AssortmentAction, string>> = {
+  expand: "Expand: give it more space and stock",
+  keep: "Keep",
+  review: "Review: erratic or thin margin",
+  delist: "Delist: slow, erratic and low value",
+};
+
+export const assortmentListQuerySchema = listQuerySchema({
+  sort: ["sales", "name", "cv", "margin"],
+  defaultSort: "-sales",
+  filters: {
+    branchId: idSchema,
+    abc: z.enum(ABC_CLASSES).optional(),
+    xyz: z.enum(XYZ_CLASSES).optional(),
+    action: z.enum(ASSORTMENT_ACTIONS).optional(),
+    categoryId: idSchema.optional(),
+  },
+});
+
+export interface VariantClassDto {
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly category: { readonly id: string; readonly name: string };
+  readonly branchId: string;
+  readonly abc: AbcClass;
+  readonly xyz: XyzClass;
+  /** Net sales over the window (VAT included). */
+  readonly salesPaisa: number;
+  readonly qtyMilli: number;
+  /** Null without `report.profit`. */
+  readonly marginBp: number | null;
+  /** Weekly demand variability: standard deviation ÷ mean. */
+  readonly cvBp: number | null;
+  readonly stockoutDays: number;
+  readonly lastSoldOn: string | null;
+  readonly onHandMilli: number;
+  readonly action: AssortmentAction;
+  readonly reason: string;
+  readonly computedAt: string;
+}
+
+export const affinityListQuerySchema = listQuerySchema({
+  sort: ["lift", "pairs", "confidence"],
+  defaultSort: "-lift",
+  filters: {
+    productId: idSchema.optional(),
+    /** Only pairs bought together at least this much more than by chance (10 000 = chance). */
+    minLiftBp: z.coerce.number().int().min(0).max(1_000_000).optional(),
+    minPairs: z.coerce.number().int().min(1).max(100_000).optional(),
+  },
+});
+
+export interface AffinityPairDto {
+  readonly product: { readonly id: string; readonly name: string };
+  readonly related: { readonly id: string; readonly name: string };
+  readonly pairCount: number;
+  readonly confidenceBp: number;
+  readonly liftBp: number;
+  readonly computedAt: string;
+}
+
+/** `inventory.forecasting` (BIZ-03). */
+export const forecastingConfigSchema = z.strictObject({
+  lookbackWeeks: z.int().min(2).max(52),
+  horizonDays: z.int().min(7).max(90),
+  /** Lift assumed on promotion days for products with too little promotion history. */
+  promotionUpliftBp: z.int().min(0).max(50_000),
+  /** Reorder and replenishment suggestions use the forecast when there is one. */
+  feedReorder: z.boolean(),
+});
+export type ForecastingConfig = z.infer<typeof forecastingConfigSchema>;
+
+/** `inventory.assortmentRules` (BIZ-04). */
+export const assortmentRulesSchema = z
+  .strictObject({
+    windowWeeks: z.int().min(4).max(52),
+    aShareBp: z.int().min(1000).max(9900),
+    bShareBp: z.int().min(1000).max(9999),
+    xCvBp: z.int().min(500).max(20_000),
+    yCvBp: z.int().min(1000).max(50_000),
+  })
+  .refine((rules) => rules.bShareBp > rules.aShareBp, {
+    error: "The B share must be above the A share",
+    path: ["bShareBp"],
+  })
+  .refine((rules) => rules.yCvBp > rules.xCvBp, {
+    error: "The Y limit must be above the X limit",
+    path: ["yCvBp"],
+  });
+export type AssortmentRules = z.infer<typeof assortmentRulesSchema>;

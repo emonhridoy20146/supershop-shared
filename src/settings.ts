@@ -23,6 +23,7 @@ import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
 import { productionPlanningConfigSchema } from "./schemas/production";
+import { assortmentRulesSchema, forecastingConfigSchema } from "./schemas/analytics";
 
 export type SettingGroup =
   | "sales"
@@ -871,6 +872,24 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: coldMonitoringConfigSchema,
     defaultValue: { criticalMarginDeci: 30, escalateAfterMinutes: 30, missedLogGraceMinutes: 30 },
+  }),
+  "inventory.forecasting": define({
+    label: "Demand forecast",
+    description:
+      "BIZ-03: weeks of sales history the forecast learns from, days ahead it forecasts, the lift assumed on promotion days when a product has too few past promotion days to learn its own, and whether reorder and replenishment suggestions use the forecast instead of the plain sales average.",
+    group: "inventory",
+    branchOverride: true,
+    schema: forecastingConfigSchema,
+    defaultValue: { lookbackWeeks: 8, horizonDays: 28, promotionUpliftBp: 3000, feedReorder: true },
+  }),
+  "inventory.assortmentRules": define({
+    label: "ABC / XYZ classes",
+    description:
+      "BIZ-04: weeks of sales the classes look at; A = products making up the first share of sales value, B up to the second; X = weekly demand varies by less than the first share of its average, Y up to the second, Z beyond.",
+    group: "inventory",
+    branchOverride: true,
+    schema: assortmentRulesSchema,
+    defaultValue: { windowWeeks: 13, aShareBp: 8000, bShareBp: 9500, xCvBp: 5000, yCvBp: 10000 },
   }),
   "sales.analyticsRefreshDays": define({
     label: "Days the reporting store rebuilds each night",

@@ -48,6 +48,8 @@ export const JOB_NAMES = [
   "quote-expiry",
   "fact-refresh",
   "analytics-emails",
+  "demand-forecast",
+  "assortment-classes",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
@@ -125,8 +127,10 @@ export interface ReorderSuggestionDto {
   readonly onHandMilli: number;
   /** Ordered on approved purchase orders and not yet received. */
   readonly onOrderMilli: number;
-  /** Average sold per day over the history window. */
+  /** Expected sales per day: the demand forecast over lead time + cover, else the history average. */
   readonly dailySalesMilli: number;
+  /** Where the daily rate came from (BIZ-03, D-175). */
+  readonly dailySource?: "forecast" | "history";
   readonly leadTimeDays: number;
   readonly minQtyMilli: number | null;
   readonly maxQtyMilli: number | null;

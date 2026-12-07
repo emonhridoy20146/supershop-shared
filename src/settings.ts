@@ -1247,6 +1247,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(3).max(120),
     defaultValue: 8,
   }),
+  "sales.priceChangeApproval": define({
+    label: "Selling-price changes need a second person",
+    description:
+      "Every selling-price change (single, bulk, import, price group) waits until someone else with the right to approve prices approves it (AUTH-16, maker-checker).",
+    group: "sales",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
   "sales.fiscalBacklogAlertMinutes": define({
     label: "Alert when fiscal receipts wait longer than (minutes)",
     description:

@@ -17,7 +17,15 @@ import {
   textSchema,
 } from "./common";
 
-export const PRICE_CHANGE_STATUSES = ["scheduled", "applied", "cancelled", "failed"] as const;
+/** `pending_approval` / `rejected`: AUTH-16 maker-checker (D-188). */
+export const PRICE_CHANGE_STATUSES = [
+  "scheduled",
+  "applied",
+  "cancelled",
+  "failed",
+  "pending_approval",
+  "rejected",
+] as const;
 export type PriceChangeStatus = (typeof PRICE_CHANGE_STATUSES)[number];
 
 const priceChangeLineShape = {
@@ -138,7 +146,17 @@ export interface PriceChangeDto {
   readonly createdBy: { readonly id: string; readonly name: string } | null;
   readonly cancelledBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: string;
+  /** AUTH-16 (D-188): who approved or rejected the change, when the maker-checker applies. */
+  readonly approvedBy?: { readonly id: string; readonly name: string } | null;
+  readonly approvedAt?: string | null;
+  readonly rejectedBy?: { readonly id: string; readonly name: string } | null;
+  readonly rejectReason?: string | null;
 }
+
+const MAX_REJECT_REASON = 300;
+export const rejectPriceChangeBodySchema = z.strictObject({
+  reason: textSchema(MAX_REJECT_REASON),
+});
 
 // ---------------------------------------------------------------------------------------------
 // Price groups (PRC-12): zone prices over regions

@@ -159,6 +159,12 @@ export const PERMISSION_GROUPS = [
         requires: ["product.view"],
       },
       {
+        key: "product.price.approve",
+        label: "Approve or reject selling-price changes made by someone else (AUTH-16)",
+        sensitive: true,
+        requires: ["product.view"],
+      },
+      {
         key: "product.import",
         label: "Import products from CSV or XLSX",
         requires: ["product.create", "product.update"],
@@ -1485,6 +1491,7 @@ const MANAGER_DEFAULTS: readonly Permission[] = [
   "product.create",
   "product.update",
   "product.price.update",
+  "product.price.approve",
   "product.import",
   "product.export",
   "category.manage",

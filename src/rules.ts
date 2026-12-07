@@ -85,6 +85,8 @@ export const BUSINESS_RULES = {
   PLANOGRAM_CAPACITY_REQUIRED: "PLANOGRAM_CAPACITY_REQUIRED",
   /** INT-06 (D-186): the branch has no shelf label feed (`display.eslEnabled` is off). */
   ESL_DISABLED: "ESL_DISABLED",
+  /** AUTH-16 (D-188): the person who made a change cannot approve it. */
+  MAKER_CHECKER: "MAKER_CHECKER",
   /** VAT-18 (D-187): the signed result is for a different document than the receipt holds. */
   FISCAL_PAYLOAD_MISMATCH: "FISCAL_PAYLOAD_MISMATCH",
   /** VAT-18 (D-187): the PKI key cannot sign (unreadable, encrypted or not a private key). */

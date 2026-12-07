@@ -130,6 +130,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "fines_penalties",
   "advance_tax",
   "income_tax_payable",
+  // MKT-05 gift cards (D-169)
+  "gift_card_liability",
+  "gift_card_breakage",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -220,6 +223,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "tds_payable",
   },
   { code: "2300", name: "Customer store credit", type: "liability", systemKey: "store_credit" },
+  {
+    code: "2310",
+    name: "Gift cards outstanding",
+    type: "liability",
+    systemKey: "gift_card_liability",
+  },
   { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
   { code: "1250", name: "Advance tax paid", type: "asset", systemKey: "advance_tax" },
   { code: "1750", name: "Right-of-use assets", type: "asset", systemKey: "rou_assets" },
@@ -268,6 +277,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Gain or loss on asset disposal",
     type: "income",
     systemKey: "asset_disposal",
+  },
+  {
+    code: "4930",
+    name: "Gift card breakage (expired balances)",
+    type: "income",
+    systemKey: "gift_card_breakage",
   },
   { code: "5100", name: "Cost of goods sold", type: "expense", systemKey: "cogs" },
   {
@@ -867,7 +882,7 @@ export interface CashPositionDto {
 export const MFS_VERIFY_METHODS = [...MFS_PAYMENT_METHODS, "bangla_qr"] as const;
 export type MfsVerifyMethod = (typeof MFS_VERIFY_METHODS)[number];
 
-export const MFS_PAYMENT_SOURCES = ["sale", "customer_payment"] as const;
+export const MFS_PAYMENT_SOURCES = ["sale", "customer_payment", "stored_value"] as const;
 export type MfsPaymentSource = (typeof MFS_PAYMENT_SOURCES)[number];
 
 export const mfsPaymentListQuerySchema = listQuerySchema({
@@ -882,7 +897,7 @@ export const mfsPaymentListQuerySchema = listQuerySchema({
 }).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
 
 export interface MfsPaymentDto {
-  /** `sale:<paymentId>:<soldAt>` or `customer_payment:<id>`: pass it back to verify. */
+  /** `sale:<paymentId>:<soldAt>`, `customer_payment:<id>` or `stored_value:<id>`: pass it back to verify. */
   readonly key: string;
   readonly source: MfsPaymentSource;
   readonly documentId: string;
@@ -1166,6 +1181,7 @@ export const SUBLEDGER_ACCOUNT_KEYS = [
   "accounts_payable",
   "supplier_advances",
   "store_credit",
+  "gift_card_liability",
   "cash_tills",
   // Balanced by the posting service between branches (D-119); never posted by hand.
   "inter_branch",

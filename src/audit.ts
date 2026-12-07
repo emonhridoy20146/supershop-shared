@@ -97,6 +97,16 @@ export const AUDIT_ACTIONS = {
   "campaign.paused": "Paused a campaign",
   "campaign.resumed": "Resumed a campaign",
   "campaign.cancelled": "Cancelled a campaign",
+  "gift_card.batch_created": "Made a batch of gift card numbers",
+  "gift_card.sold": "Sold gift cards",
+  "gift_card.issued": "Issued a complimentary gift card",
+  "gift_card.blocked": "Blocked a gift card",
+  "gift_card.unblocked": "Unblocked a gift card",
+  "gift_card.adjusted": "Adjusted a gift card balance",
+  "gift_card.expired": "Expired gift card balances",
+  "wallet.topped_up": "Topped up a customer wallet",
+  "wallet.withdrawn": "Paid money out of a customer wallet",
+  "wallet.adjusted": "Adjusted a customer wallet",
   "automation.created": "Created an automation",
   "automation.updated": "Changed an automation",
   "feedback.recorded": "Recorded customer feedback",
@@ -655,6 +665,9 @@ export const AUDIT_ENTITY_TYPES = {
   automation: "Automation",
   feedback: "Customer feedback",
   referral: "Referral",
+  gift_card: "Gift card",
+  gift_card_batch: "Gift card batch",
+  stored_value: "Gift card sale or wallet document",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

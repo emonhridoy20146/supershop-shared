@@ -952,6 +952,41 @@ export const SETTING_DEFINITIONS = {
       .refine((methods) => methods.includes("cash"), { error: "Cash is always taken" }),
     defaultValue: [...COUNTER_PAYMENT_METHODS],
   }),
+  "payments.giftCardValidityMonths": define({
+    label: "Gift card validity (months)",
+    description:
+      "How long a gift card's balance can be spent after it is sold or issued (MKT-05); 0 = never expires. Refunds and corrections do not extend it.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(0).max(120),
+    defaultValue: 24,
+  }),
+  "payments.giftCardMinPaisa": define({
+    label: "Smallest gift card load",
+    description: "The least a gift card can be sold or issued for (MKT-05).",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(100).max(100_000_000),
+    defaultValue: 10_000,
+  }),
+  "payments.giftCardMaxPaisa": define({
+    label: "Largest gift card load",
+    description:
+      "The most one gift card can be sold or issued for (MKT-05); keeps stored value within anti-money-laundering comfort.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(100).max(100_000_000),
+    defaultValue: 2_500_000,
+  }),
+  "payments.walletMaxBalancePaisa": define({
+    label: "Largest wallet balance",
+    description:
+      "A customer wallet (store credit) cannot be topped up beyond this (MKT-06); refunds and cashback may still be kept.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(100).max(1_000_000_000),
+    defaultValue: 5_000_000,
+  }),
   "payments.qrImages": define({
     label: "Payment QR codes",
     description:

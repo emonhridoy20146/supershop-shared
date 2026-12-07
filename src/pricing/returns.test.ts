@@ -311,3 +311,28 @@ describe("buy-X-get-Y returns (D-159, Q-PR7)", () => {
     ).toBe(4000);
   });
 });
+
+describe("gift card refunds (D-169)", () => {
+  it("puts a gift card's share back on the card, never into store credit", () => {
+    const plan = planRefund({
+      refundPaisa: 30_000,
+      sale: {
+        netPaisa: 60_000,
+        payments: [
+          { method: "gift_card" as const, amountPaisa: 40_000 },
+          { method: "cash" as const, amountPaisa: 20_000 },
+        ],
+        changePaisa: 0,
+        pointsRedeemed: 0,
+        pointsRedeemedValuePaisa: 0,
+      },
+      creditBalancePaisa: null,
+    });
+    expect(plan.refunds).toEqual([
+      { againstMethod: "cash", to: "cash", amountPaisa: 10_000 },
+      { againstMethod: "gift_card", to: "gift_card", amountPaisa: 20_000 },
+    ]);
+    expect(plan.giftCardPaisa).toBe(20_000);
+    expect(plan.storeCreditPaisa).toBe(0);
+  });
+});

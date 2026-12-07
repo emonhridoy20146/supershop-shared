@@ -52,6 +52,10 @@ export const CASH_MOVEMENT_TYPES = [
   "collection",
   "cod",
   "void",
+  // MKT-05/06 (D-169)
+  "gift_card",
+  "wallet_topup",
+  "wallet_withdraw",
 ] as const;
 export type CashMovementType = (typeof CASH_MOVEMENT_TYPES)[number];
 export const CASH_MOVEMENT_TYPE_LABELS: Readonly<Record<CashMovementType, string>> = {
@@ -64,6 +68,9 @@ export const CASH_MOVEMENT_TYPE_LABELS: Readonly<Record<CashMovementType, string
   collection: "Credit collection",
   cod: "Cash on delivery",
   void: "Voided sale",
+  gift_card: "Gift card sold",
+  wallet_topup: "Wallet top-up",
+  wallet_withdraw: "Paid out of a wallet",
 };
 
 export const SALE_STATUSES = ["completed", "voided"] as const;
@@ -127,9 +134,10 @@ export const REFUND_CHANNELS = ["cash", "store_credit", "original_method"] as co
 export type RefundChannelValue = (typeof REFUND_CHANNELS)[number];
 /**
  * Every channel a refund is recorded under. `cod`: the cash on delivery still to collect is
- * reduced (an online order that comes back before it is paid, D-122); never chosen by a client.
+ * reduced (an online order that comes back before it is paid, D-122); `gift_card`: put back on
+ * the gift cards the sale was paid with (D-169). Neither is chosen by a client.
  */
-export const REFUND_CHANNEL_VALUES = [...REFUND_CHANNELS, "cod"] as const;
+export const REFUND_CHANNEL_VALUES = [...REFUND_CHANNELS, "cod", "gift_card"] as const;
 
 // ---------------------------------------------------------------------------------------------
 // Shifts and the cash drawer (POS-11, POS-12, docs/07 §10)
@@ -716,7 +724,7 @@ export interface SaleReturnDto {
   readonly refunds: readonly {
     readonly againstMethod: PaymentMethod;
     /** `cod`: taken off the cash on delivery still to collect (D-122). */
-    readonly to: RefundChannelValue | "cod";
+    readonly to: RefundChannelValue | "cod" | "gift_card";
     readonly amountPaisa: number;
   }[];
   readonly pointsReversed: number;

@@ -65,7 +65,7 @@ export function refundForReturn(input: {
 }
 
 /** Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4). */
-export type RefundChannel = "cash" | "store_credit" | "original_method" | "cod";
+export type RefundChannel = "cash" | "store_credit" | "original_method" | "cod" | "gift_card";
 
 /**
  * D-159 (Q-PR7): returning the paid items of a buy-X-get-Y deal while keeping the free item. After
@@ -113,6 +113,8 @@ export interface RefundPlan {
   }[];
   readonly cashPaisa: number;
   readonly storeCreditPaisa: number;
+  /** Put back on the gift cards the sale was paid with (D-169). */
+  readonly giftCardPaisa: number;
   /** Sent back by the original MFS, card or bank method (D-159). */
   readonly originalMethodPaisa: number;
   /** Cash rounding of the cash part (positive = more cash given). */
@@ -123,7 +125,7 @@ export interface RefundPlan {
  * Splits a refund (Σ `refundForReturn` amounts of one return) over what the customer originally
  * paid: redeemed points come back in proportion, a credit sale first reduces the outstanding
  * balance, and the rest goes back by the original methods in proportion to what each can still
- * take — cash as cash, store credit and gift cards as store credit, MFS, card and bank payments as
+ * take — cash as cash, store credit as store credit, gift cards back onto the cards, MFS, card and bank payments as
  * cash, store credit or back by the original method (`nonCashRefundTo`).
  */
 export function planRefund(input: {
@@ -202,9 +204,11 @@ export function planRefund(input: {
   const channelOf = (method: PaymentMethod): RefundChannel =>
     method === "cash" || method === "credit"
       ? "cash"
-      : method === "store_credit" || method === "gift_card"
+      : method === "store_credit"
         ? "store_credit"
-        : nonCashTo;
+        : method === "gift_card"
+          ? "gift_card"
+          : nonCashTo;
   // Cash on delivery not yet collected is simply asked for less; what was collected goes back
   // in cash.
   let codRoom = Math.max(0, input.codDuePaisa ?? 0);
@@ -243,6 +247,9 @@ export function planRefund(input: {
     cashPaisa: cashExact + cashRoundingPaisa,
     storeCreditPaisa: refunds
       .filter((r) => r.to === "store_credit")
+      .reduce((sum, r) => sum + r.amountPaisa, 0),
+    giftCardPaisa: refunds
+      .filter((r) => r.to === "gift_card")
       .reduce((sum, r) => sum + r.amountPaisa, 0),
     originalMethodPaisa: refunds
       .filter((r) => r.to === "original_method")

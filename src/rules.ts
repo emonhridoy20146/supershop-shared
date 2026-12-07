@@ -466,6 +466,14 @@ export const BUSINESS_RULES = {
   SEGMENT_STATIC: "SEGMENT_STATIC",
   /** MKT-07: programme off, self-referral, an existing buyer, or already referred. */
   REFERRAL_INVALID: "REFERRAL_INVALID",
+  /** MKT-05: unknown, not sold, blocked or expired gift card. */
+  GIFT_CARD_INVALID: "GIFT_CARD_INVALID",
+  /** MKT-05: the card's balance does not cover the payment or correction. */
+  GIFT_CARD_INSUFFICIENT: "GIFT_CARD_INSUFFICIENT",
+  /** MKT-05: a card's load outside `payments.giftCardMinPaisa`…`payments.giftCardMaxPaisa`. */
+  GIFT_CARD_AMOUNT: "GIFT_CARD_AMOUNT",
+  /** MKT-06: a top-up would take the wallet above `payments.walletMaxBalancePaisa`. */
+  WALLET_LIMIT: "WALLET_LIMIT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

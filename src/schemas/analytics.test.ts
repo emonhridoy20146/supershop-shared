@@ -5,6 +5,9 @@ import {
   analyticsScheduleBodySchema,
   assortmentRulesSchema,
   forecastEventBodySchema,
+  kpiPeriodRange,
+  kpiTargetBodySchema,
+  lossPreventionQuerySchema,
   analyticsPeriodRange,
   measureDefinition,
   nextAnalyticsRunOn,
@@ -180,5 +183,64 @@ describe("forecast events and assortment rules (BIZ-03, 04)", () => {
     expect(assortmentRulesSchema.safeParse(rules).success).toBe(true);
     expect(assortmentRulesSchema.safeParse({ ...rules, bShareBp: 7000 }).success).toBe(false);
     expect(assortmentRulesSchema.safeParse({ ...rules, yCvBp: 4000 }).success).toBe(false);
+  });
+});
+
+describe("KPI targets and periods (BIZ-10)", () => {
+  it("finds the period around a day", () => {
+    expect(kpiPeriodRange("day", "2026-12-07")).toEqual({
+      startsOn: "2026-12-07",
+      endsOn: "2026-12-07",
+    });
+    // 2026-12-07 is a Monday; weeks start on Saturday.
+    expect(kpiPeriodRange("week", "2026-12-07")).toEqual({
+      startsOn: "2026-12-05",
+      endsOn: "2026-12-11",
+    });
+    expect(kpiPeriodRange("month", "2026-02-14")).toEqual({
+      startsOn: "2026-02-01",
+      endsOn: "2026-02-28",
+    });
+    expect(kpiPeriodRange("month", "2026-12-07")).toEqual({
+      startsOn: "2026-12-01",
+      endsOn: "2026-12-31",
+    });
+    expect(kpiPeriodRange("quarter", "2026-11-30")).toEqual({
+      startsOn: "2026-10-01",
+      endsOn: "2026-12-31",
+    });
+    expect(kpiPeriodRange("quarter", "2026-05-01")).toEqual({
+      startsOn: "2026-04-01",
+      endsOn: "2026-06-30",
+    });
+    expect(kpiPeriodRange("year", "2028-02-29")).toEqual({
+      startsOn: "2028-01-01",
+      endsOn: "2028-12-31",
+    });
+  });
+
+  it("checks the KPI against its subject", () => {
+    const base = { id: ID, kpi: "net_sales", period: "month", periodOf: "2026-12-01", target: 100 };
+    expect(kpiTargetBodySchema.parse({ ...base, subject: "business" }).alertBelowBp).toBe(9000);
+    expect(kpiTargetBodySchema.safeParse({ ...base, subject: "branch" }).success).toBe(false);
+    expect(
+      kpiTargetBodySchema.safeParse({ ...base, subject: "business", subjectId: ID }).success,
+    ).toBe(false);
+    expect(
+      kpiTargetBodySchema.safeParse({ ...base, subject: "staff", subjectId: ID, kpi: "margin_bp" })
+        .success,
+    ).toBe(false);
+    expect(
+      kpiTargetBodySchema.safeParse({ ...base, subject: "supplier", subjectId: ID }).success,
+    ).toBe(false);
+  });
+
+  it("keeps loss-prevention periods ordered", () => {
+    expect(lossPreventionQuerySchema.parse({ from: "2026-12-01", to: "2026-12-07" }).by).toBe(
+      "cashier",
+    );
+    expect(
+      lossPreventionQuerySchema.safeParse({ from: "2026-12-07", to: "2026-12-01" }).success,
+    ).toBe(false);
   });
 });

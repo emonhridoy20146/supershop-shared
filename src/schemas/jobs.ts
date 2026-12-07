@@ -50,6 +50,7 @@ export const JOB_NAMES = [
   "analytics-emails",
   "demand-forecast",
   "assortment-classes",
+  "kpi-alerts",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

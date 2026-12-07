@@ -770,3 +770,407 @@ export const assortmentRulesSchema = z
     path: ["yCvBp"],
   });
 export type AssortmentRules = z.infer<typeof assortmentRulesSchema>;
+
+// Loss prevention, like-for-like, customer analytics, KPI targets (BIZ-06, 07, 09, 10; D-176) ----
+
+const periodQueryShape = {
+  from: businessDateSchema,
+  to: businessDateSchema,
+  branchId: idSchema.optional(),
+};
+
+function orderedPeriod(query: { from: string; to: string }, context: z.core.$RefinementCtx): void {
+  if (query.to < query.from) {
+    context.addIssue({ code: "custom", path: ["to"], message: "The period ends before it starts" });
+  } else if (businessDaysBetween(query.from, query.to) >= ANALYTICS_MAX_DAYS) {
+    context.addIssue({ code: "custom", path: ["from"], message: "Choose at most two years" });
+  }
+}
+
+/** BIZ-06: who or what the exception scores are worked out for. */
+export const LOSS_SUBJECTS = ["cashier", "terminal", "branch"] as const;
+export type LossSubject = (typeof LOSS_SUBJECTS)[number];
+
+/** The exception indicators, each a rate compared with everyone in view. */
+export const LOSS_INDICATORS = [
+  "voids",
+  "cancelledBills",
+  "removedLines",
+  "noSales",
+  "priceOverrides",
+  "negativeStock",
+  "returns",
+  "manualDiscounts",
+  "cashShort",
+] as const;
+export type LossIndicator = (typeof LOSS_INDICATORS)[number];
+/** What an indicator is counted against: bills (a count) or sales (an amount in paisa). */
+export const LOSS_INDICATOR_BASES: Readonly<Record<LossIndicator, "bills" | "sales">> = {
+  voids: "bills",
+  cancelledBills: "bills",
+  removedLines: "bills",
+  noSales: "bills",
+  priceOverrides: "bills",
+  negativeStock: "bills",
+  returns: "sales",
+  manualDiscounts: "sales",
+  cashShort: "sales",
+};
+export const LOSS_INDICATOR_LABELS: Readonly<Record<LossIndicator, string>> = {
+  voids: "Bills voided after payment",
+  cancelledBills: "Bills cancelled before payment",
+  removedLines: "Lines removed from a bill",
+  noSales: "Drawer opened without a sale",
+  priceOverrides: "Price overrides",
+  negativeStock: "Lines sold below zero stock",
+  returns: "Returns, against sales",
+  manualDiscounts: "Manual discounts, against sales",
+  cashShort: "Cash short at shift close, against sales",
+};
+
+export const lossPreventionQuerySchema = z
+  .strictObject({ ...periodQueryShape, by: z.enum(LOSS_SUBJECTS).default("cashier") })
+  .superRefine(orderedPeriod);
+
+export interface LossPreventionRowDto {
+  readonly subject: { readonly id: string; readonly name: string };
+  readonly bills: number;
+  readonly salesPaisa: number;
+  /** A count for bill-based indicators, paisa for sales-based ones. */
+  readonly values: Readonly<Record<LossIndicator, number>>;
+  /** Each indicator's rate in basis points of its base (bills or sales); null without a base. */
+  readonly ratesBp: Readonly<Record<LossIndicator, number | null>>;
+  /** Rate over the rate of everyone in view: 10 000 = typical, 20 000 = twice. Null when nobody had any. */
+  readonly ratiosBp: Readonly<Record<LossIndicator, number | null>>;
+  /** 0–100 (each ratio capped at 5×): 20 is typical, higher needs a look. */
+  readonly score: number;
+  readonly flags: readonly { readonly indicator: LossIndicator; readonly message: string }[];
+  /** Fewer than 20 bills: the rates swing on single events. */
+  readonly lowVolume: boolean;
+}
+
+export interface LossPreventionDto {
+  readonly by: LossSubject;
+  readonly from: string;
+  readonly to: string;
+  readonly overallRatesBp: Readonly<Record<LossIndicator, number | null>>;
+  readonly rows: readonly LossPreventionRowDto[];
+}
+
+/** BIZ-07: like-for-like against the same days a year earlier, or the period just before. */
+export const COMPARE_WITH = ["previous_year", "previous_period"] as const;
+export type CompareWith = (typeof COMPARE_WITH)[number];
+
+export const likeForLikeQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    compare: z.enum(COMPARE_WITH).default("previous_year"),
+  })
+  .superRefine(orderedPeriod);
+
+export interface LikeForLikeRowDto {
+  readonly branch: { readonly id: string; readonly name: string };
+  /** Net of returns, VAT included. */
+  readonly salesPaisa: number;
+  readonly priorSalesPaisa: number;
+  readonly bills: number;
+  readonly priorBills: number;
+  readonly changeBp: number | null;
+  /** Traded on every day of both periods' span: counted in the like-for-like total. */
+  readonly comparable: boolean;
+}
+
+export interface LikeForLikeDto {
+  readonly from: string;
+  readonly to: string;
+  readonly priorFrom: string;
+  readonly priorTo: string;
+  readonly rows: readonly LikeForLikeRowDto[];
+  readonly comparable: {
+    readonly salesPaisa: number;
+    readonly priorSalesPaisa: number;
+    readonly changeBp: number | null;
+  };
+}
+
+export const categoryContributionQuerySchema = z
+  .strictObject({
+    ...periodQueryShape,
+    level: z.enum(["department", "category"]).default("department"),
+  })
+  .superRefine(orderedPeriod);
+
+export interface CategoryContributionRowDto {
+  readonly category: { readonly id: string; readonly name: string };
+  readonly salesPaisa: number;
+  readonly qtyMilli: number;
+  readonly shareBp: number | null;
+  /** Null without `report.profit`. */
+  readonly marginPaisa: number | null;
+  readonly marginShareBp: number | null;
+  readonly marginBp: number | null;
+}
+
+export const priceElasticityQuerySchema = z.strictObject({
+  branchId: idSchema.optional(),
+  /** Price changes applied within this many days (14–365). */
+  days: z.coerce.number().int().min(14).max(365).default(90),
+});
+
+export const ELASTICITY_HINTS = ["elastic", "inelastic", "no_effect", "too_early"] as const;
+export type ElasticityHint = (typeof ELASTICITY_HINTS)[number];
+export const ELASTICITY_HINT_LABELS: Readonly<Record<ElasticityHint, string>> = {
+  elastic: "Price-sensitive: sales moved more than the price",
+  inelastic: "Not very price-sensitive: sales moved less than the price",
+  no_effect: "No clear effect of the price on sales",
+  too_early: "Fewer than 7 days since the change",
+};
+
+export interface PriceElasticityRowDto {
+  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly changedOn: string;
+  readonly oldPricePaisa: number;
+  readonly newPricePaisa: number;
+  /** Average sold per day in equal windows before and after (up to 28 days each). */
+  readonly dailyBeforeMilli: number;
+  readonly dailyAfterMilli: number;
+  readonly days: number;
+  /** % change in quantity over % change in price, × 100 (−150 = −1.5). Null when not measurable. */
+  readonly elasticityCenti: number | null;
+  readonly hint: ElasticityHint;
+}
+
+/** BIZ-09 */
+export const cohortQuerySchema = z.strictObject({
+  /** Cohorts of the last this many months (by first purchase), 3–24. */
+  months: z.coerce.number().int().min(3).max(24).default(12),
+  branchId: idSchema.optional(),
+});
+
+export interface CohortRowDto {
+  /** First purchase month, `2026-07`. */
+  readonly cohort: string;
+  readonly customers: number;
+  /** Per month since the first (0 = that month): customers who bought, and what they spent. */
+  readonly months: readonly {
+    readonly offset: number;
+    readonly active: number;
+    readonly retentionBp: number;
+    readonly salesPaisa: number;
+  }[];
+  /** Average spend per customer of the cohort so far. */
+  readonly lifetimeValuePaisa: number;
+}
+
+export const CHURN_RISKS = ["low", "medium", "high", "lost"] as const;
+export type ChurnRisk = (typeof CHURN_RISKS)[number];
+export const CHURN_RISK_LABELS: Readonly<Record<ChurnRisk, string>> = {
+  low: "Buying as usual",
+  medium: "Overdue: later than 1.5 × their usual gap",
+  high: "At risk: later than 3 × their usual gap",
+  lost: "Lost: no purchase in a year",
+};
+
+export const churnListQuerySchema = listQuerySchema({
+  sort: ["risk", "value", "lastPurchase"],
+  defaultSort: "-value",
+  filters: {
+    risk: z.enum(CHURN_RISKS).optional(),
+    branchId: idSchema.optional(),
+  },
+});
+
+export interface ChurnRowDto {
+  readonly customer: { readonly id: string; readonly name: string; readonly phone: string | null };
+  readonly purchases: number;
+  readonly firstPurchaseOn: string;
+  readonly lastPurchaseOn: string;
+  readonly daysSinceLast: number;
+  /** Average days between purchases (null with one purchase). */
+  readonly usualGapDays: number | null;
+  readonly lifetimeValuePaisa: number;
+  readonly last12MonthsPaisa: number;
+  readonly risk: ChurnRisk;
+}
+
+/** BIZ-10: what a KPI target can measure, per subject. Supplier and warehouse KPIs come with 7.14. */
+export const KPI_KEYS = [
+  "net_sales",
+  "gross_margin",
+  "margin_bp",
+  "bills",
+  "avg_basket",
+  "items_per_bill",
+] as const;
+export type KpiKey = (typeof KPI_KEYS)[number];
+export const KPI_KEY_LABELS: Readonly<Record<KpiKey, string>> = {
+  net_sales: "Net sales",
+  gross_margin: "Gross margin",
+  margin_bp: "Margin %",
+  bills: "Bills",
+  avg_basket: "Average bill",
+  items_per_bill: "Items per bill",
+};
+export const KPI_KEY_KINDS: Readonly<Record<KpiKey, ReportColumnKind>> = {
+  net_sales: "money",
+  gross_margin: "money",
+  margin_bp: "percent_bp",
+  bills: "int",
+  avg_basket: "money",
+  items_per_bill: "qty",
+};
+/** Totals that build up over the period (judged by pace); the rest are averages. */
+export const KPI_CUMULATIVE: readonly KpiKey[] = ["net_sales", "gross_margin", "bills"];
+export const KPI_SUBJECT_KEYS: Readonly<Record<KpiSubject, readonly KpiKey[]>> = {
+  business: KPI_KEYS,
+  branch: KPI_KEYS,
+  category: ["net_sales", "gross_margin", "margin_bp"],
+  staff: ["net_sales", "bills", "avg_basket", "items_per_bill"],
+  supplier: [],
+  warehouse: [],
+};
+export const KPI_STATUSES = ["on_track", "at_risk", "behind", "met", "missed"] as const;
+export type KpiStatus = (typeof KPI_STATUSES)[number];
+
+export const kpiTargetBodySchema = z
+  .strictObject({
+    id: idSchema,
+    subject: z.enum(KPI_SUBJECTS),
+    /** Null for the business; else the branch, category or staff member. */
+    subjectId: idSchema.nullable().default(null),
+    /** Category and staff targets: count this branch only (null: every branch). */
+    branchId: idSchema.nullable().default(null),
+    kpi: z.enum(KPI_KEYS),
+    period: z.enum(KPI_PERIODS),
+    /** Any day of the period; stored as the period's first day. */
+    periodOf: businessDateSchema,
+    target: z.int().min(0).max(Number.MAX_SAFE_INTEGER),
+    /** Alert when the pace falls below this share of the target (default 90 %). */
+    alertBelowBp: z.int().min(1000).max(10_000).default(9000),
+    isActive: z.boolean().default(true),
+  })
+  .superRefine((body, context) => {
+    if (!KPI_SUBJECT_KEYS[body.subject].includes(body.kpi)) {
+      context.addIssue({
+        code: "custom",
+        path: ["kpi"],
+        message: `${KPI_KEY_LABELS[body.kpi]} cannot be set for this subject`,
+      });
+    }
+    if ((body.subject === "business") !== (body.subjectId === null)) {
+      context.addIssue({
+        code: "custom",
+        path: ["subjectId"],
+        message: body.subject === "business" ? "Leave empty for the business" : "Required",
+      });
+    }
+    if (body.branchId !== null && body.subject !== "category" && body.subject !== "staff") {
+      context.addIssue({
+        code: "custom",
+        path: ["branchId"],
+        message: "Only category and staff targets are set per branch",
+      });
+    }
+  });
+
+export const updateKpiTargetBodySchema = z
+  .strictObject({
+    target: z.int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    alertBelowBp: z.int().min(1000).max(10_000).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export const kpiProgressQuerySchema = listQuerySchema({
+  sort: ["status", "progress"],
+  defaultSort: "status",
+  filters: {
+    /** Targets whose period contains this day (default today). */
+    date: businessDateSchema.optional(),
+    subject: z.enum(KPI_SUBJECTS).optional(),
+    branchId: idSchema.optional(),
+    status: z.enum(KPI_STATUSES).optional(),
+  },
+});
+
+export interface KpiProgressDto {
+  readonly id: string;
+  readonly subject: KpiSubject;
+  readonly subjectRef: { readonly id: string; readonly name: string } | null;
+  readonly branch: { readonly id: string; readonly name: string } | null;
+  readonly kpi: KpiKey;
+  readonly kind: ReportColumnKind;
+  readonly period: KpiPeriod;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly target: number;
+  readonly actual: number;
+  /** Actual over target. */
+  readonly progressBp: number | null;
+  /** Cumulative KPIs: actual over the share of the target due by today. */
+  readonly paceBp: number | null;
+  readonly alertBelowBp: number;
+  readonly status: KpiStatus;
+  readonly isActive: boolean;
+}
+
+/** The first and last day of the KPI period that contains a date (weeks start on Saturday). */
+export function kpiPeriodRange(
+  period: KpiPeriod,
+  date: string,
+): { readonly startsOn: string; readonly endsOn: string } {
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
+  const iso = (y: number, m: number) => `${String(y)}-${String(m).padStart(2, "0")}-01`;
+  const monthsSpan = (startMonth: number, length: number) => {
+    const startsOn = iso(year, startMonth);
+    const after = startMonth + length;
+    const next = after > 12 ? iso(year + 1, after - 12) : iso(year, after);
+    return { startsOn, endsOn: addBusinessDays(next, -1) };
+  };
+  switch (period) {
+    case "day":
+      return { startsOn: date, endsOn: date };
+    case "week": {
+      const startsOn = weekStartOf(date);
+      return { startsOn, endsOn: addBusinessDays(startsOn, WEEK_DAYS - 1) };
+    }
+    case "month":
+      return monthsSpan(month, 1);
+    case "quarter":
+      return monthsSpan(month - ((month - 1) % 3), 3);
+    case "year":
+      return monthsSpan(1, 12);
+  }
+}
+
+/** MKT-11: a customer's buying pattern for the customer 360 view. */
+export interface CustomerInsightsDto {
+  readonly customerId: string;
+  readonly visits: { readonly days30: number; readonly days90: number; readonly days365: number };
+  readonly lastVisitOn: string | null;
+  readonly averageBasketPaisa: number | null;
+  readonly averageItemsMilli: number | null;
+  readonly last12MonthsPaisa: number;
+  readonly lifetimeValuePaisa: number;
+  readonly topCategories: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly salesPaisa: number;
+  }[];
+  readonly topProducts: readonly {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    readonly qtyMilli: number;
+    readonly salesPaisa: number;
+  }[];
+  readonly channels: readonly {
+    readonly channel: SaleChannel;
+    readonly bills: number;
+    readonly salesPaisa: number;
+  }[];
+  readonly preferredBranch: { readonly id: string; readonly name: string } | null;
+  readonly churnRisk: ChurnRisk | null;
+}

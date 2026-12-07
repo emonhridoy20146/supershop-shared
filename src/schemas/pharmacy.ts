@@ -108,6 +108,8 @@ export interface VariantBriefDto {
   readonly id: string;
   readonly sku: string;
   readonly name: string;
+  /** The base unit quantities are in (`pcs`, `kg` …). */
+  readonly unitCode: string;
 }
 
 export interface PrescriptionItemDto {

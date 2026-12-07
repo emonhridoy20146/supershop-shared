@@ -780,6 +780,8 @@ export interface ProductListItemDto {
     readonly barcode: string | null;
   } | null;
   readonly image: { readonly url: string } | null;
+  /** Medicine details when the product is a drug (D-161, an Rx badge). Always set by the API. */
+  readonly drug?: DrugInfoDto | null;
   readonly updatedAt: string;
 }
 

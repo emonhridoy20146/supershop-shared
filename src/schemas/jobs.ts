@@ -46,6 +46,8 @@ export const JOB_NAMES = [
   "product-affinity",
   "rider-location-purge",
   "quote-expiry",
+  "fact-refresh",
+  "analytics-emails",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

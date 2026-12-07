@@ -872,6 +872,15 @@ export const SETTING_DEFINITIONS = {
     schema: coldMonitoringConfigSchema,
     defaultValue: { criticalMarginDeci: 30, escalateAfterMinutes: 30, missedLogGraceMinutes: 30 },
   }),
+  "sales.analyticsRefreshDays": define({
+    label: "Days the reporting store rebuilds each night",
+    description:
+      "BIZ-01: each night the analytics store is rebuilt for this many days up to yesterday, so late uploads, returns and back-dated corrections reach the dashboards. Rebuild older dates from the analytics workspace.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(1).max(31),
+    defaultValue: 3,
+  }),
   "inventory.productionPlanning": define({
     label: "Production planning",
     description:

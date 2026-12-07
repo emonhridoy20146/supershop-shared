@@ -277,6 +277,7 @@ export const EMAIL_SUBJECTS: Readonly<Record<SmsTemplateKey, string>> = {
   order_delivery_code: "{shop}: order {order} is on its way",
   order_schedule_placed: "{shop}: your scheduled order {order}",
   order_schedule_failed: "{shop}: your scheduled order could not be placed",
+  analytics_report: "{shop}: {report} — {period}",
 };
 
 // Push devices -----------------------------------------------------------------------------------

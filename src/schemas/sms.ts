@@ -52,6 +52,7 @@ export const SMS_TEMPLATE_KEYS = [
   "order_delivery_code",
   "order_schedule_placed",
   "order_schedule_failed",
+  "analytics_report",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -158,6 +159,13 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     purpose: "transactional",
     placeholders: ["shop", "name", "schedule", "reason"],
     defaultBody: '{shop}: Your scheduled order "{schedule}" could not be placed today: {reason}',
+  },
+  analytics_report: {
+    label: "Scheduled analytics report (email)",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "report", "period", "rows", "link"],
+    defaultBody:
+      "{shop}: {report} for {period} is attached ({rows} rows). Open it in the analytics workspace: {link}",
   },
   order_shipped: {
     label: "Order sent by courier",

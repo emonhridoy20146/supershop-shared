@@ -54,6 +54,7 @@ export * from "./schemas/notifications";
 export * from "./schemas/statutory";
 export * from "./schemas/sales";
 export * from "./pricing";
+export * from "./payments/emv-qr";
 export * from "./schemas/orders";
 export * from "./schemas/sms";
 export * from "./schemas/messaging";

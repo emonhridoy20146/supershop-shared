@@ -55,6 +55,9 @@ export const DOCUMENT_TYPES = [
   "intercompany_invoice",
   // MKT-05/06 (D-169): gift card sales and wallet top-ups/pay-outs
   "stored_value",
+  "quote",
+  "sales_order",
+  "challan",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -104,6 +107,9 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   production_order: "Production order",
   intercompany_invoice: "Inter-company tax invoice (Mushak-6.3)",
   stored_value: "Gift card sale or wallet top-up",
+  quote: "Quotation to a business customer",
+  sales_order: "B2B sales order",
+  challan: "Delivery challan",
 };
 
 /** Default prefixes when a series is created; editable per series (ORG-08). */
@@ -146,6 +152,9 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   production_order: "PRD",
   intercompany_invoice: "ICI",
   stored_value: "SV",
+  quote: "QT",
+  sales_order: "SO",
+  challan: "DC",
 };
 
 export const DEFAULT_NUMBER_PADDING = 6;

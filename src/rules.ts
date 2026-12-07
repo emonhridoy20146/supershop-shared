@@ -498,6 +498,22 @@ export const BUSINESS_RULES = {
   ORDER_SCHEDULE_INVALID: "ORDER_SCHEDULE_INVALID",
   /** ONL-17: the customer has the most scheduled orders allowed. */
   ORDER_SCHEDULE_LIMIT: "ORDER_SCHEDULE_LIMIT",
+  /** B2B-01: the customer is not set up as a business customer, or is on hold or closed. */
+  BUSINESS_CUSTOMER_INACTIVE: "BUSINESS_CUSTOMER_INACTIVE",
+  /** B2B-01: another active buyer signs in with that phone. */
+  BUYER_PHONE_TAKEN: "BUYER_PHONE_TAKEN",
+  /** B2B-08: the order is below the company's minimum. */
+  B2B_MIN_ORDER: "B2B_MIN_ORDER",
+  /** B2B-08: the company does not take deliveries on that day. */
+  B2B_DELIVERY_DAY: "B2B_DELIVERY_DAY",
+  /** B2B-04: the quote has passed its validity date. */
+  QUOTE_EXPIRED: "QUOTE_EXPIRED",
+  /** B2B-04: a challan asks for more than is still open on the order. */
+  CHALLAN_EXCEEDS_ORDER: "CHALLAN_EXCEEDS_ORDER",
+  /** B2B-05: business invoices go on the company's credit account, which must allow B2B. */
+  B2B_CREDIT_REQUIRED: "B2B_CREDIT_REQUIRED",
+  /** B2B-03: an order sheet line names a product the portal cannot sell. */
+  B2B_UNKNOWN_PRODUCT: "B2B_UNKNOWN_PRODUCT",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

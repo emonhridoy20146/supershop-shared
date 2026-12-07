@@ -53,7 +53,7 @@ export const MFS_PAYMENT_METHODS = [
   "rocket",
 ] as const satisfies readonly PaymentMethod[];
 
-export const SALE_CHANNELS = ["pos", "online"] as const;
+export const SALE_CHANNELS = ["pos", "online", "b2b"] as const;
 export type SaleChannel = (typeof SALE_CHANNELS)[number];
 
 export function isPaymentMethod(value: unknown): value is PaymentMethod {

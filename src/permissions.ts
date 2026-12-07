@@ -1133,7 +1133,8 @@ export const PERMISSION_GROUPS = [
       {
         key: "wallet.topup",
         label: "Take money into customer wallets",
-        sensitive: true,
+        // Like selling a gift card: money comes in at the counter (D-165). Not sensitive, so a
+        // system administrator can still reset a cashier's password (docs/06 §3).
         requires: ["wallet.view"],
       },
       {

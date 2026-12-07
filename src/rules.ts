@@ -452,6 +452,14 @@ export const BUSINESS_RULES = {
   SUPPLIER_DRUG_LICENCE: "SUPPLIER_DRUG_LICENCE",
   /** 7.X1: medicines need a batch number. */
   BATCH_REQUIRED: "BATCH_REQUIRED",
+  /** WFL-01: the caller is not an approver of the request's current level (nor their delegate). */
+  APPROVAL_NOT_ELIGIBLE: "APPROVAL_NOT_ELIGIBLE",
+  /** WFL-04: one person approves at most one level of a request. */
+  APPROVAL_ALREADY_GIVEN: "APPROVAL_ALREADY_GIVEN",
+  /** WFL: the request is no longer pending (decided, cancelled, or the document changed). */
+  APPROVAL_STATE: "APPROVAL_STATE",
+  /** WFL-02: a delegation to oneself, overlapping, or to someone who cannot approve. */
+  DELEGATION_INVALID: "DELEGATION_INVALID",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

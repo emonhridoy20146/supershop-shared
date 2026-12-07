@@ -451,6 +451,8 @@ describe("phase-7 permissions and roles (task 7.1, D-163)", () => {
 
   it("gives existing roles their phase-7 work only", () => {
     expect(roles.cashier).toEqual(expect.arrayContaining(["gift_card.sell", "wallet.topup"]));
+    // A cashier holds nothing sensitive, so administrators can reset cashiers (docs/06 §3).
+    expect(roles.cashier.filter((p) => permissionInfo(p).sensitive)).toEqual([]);
     expect(roles.cashier).not.toContain("gift_card.manage");
     expect(roles.cashier).not.toContain("customer_profile.view");
     expect(roles.manager).toEqual(

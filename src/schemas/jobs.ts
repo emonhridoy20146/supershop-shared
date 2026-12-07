@@ -31,6 +31,8 @@ export const JOB_NAMES = [
   "supplier-document-expiry",
   "compliance-renewals",
   "cold-chain-watch",
+  "approval-escalation",
+  "task-generation",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

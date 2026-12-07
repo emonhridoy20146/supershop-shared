@@ -473,6 +473,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000_000_000),
     defaultValue: 500_000,
   }),
+  "inventory.expiryPullDaysAhead": define({
+    label: "Expiry pull days ahead",
+    description:
+      "WFL-05: each morning every branch gets a task to pull from the shelf the batches that expire within this many days (0 = today and already expired).",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(0).max(30),
+    defaultValue: 1,
+  }),
   "inventory.interCompanyMarkupBp": define({
     label: "Inter-company sale markup",
     description:

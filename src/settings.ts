@@ -9,6 +9,8 @@
 import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
+import { PAYMENT_GATEWAYS, type PaymentGateway } from "./schemas/integrations";
+import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
@@ -1000,6 +1002,55 @@ export const SETTING_DEFINITIONS = {
         error: "One QR code per method",
       }),
     defaultValue: [] as { method: PaymentAccountMethod; fileId: string }[],
+  }),
+  "payments.banglaQrMerchant": define({
+    label: "Dynamic Bangla QR merchant account",
+    description:
+      "POS-25, INT-02 (D-170): the acquirer's merchant account the counter's dynamic Bangla QR codes pay into. Set: a Bangla QR payment at the counter must be a QR made for that bill and found paid. Empty: Bangla QR is taken with the static code and the transaction id.",
+    group: "payments",
+    branchOverride: true,
+    schema: banglaQrMerchantSchema.nullable(),
+    defaultValue: null as BanglaQrMerchant | null,
+  }),
+  "payments.qrIntentMinutes": define({
+    label: "Bangla QR valid for (minutes)",
+    description: "A dynamic QR shown for a bill can be paid for this long (POS-25).",
+    group: "payments",
+    branchOverride: true,
+    schema: z.int().min(1).max(30),
+    defaultValue: 5,
+  }),
+  "payments.onlineGateways": define({
+    label: "Online payment gateways",
+    description:
+      "ONL-14, INT-01 (D-170): the gateways customers may pay online orders with. Empty: online orders are cash on delivery or credit only. A gateway also needs its keys on the server.",
+    group: "payments",
+    branchOverride: true,
+    schema: z
+      .array(z.enum(PAYMENT_GATEWAYS))
+      .max(PAYMENT_GATEWAYS.length)
+      .refine((gateways) => new Set(gateways).size === gateways.length, {
+        error: "List each gateway once",
+      }),
+    defaultValue: [] as PaymentGateway[],
+  }),
+  "payments.onlinePaymentMinutes": define({
+    label: "Time to pay an online order (minutes)",
+    description:
+      "ONL-14: an order to be paid online that is still unpaid after this long is cancelled, and its reserved stock released.",
+    group: "payments",
+    branchOverride: true,
+    schema: z.int().min(5).max(1440),
+    defaultValue: 30,
+  }),
+  "payments.gatewaySettlementDays": define({
+    label: "Gateway settlement days",
+    description:
+      "PAY-07: a gateway payment not found in a settlement this many days after it was paid is flagged for follow-up.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(1).max(30),
+    defaultValue: 3,
   }),
   "display.logoFileId": define({
     label: "Customer display logo",

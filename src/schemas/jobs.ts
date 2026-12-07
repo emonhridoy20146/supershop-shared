@@ -39,6 +39,8 @@ export const JOB_NAMES = [
   "automation-run",
   "referral-qualify",
   "gift-card-expiry",
+  "payment-intent-expiry",
+  "payment-refunds",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

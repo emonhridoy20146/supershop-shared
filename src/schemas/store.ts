@@ -4,6 +4,7 @@
  * the client sends only what was chosen.
  */
 import { z } from "zod";
+import type { OrderOnlinePaymentDto } from "./online-payments";
 import { BD_DISTRICTS, BD_DIVISION_NAMES, divisionOfDistrict } from "../bd-address";
 import {
   bdMobileSchema,
@@ -290,6 +291,8 @@ export const CHECKOUT_PROBLEMS = [
   "pricing",
   /** ONL-21: the zone does not offer that speed. */
   "speed_unavailable",
+  /** ONL-14: the branch takes no online payment (no gateway set up). */
+  "online_payment_unavailable",
 ] as const;
 export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
 
@@ -340,6 +343,8 @@ export interface StoreOrderDto {
   readonly branch: { readonly id: string; readonly code: string; readonly name: string };
   readonly fulfilment: OrderFulfilment;
   readonly paymentMethod: OrderPaymentMethod;
+  /** ONL-14 (D-170): set for orders paid online, else null. Always set by the API. */
+  readonly onlinePayment?: OrderOnlinePaymentDto | null;
   readonly address: StoreAddress | null;
   readonly slotDate: string | null;
   readonly slot: { readonly startTime: string; readonly endTime: string } | null;

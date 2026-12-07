@@ -64,7 +64,10 @@ export function refundForReturn(input: {
   };
 }
 
-/** Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4). */
+/**
+ * Where refunded money goes. MFS and card payments are reversed by hand outside the system (§9.4);
+ * an online prepayment always goes back through its gateway (D-170).
+ */
 export type RefundChannel = "cash" | "store_credit" | "original_method" | "cod" | "gift_card";
 
 /**
@@ -208,7 +211,9 @@ export function planRefund(input: {
         ? "store_credit"
         : method === "gift_card"
           ? "gift_card"
-          : nonCashTo;
+          : method === "online"
+            ? "original_method"
+            : nonCashTo;
   // Cash on delivery not yet collected is simply asked for less; what was collected goes back
   // in cash.
   let codRoom = Math.max(0, input.codDuePaisa ?? 0);

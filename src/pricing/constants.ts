@@ -18,12 +18,15 @@ export const PAYMENT_METHODS = [
   "bank_points",
   /** ONL-07/08: an online order packed as a sale, paid to the rider at the door. */
   "cod",
+  /** ONL-14 (D-170): an online order paid at checkout through a gateway. */
+  "online",
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-/** Methods a counter (POS) may take: cash on delivery belongs to online orders only. */
+/** Methods a counter (POS) may take: cash on delivery and gateway prepayments belong to online orders only. */
 export const COUNTER_PAYMENT_METHODS = PAYMENT_METHODS.filter(
-  (method): method is Exclude<PaymentMethod, "cod"> => method !== "cod",
+  (method): method is Exclude<PaymentMethod, "cod" | "online"> =>
+    method !== "cod" && method !== "online",
 );
 
 export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
@@ -40,6 +43,7 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
   gift_card: "Gift card",
   bank_points: "Bank reward points",
   cod: "Cash on delivery",
+  online: "Paid online",
 };
 
 /** Mobile financial services: paid with a transaction id (POS-05). */

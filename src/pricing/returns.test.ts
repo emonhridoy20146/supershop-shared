@@ -90,6 +90,34 @@ describe("where a refund goes (docs/07 §8.6, §9.4, §9.5)", () => {
     });
   });
 
+  it("always sends an online prepayment back through its gateway (D-170)", () => {
+    const plan = planRefund({
+      refundPaisa: 50_000,
+      sale: {
+        netPaisa: 100_000,
+        payments: [
+          { method: "online" as const, amountPaisa: 80_000 },
+          { method: "cod" as const, amountPaisa: 20_000 },
+        ],
+        changePaisa: 0,
+        pointsRedeemed: 0,
+        pointsRedeemedValuePaisa: 0,
+      },
+      creditBalancePaisa: null,
+      codDuePaisa: 20_000,
+      nonCashRefundTo: "cash",
+    });
+    expect(plan.refunds).toEqual([
+      { againstMethod: "cod", to: "cod", amountPaisa: 10_000 },
+      { againstMethod: "online", to: "original_method", amountPaisa: 40_000 },
+    ]);
+    expect(plan).toMatchObject({
+      cashPaisa: 0,
+      originalMethodPaisa: 40_000,
+      codReductionPaisa: 10_000,
+    });
+  });
+
   it("gives redeemed points back in proportion and the rest by the original methods", () => {
     const sale = {
       netPaisa: 100_000,

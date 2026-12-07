@@ -47,6 +47,7 @@ export const SMS_TEMPLATE_KEYS = [
   "credit_statement",
   "order_delayed",
   "marketing_message",
+  "order_payment_link",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -126,6 +127,14 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "name", "order", "eta"],
     defaultBody:
       "{shop}: Sorry {name}, your order {order} is running late. We now expect it by {eta}.",
+  },
+  /** ONL-14 (D-170): an order keyed by staff, to be paid online. */
+  order_payment_link: {
+    label: "Pay for an order online",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "total", "link", "minutes"],
+    defaultBody:
+      "{shop}: Pay {total} for order {order} within {minutes} minutes: {link}",
   },
   marketing_message: {
     label: "Campaign and automation messages",

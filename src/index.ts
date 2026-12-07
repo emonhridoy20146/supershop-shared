@@ -73,6 +73,7 @@ export * from "./schemas/segments";
 export * from "./schemas/campaigns";
 export * from "./schemas/feedback";
 export * from "./schemas/stored-value";
+export * from "./schemas/online-payments";
 export * from "./schemas/integrations";
 export * from "./schemas/b2b";
 export * from "./schemas/analytics";

@@ -456,6 +456,8 @@ export const salePaymentInputSchema = z.union([
       .default(null),
     campaignCode: z.string().trim().toUpperCase().max(40).nullable().default(null),
     approvalId: approvalIdSchema,
+    /** POS-25 (D-170): the paid dynamic Bangla QR this payment is (method `bangla_qr`). */
+    intentId: idSchema.nullable().default(null),
   }),
   z.strictObject({
     id: idSchema.optional(),

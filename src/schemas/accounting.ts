@@ -133,6 +133,10 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // MKT-05 gift cards (D-169)
   "gift_card_liability",
   "gift_card_breakage",
+  // INT-01, PAY-07, ONL-14 online payments (D-170)
+  "gateway_clearing",
+  "order_prepayments",
+  "gateway_fees",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -155,6 +159,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "cod_receivable",
   },
   { code: "1140", name: "Card receipts", type: "asset", systemKey: "card_clearing" },
+  {
+    code: "1145",
+    name: "Online payment gateway receipts",
+    type: "asset",
+    systemKey: "gateway_clearing",
+  },
   {
     code: "1200",
     name: "Accounts receivable (baki)",
@@ -228,6 +238,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Gift cards outstanding",
     type: "liability",
     systemKey: "gift_card_liability",
+  },
+  {
+    code: "2320",
+    name: "Online order prepayments",
+    type: "liability",
+    systemKey: "order_prepayments",
   },
   { code: "2400", name: "Loans payable", type: "liability", systemKey: "loans_payable" },
   { code: "1250", name: "Advance tax paid", type: "asset", systemKey: "advance_tax" },
@@ -318,6 +334,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     type: "expense",
     systemKey: "rou_depreciation",
   },
+  { code: "6600", name: "Payment gateway charges", type: "expense", systemKey: "gateway_fees" },
   { code: "6800", name: "Fines and penalties", type: "expense", systemKey: "fines_penalties" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
 ];

@@ -3,6 +3,7 @@
  * events, storefront banners. Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
+import type { OrderOnlinePaymentDto } from "./online-payments";
 import {
   businessDateSchema,
   idSchema,
@@ -74,8 +75,11 @@ export const ORDER_SOURCE_LABELS: Readonly<Record<OrderSource, string>> = {
   facebook: "Facebook",
 };
 
-/** ONL-02, ONL-11: cash on delivery, or on the customer's approved credit account. */
-export const ORDER_PAYMENT_METHODS = ["cod", "credit"] as const;
+/**
+ * ONL-02, ONL-11, ONL-14: cash on delivery, on the customer's approved credit account, or paid
+ * online at checkout through a gateway (D-170).
+ */
+export const ORDER_PAYMENT_METHODS = ["cod", "credit", "online"] as const;
 export type OrderPaymentMethod = (typeof ORDER_PAYMENT_METHODS)[number];
 
 /** ONL-06: what happened to a line when it was picked. */
@@ -351,6 +355,8 @@ export interface OrderDto {
   readonly slot: { readonly startTime: string; readonly endTime: string } | null;
   readonly source: OrderSource;
   readonly paymentMethod: OrderPaymentMethod;
+  /** ONL-14 (D-170): set for orders paid online, else null. Always set by the API. */
+  readonly onlinePayment?: OrderOnlinePaymentDto | null;
   /** ONL-19. Always set by the API. */
   readonly substitutionPreference?: SubstitutionPreference;
   /** ONL-21. Always set by the API. */

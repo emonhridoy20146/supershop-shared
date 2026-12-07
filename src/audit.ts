@@ -107,6 +107,17 @@ export const AUDIT_ACTIONS = {
   "wallet.topped_up": "Topped up a customer wallet",
   "wallet.withdrawn": "Paid money out of a customer wallet",
   "wallet.adjusted": "Adjusted a customer wallet",
+  "payment_intent.created": "Started an online or QR payment",
+  "payment_intent.paid": "Received an online or QR payment",
+  "payment_intent.failed": "An online or QR payment failed",
+  "payment_intent.cancelled": "Cancelled an online or QR payment",
+  "payment_intent.expired": "An unpaid online or QR payment expired",
+  "payment_refund.requested": "Asked the gateway to refund a payment",
+  "payment_refund.succeeded": "The gateway refunded a payment",
+  "payment_refund.failed": "A gateway refund failed",
+  "payment_settlement.created": "Imported a gateway settlement",
+  "payment_settlement.posted": "Posted a gateway settlement",
+  "payment_settlement.cancelled": "Cancelled a gateway settlement",
   "automation.created": "Created an automation",
   "automation.updated": "Changed an automation",
   "feedback.recorded": "Recorded customer feedback",
@@ -668,6 +679,9 @@ export const AUDIT_ENTITY_TYPES = {
   gift_card: "Gift card",
   gift_card_batch: "Gift card batch",
   stored_value: "Gift card sale or wallet document",
+  payment_intent: "Online or QR payment",
+  payment_refund: "Gateway refund",
+  payment_settlement: "Gateway settlement",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

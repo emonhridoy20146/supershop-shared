@@ -474,6 +474,16 @@ export const BUSINESS_RULES = {
   GIFT_CARD_AMOUNT: "GIFT_CARD_AMOUNT",
   /** MKT-06: a top-up would take the wallet above `payments.walletMaxBalancePaisa`. */
   WALLET_LIMIT: "WALLET_LIMIT",
+  /** INT-01/02: the gateway or the branch's Bangla QR is not set up, or is switched off. */
+  PAYMENT_PROVIDER_UNAVAILABLE: "PAYMENT_PROVIDER_UNAVAILABLE",
+  /** POS-25: a Bangla QR payment must use a paid QR of this branch for exactly this amount. */
+  PAYMENT_INTENT_INVALID: "PAYMENT_INTENT_INVALID",
+  /** ONL-14: an order paid online cannot move on until its payment is in. */
+  ORDER_PAYMENT_PENDING: "ORDER_PAYMENT_PENDING",
+  /** INT-01: more would go back than is left unused on the payment. */
+  PAYMENT_REFUND_EXCEEDS: "PAYMENT_REFUND_EXCEEDS",
+  /** PAY-07: Σ lines − Σ fees ≠ net, or lines not ours while exceptions were not accepted. */
+  SETTLEMENT_MISMATCH: "SETTLEMENT_MISMATCH",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

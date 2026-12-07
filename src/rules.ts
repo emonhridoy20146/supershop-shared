@@ -79,6 +79,12 @@ export const BUSINESS_RULES = {
   FEATURE_DISABLED: "FEATURE_DISABLED",
   /** OPS-08: nothing can be changed while viewing the system as another user. */
   IMPERSONATION_READ_ONLY: "IMPERSONATION_READ_ONLY",
+  /** CAT-17 (D-186): a slot lies outside the fixture's bays or shelves. */
+  PLANOGRAM_SLOT_OUTSIDE: "PLANOGRAM_SLOT_OUTSIDE",
+  /** CAT-17 (D-186): goods sold by weight or volume need their shelf capacity entered. */
+  PLANOGRAM_CAPACITY_REQUIRED: "PLANOGRAM_CAPACITY_REQUIRED",
+  /** INT-06 (D-186): the branch has no shelf label feed (`display.eslEnabled` is off). */
+  ESL_DISABLED: "ESL_DISABLED",
   /** SVC-03 (D-182): a goodwill wallet credit above `sales.ticketGoodwillLimitPaisa` needs `wallet.adjust`. */
   GOODWILL_LIMIT: "GOODWILL_LIMIT",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",

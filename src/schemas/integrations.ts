@@ -65,5 +65,13 @@ export const MESSAGE_CHANNEL_LABELS: Readonly<Record<MessageChannel, string>> = 
   push: "Push notification",
   whatsapp: "WhatsApp",
 };
-export const MESSAGE_STATUSES = ["queued", "sent", "delivered", "read", "failed"] as const;
+/** `skipped`: not sent on purpose (no consent, channel not set up, budget used up) — D-166. */
+export const MESSAGE_STATUSES = [
+  "queued",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "skipped",
+] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];

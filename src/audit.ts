@@ -84,6 +84,9 @@ export const AUDIT_ACTIONS = {
   "task_template.updated": "Edited a recurring checklist",
   "comment.added": "Commented on a document",
   "comment.removed": "Removed a comment",
+  "consent.recorded": "Recorded a customer's consent or withdrawal",
+  "whatsapp_template.updated": "Mapped a message to a WhatsApp template",
+  "message.test_sent": "Sent a test message",
   "prescription.recorded": "Recorded a prescription",
   "prescription.cancelled": "Cancelled a prescription",
   "cold_unit.created": "Registered a chiller, freezer or cool box",
@@ -623,6 +626,9 @@ export const AUDIT_ENTITY_TYPES = {
   export: "Export",
   audit_log: "Audit log",
   system: "System",
+  consent: "Consent",
+  whatsapp_template: "WhatsApp template",
+  message: "Message",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

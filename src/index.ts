@@ -56,6 +56,7 @@ export * from "./schemas/sales";
 export * from "./pricing";
 export * from "./schemas/orders";
 export * from "./schemas/sms";
+export * from "./schemas/messaging";
 export * from "./schemas/store";
 export * from "./schemas/storefront";
 export * from "./schemas/supplier-portal";

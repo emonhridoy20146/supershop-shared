@@ -294,6 +294,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: false,
   }),
+  "sms.whatsappCostPaisa": define({
+    label: "Cost of one WhatsApp message",
+    description:
+      "Recorded against each WhatsApp message in the message log (what Meta charges per utility or marketing message).",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 0,
+  }),
+  "sms.privacyNoticeVersion": define({
+    label: "Current privacy notice version",
+    description:
+      "Stored with every consent the customer gives or withdraws, so you can show which notice they saw (CUS-07).",
+    group: "sms",
+    branchOverride: false,
+    schema: z.string().trim().min(1).max(40),
+    defaultValue: "1",
+  }),
   "credit.autoHold": define({
     label: "Put accounts on hold automatically",
     description:

@@ -181,6 +181,14 @@ export const AUDIT_ACTIONS = {
   "recall.opened": "Opened a product recall",
   "recall.customers_notified": "Told buyers about a product recall",
   "recall.closed": "Closed a product recall",
+  "api_key.issued": "Issued an API key",
+  "api_key.revoked": "Revoked an API key",
+  "webhook.created": "Added a webhook endpoint",
+  "webhook.updated": "Changed a webhook endpoint",
+  "webhook.secret_rotated": "Rotated a webhook signing secret",
+  "webhook.disabled": "A webhook endpoint was switched off after failed deliveries",
+  "webhook.redelivered": "Sent a webhook delivery again",
+  "webhook.tested": "Sent a test webhook",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -769,6 +777,8 @@ export const AUDIT_ENTITY_TYPES = {
   ticket: "Service ticket",
   warranty_service: "Warranty service job",
   recall: "Product recall",
+  api_key: "API key",
+  webhook: "Webhook endpoint",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

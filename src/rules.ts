@@ -75,6 +75,10 @@ export const BUSINESS_RULES = {
   BATCH_EXPIRED: "BATCH_EXPIRED",
   /** SVC-05 (D-182): the stock is under an open product recall and may not be sold or moved out. */
   BATCH_RECALLED: "BATCH_RECALLED",
+  /** OPS-05: the feature is switched off for this branch (feature flag). */
+  FEATURE_DISABLED: "FEATURE_DISABLED",
+  /** OPS-08: nothing can be changed while viewing the system as another user. */
+  IMPERSONATION_READ_ONLY: "IMPERSONATION_READ_ONLY",
   /** SVC-03 (D-182): a goodwill wallet credit above `sales.ticketGoodwillLimitPaisa` needs `wallet.adjust`. */
   GOODWILL_LIMIT: "GOODWILL_LIMIT",
   PRODUCT_BLOCKED: "PRODUCT_BLOCKED",

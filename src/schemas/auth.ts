@@ -231,6 +231,15 @@ export interface MeDto {
     readonly name: string;
     readonly phone: string | null;
   } | null;
+  /**
+   * OPS-08: set while a support user views the system as this user (show a permanent banner with
+   * a "Stop" button); everything is read-only meanwhile. Always set by the API.
+   */
+  readonly impersonation?: {
+    readonly id: string;
+    readonly by: { readonly id: string; readonly name: string };
+    readonly endsAt: string;
+  } | null;
 }
 
 /** Sign-in result. `token` is present only for desktop and mobile clients. */

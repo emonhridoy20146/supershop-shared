@@ -189,6 +189,9 @@ export const AUDIT_ACTIONS = {
   "webhook.disabled": "A webhook endpoint was switched off after failed deliveries",
   "webhook.redelivered": "Sent a webhook delivery again",
   "webhook.tested": "Sent a test webhook",
+  "feature_flag.updated": "Changed a feature flag",
+  "impersonation.started": "Started viewing the system as another user",
+  "impersonation.stopped": "Stopped viewing the system as another user",
   "analytics.refreshed": "Rebuilt the reporting store",
   "order.delivery_code_sent": "Sent the customer a new delivery code",
   "automation.created": "Created an automation",
@@ -779,6 +782,8 @@ export const AUDIT_ENTITY_TYPES = {
   recall: "Product recall",
   api_key: "API key",
   webhook: "Webhook endpoint",
+  feature_flag: "Feature flag",
+  impersonation: "View-as-user session",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

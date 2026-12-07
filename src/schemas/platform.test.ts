@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isAuditAction } from "../audit";
 import {
+  FEATURE_FLAG_KEYS,
+  isFeatureFlagKey,
+  setFeatureFlagBodySchema,
+  startImpersonationBodySchema,
   API_KEY_PATTERN,
   API_KEY_SCOPES,
   createApiKeyBodySchema,
@@ -41,5 +45,37 @@ describe("platform schemas (INT-05)", () => {
     expect(createWebhookBodySchema.safeParse({ ...hook, url: "ftp://x.example.com" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("feature flags and impersonation (OPS-05, OPS-08)", () => {
+  it("knows its flags and refuses a branch listed twice", () => {
+    expect(FEATURE_FLAG_KEYS).toContain("store.recommendations");
+    expect(isFeatureFlagKey("nope")).toBe(false);
+    const branch = { branchId: id, enabled: false };
+    expect(
+      setFeatureFlagBodySchema.safeParse({ enabled: true, branches: [branch, branch], note: "x" })
+        .success,
+    ).toBe(false);
+    expect(setFeatureFlagBodySchema.parse({ enabled: true, note: "Roll out" }).branches).toEqual(
+      [],
+    );
+  });
+
+  it("needs a real reason and caps the time", () => {
+    expect(
+      startImpersonationBodySchema.parse({ userId: id, reason: "Ticket TKT-1 cannot see stock" })
+        .minutes,
+    ).toBe(30);
+    expect(startImpersonationBodySchema.safeParse({ userId: id, reason: "help" }).success).toBe(
+      false,
+    );
+    expect(
+      startImpersonationBodySchema.safeParse({
+        userId: id,
+        reason: "a long enough one",
+        minutes: 90,
+      }).success,
+    ).toBe(false);
   });
 });

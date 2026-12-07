@@ -238,3 +238,155 @@ export interface WebhookDeliveryDto {
   readonly createdAt: string;
   readonly payload: unknown;
 }
+
+// ---------------------------------------------------------------------------------------------
+// OPS-05 (task 7.16, D-184): feature flags with per-branch rollout
+
+/**
+ * The flags the system knows. `api` flags are enforced by the server (a switched-off feature
+ * refuses with `FEATURE_DISABLED` or is left out); `client` flags only hide screens. Every flag
+ * starts at its default for the whole business; branches can be switched on or off one by one.
+ */
+export const FEATURE_FLAG_CATALOGUE = {
+  "store.recommendations": {
+    label: "Shop recommendations",
+    description:
+      "Personal 'buy again' and 'for you' sections and 'frequently bought together' in the web shop and app.",
+    defaultEnabled: true,
+    enforcedBy: "api",
+  },
+  "store.scheduledOrders": {
+    label: "Scheduled (repeat) orders",
+    description:
+      "Customers may set up new repeat orders from the shop (existing ones keep running).",
+    defaultEnabled: true,
+    enforcedBy: "api",
+  },
+  "pos.dynamicBanglaQr": {
+    label: "Dynamic Bangla QR at the till",
+    description: "The till shows a per-bill Bangla QR when the branch has a QR merchant set up.",
+    defaultEnabled: true,
+    enforcedBy: "api",
+  },
+  "web.analyticsWorkspace": {
+    label: "Analytics workspace",
+    description: "The self-service analytics workspace in the back office.",
+    defaultEnabled: true,
+    enforcedBy: "client",
+  },
+  "web.executiveDrilldown": {
+    label: "Executive drill-down",
+    description:
+      "Company → branch → category → SKU → invoice drill-down on the executive dashboard.",
+    defaultEnabled: true,
+    enforcedBy: "client",
+  },
+} as const satisfies Readonly<
+  Record<
+    string,
+    {
+      readonly label: string;
+      readonly description: string;
+      readonly defaultEnabled: boolean;
+      readonly enforcedBy: "api" | "client";
+    }
+  >
+>;
+export type FeatureFlagKey = keyof typeof FEATURE_FLAG_CATALOGUE;
+export const FEATURE_FLAG_KEYS = Object.keys(FEATURE_FLAG_CATALOGUE) as [
+  FeatureFlagKey,
+  ...FeatureFlagKey[],
+];
+export function isFeatureFlagKey(value: string): value is FeatureFlagKey {
+  return Object.hasOwn(FEATURE_FLAG_CATALOGUE, value);
+}
+
+export const featureFlagKeyParamSchema = z.strictObject({ key: z.enum(FEATURE_FLAG_KEYS) });
+
+/** Replaces the flag's business-wide state and its whole list of branch exceptions. */
+export const setFeatureFlagBodySchema = z
+  .strictObject({
+    enabled: z.boolean(),
+    branches: z
+      .array(z.strictObject({ branchId: idSchema, enabled: z.boolean() }))
+      .max(500)
+      .default([]),
+    note: textSchema(MAX_REASON),
+  })
+  .refine(
+    (body) => new Set(body.branches.map((branch) => branch.branchId)).size === body.branches.length,
+    { error: "List each branch once", path: ["branches"] },
+  );
+
+export interface FeatureFlagDto {
+  readonly key: FeatureFlagKey;
+  readonly label: string;
+  readonly description: string;
+  readonly enforcedBy: "api" | "client";
+  readonly defaultEnabled: boolean;
+  /** Business-wide state (the default until someone sets it). */
+  readonly enabled: boolean;
+  readonly branches: readonly {
+    readonly branch: { readonly id: string; readonly name: string };
+    readonly enabled: boolean;
+  }[];
+  readonly updatedBy: { readonly id: string; readonly name: string } | null;
+  readonly updatedAt: string | null;
+}
+
+/** Every flag's state for one branch (or business-wide): `GET /feature-flags/effective`. */
+export type EffectiveFeatureFlagsDto = Readonly<Record<FeatureFlagKey, boolean>>;
+
+export const effectiveFlagsQuerySchema = z.strictObject({ branchId: idSchema.optional() });
+
+// ---------------------------------------------------------------------------------------------
+// OPS-08 (task 7.16, D-184): "view as user" for support
+
+export const IMPERSONATION_END_REASONS = ["stopped", "expired", "signed_out"] as const;
+export type ImpersonationEndReason = (typeof IMPERSONATION_END_REASONS)[number];
+export const IMPERSONATION_END_REASON_LABELS: Readonly<Record<ImpersonationEndReason, string>> = {
+  stopped: "Stopped",
+  expired: "Time ran out",
+  signed_out: "Signed out",
+};
+
+const MIN_IMPERSONATION_MINUTES = 5;
+const MAX_IMPERSONATION_MINUTES = 60;
+const DEFAULT_IMPERSONATION_MINUTES = 30;
+const MIN_IMPERSONATION_REASON = 10;
+
+export const startImpersonationBodySchema = z.strictObject({
+  userId: idSchema,
+  /** Why (the support case): kept in the audit log and shown to the user. */
+  reason: textSchema(MAX_REASON, MIN_IMPERSONATION_REASON),
+  minutes: z
+    .int()
+    .min(MIN_IMPERSONATION_MINUTES)
+    .max(MAX_IMPERSONATION_MINUTES)
+    .default(DEFAULT_IMPERSONATION_MINUTES),
+});
+
+export const impersonationListQuerySchema = listQuerySchema({
+  sort: ["startedAt"],
+  defaultSort: "-startedAt",
+  filters: {
+    impersonatorId: idSchema.optional(),
+    targetUserId: idSchema.optional(),
+    active: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+  },
+});
+
+export interface ImpersonationDto {
+  readonly id: string;
+  readonly impersonator: { readonly id: string; readonly name: string };
+  readonly target: { readonly id: string; readonly name: string };
+  readonly reason: string;
+  readonly startedAt: string;
+  readonly endsAt: string;
+  readonly endedAt: string | null;
+  readonly endReason: ImpersonationEndReason | null;
+  readonly active: boolean;
+}

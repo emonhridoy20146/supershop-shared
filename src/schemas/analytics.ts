@@ -16,6 +16,8 @@ import {
   textSchema,
 } from "./common";
 import { yearMonthSchema } from "./finance";
+import type { MessageChannel } from "./integrations";
+import type { PromotionType } from "./promotions";
 import type { ReportColumnKind } from "./reports";
 import { ABC_CLASSES, type AbcClass } from "./warehouse";
 
@@ -1480,4 +1482,72 @@ export function commissionFor(rule: CommissionRule, amount: number): number {
           return sum + pay(end - tier.from, tier.rate);
         }, 0);
   return rule.capPaisa === null ? earned : Math.min(earned, rule.capPaisa);
+}
+
+// Promotion and campaign effectiveness (MKT-09; task 7.14 part 2b, D-179) ------------------------
+
+/** Days before a promotion starts that its products' normal sales are measured over. */
+export const PROMOTION_BASELINE_DAYS = 28;
+
+export const promotionEffectivenessQuerySchema = z
+  .strictObject({ ...periodQueryShape, promotionId: idSchema.optional() })
+  .superRefine(orderedPeriod);
+
+export interface PromotionEffectivenessRowDto {
+  readonly promotion: { readonly id: string; readonly name: string; readonly type: PromotionType };
+  /** The part of the period the promotion ran (up to today). */
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+  readonly bills: number;
+  readonly customers: number;
+  readonly discountPaisa: number;
+  /** Paid back by a supplier or brand. */
+  readonly fundedPaisa: number;
+  /** What the promotion cost the shop: discount less funding. */
+  readonly costPaisa: number;
+  /** Lines the promotion priced: kept quantity and net (VAT left out, returns netted). */
+  readonly qtyMilli: number;
+  readonly salesPaisa: number;
+  /** Null without `report.profit`. */
+  readonly marginPaisa: number | null;
+  /** All sales of the promoted products per day: before it started and while it ran. */
+  readonly baselineDailyMilli: number;
+  readonly dailyMilli: number;
+  readonly upliftBp: number | null;
+  /** Margin of the promoted products while it ran less their normal margin over as many days. */
+  readonly incrementalMarginPaisa: number | null;
+  readonly couponsIssued: number;
+  readonly couponsRedeemed: number;
+  readonly redemptionBp: number | null;
+}
+
+export const campaignEffectivenessQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    /** A recipient who buys within this many days of the message counts as a response. */
+    windowDays: z.coerce.number().int().min(1).max(60).default(14),
+  })
+  .superRefine(orderedPeriod);
+
+export interface CampaignEffectivenessRowDto {
+  readonly campaign: { readonly id: string; readonly name: string };
+  readonly channel: MessageChannel;
+  readonly launchedAt: string | null;
+  readonly sent: number;
+  readonly failed: number;
+  readonly costPaisa: number;
+  readonly couponsIssued: number;
+  readonly couponsRedeemed: number;
+  readonly redemptionBp: number | null;
+  /** Recipients who bought within the window after their message. */
+  readonly responders: number;
+  readonly responseBp: number | null;
+  /** What responders spent in their window (VAT included, returns netted). */
+  readonly revenuePaisa: number;
+  /** Discounts given on the campaign's coupons. */
+  readonly discountPaisa: number;
+  /** Revenue per taka of message cost and coupon discount, basis points (null when nothing spent). */
+  readonly revenuePerCostBp: number | null;
 }

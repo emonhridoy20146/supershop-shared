@@ -46,7 +46,8 @@ export const FISCAL_RECEIPT_STATUS_LABELS: Readonly<Record<FiscalReceiptStatus, 
   failed: "Failed — needs attention",
 };
 
-export const FISCAL_DOC_TYPES = ["sale", "return"] as const;
+/** A void is a same-day cancellation of a signed sale: it gets its own signed document. */
+export const FISCAL_DOC_TYPES = ["sale", "return", "void"] as const;
 export type FiscalDocType = (typeof FISCAL_DOC_TYPES)[number];
 
 /** Minutes before the next try after each failed attempt; after the last, the receipt fails. */
@@ -185,7 +186,7 @@ export interface FiscalDocument {
     readonly branchCode: string;
   };
   readonly buyer: { readonly name: string | null; readonly bin: string | null };
-  /** Returns: the sale they refund. */
+  /** Returns and voids: the invoice number of the sale they refer to. */
   readonly refersTo: string | null;
   readonly lines: readonly {
     readonly sku: string;

@@ -1283,3 +1283,169 @@ export interface JournalEntryDto {
   readonly totalPaisa: number;
   readonly lines: readonly JournalLineDto[];
 }
+
+// Cash-flow statement and cash forecast (FIN-07; task 7.14 part 2c, D-180) -----------------------
+
+/** Where a ledger account's cash movements belong (IAS 7); `cash` accounts are the cash itself. */
+export const CASH_FLOW_ACTIVITIES = ["operating", "investing", "financing"] as const;
+export type CashFlowActivity = (typeof CASH_FLOW_ACTIVITIES)[number];
+export const CASH_FLOW_ACTIVITY_LABELS: Readonly<Record<CashFlowActivity, string>> = {
+  operating: "Operating activities",
+  investing: "Investing activities",
+  financing: "Financing activities",
+};
+
+/**
+ * Each system account: cash and cash equivalents, or the activity whose cash it explains.
+ * Interest paid is operating (IAS 7 allows either; one choice, kept). Accounts the user adds
+ * follow their nearest system parent, else their type (equity: financing; the rest: operating).
+ */
+export const CASH_FLOW_CLASS: Readonly<Record<SystemAccountKey, CashFlowActivity | "cash">> = {
+  cash_tills: "cash",
+  cash_safe: "cash",
+  bank: "cash",
+  mfs_clearing: "cash",
+  card_clearing: "cash",
+  gateway_clearing: "cash",
+  cod_receivable: "operating",
+  accounts_receivable: "operating",
+  doubtful_debt_provision: "operating",
+  inventory: "operating",
+  input_vat: "operating",
+  supplier_advances: "operating",
+  staff_advances: "operating",
+  inter_branch: "operating",
+  accounts_payable: "operating",
+  output_vat: "operating",
+  store_credit: "operating",
+  capital: "financing",
+  drawings: "financing",
+  retained_earnings: "financing",
+  sales: "operating",
+  sales_returns: "operating",
+  cash_rounding: "operating",
+  other_income: "operating",
+  cogs: "operating",
+  input_vat_adjustments: "operating",
+  shrinkage: "operating",
+  loyalty_expense: "operating",
+  bad_debt: "operating",
+  doubtful_debt_expense: "operating",
+  rent: "operating",
+  salaries: "operating",
+  utilities: "operating",
+  general_expenses: "operating",
+  rebates_receivable: "operating",
+  supplier_income: "operating",
+  consignment_payable: "operating",
+  purchase_rebates: "operating",
+  intercompany_receivable: "financing",
+  intercompany_payable: "financing",
+  intercompany_sales: "operating",
+  fixed_assets: "investing",
+  accumulated_depreciation: "investing",
+  loans_payable: "financing",
+  depreciation: "operating",
+  loan_interest: "operating",
+  asset_disposal: "investing",
+  vds_payable: "operating",
+  tds_payable: "operating",
+  salaries_payable: "operating",
+  payroll_deductions: "operating",
+  salary_tax_payable: "operating",
+  rou_assets: "investing",
+  rou_accumulated_depreciation: "investing",
+  lease_liabilities: "financing",
+  lease_interest: "operating",
+  rou_depreciation: "operating",
+  fines_penalties: "operating",
+  advance_tax: "operating",
+  income_tax_payable: "operating",
+  gift_card_liability: "operating",
+  gift_card_breakage: "operating",
+  order_prepayments: "operating",
+  gateway_fees: "operating",
+  courier_charges: "operating",
+};
+
+export const cashFlowStatementQuerySchema = z
+  .strictObject({
+    from: businessDateSchema,
+    to: businessDateSchema,
+    branchId: idSchema.optional(),
+  })
+  .refine((query) => query.to >= query.from, {
+    path: ["to"],
+    error: "The period ends before it starts",
+  });
+
+export interface CashFlowLineDto {
+  readonly account: { readonly id: string; readonly code: string; readonly name: string };
+  readonly inflowPaisa: number;
+  readonly outflowPaisa: number;
+  readonly netPaisa: number;
+}
+
+export interface CashFlowStatementDto {
+  readonly from: string;
+  readonly to: string;
+  readonly openingPaisa: number;
+  readonly sections: readonly {
+    readonly activity: CashFlowActivity;
+    readonly lines: readonly CashFlowLineDto[];
+    readonly netPaisa: number;
+  }[];
+  readonly netChangePaisa: number;
+  readonly closingPaisa: number;
+  /** Opening + net change equals the cash accounts' closing balance. */
+  readonly reconciled: boolean;
+}
+
+export const CASH_FORECAST_SOURCES = [
+  "receivables",
+  "cheques_in",
+  "payables",
+  "cheques_out",
+  "loans",
+  "recurring_expenses",
+  "payroll",
+] as const;
+export type CashForecastSource = (typeof CASH_FORECAST_SOURCES)[number];
+export const CASH_FORECAST_SOURCE_LABELS: Readonly<Record<CashForecastSource, string>> = {
+  receivables: "Customer credit due",
+  cheques_in: "Cheques received, to clear",
+  payables: "Supplier bills due",
+  cheques_out: "Cheques issued, to clear",
+  loans: "Loan instalments",
+  recurring_expenses: "Recurring expenses",
+  payroll: "Payroll (last month's net pay)",
+};
+export const CASH_FORECAST_INFLOWS: readonly CashForecastSource[] = ["receivables", "cheques_in"];
+
+export const cashForecastQuerySchema = z.strictObject({
+  days: z.coerce.number().int().min(7).max(180).default(30),
+  bucket: z.enum(["day", "week"]).default("week"),
+  branchId: idSchema.optional(),
+});
+
+export interface CashForecastBucketDto {
+  readonly from: string;
+  readonly to: string;
+  readonly inflows: Readonly<Partial<Record<CashForecastSource, number>>>;
+  readonly outflows: Readonly<Partial<Record<CashForecastSource, number>>>;
+  readonly netPaisa: number;
+  readonly closingPaisa: number;
+}
+
+export interface CashForecastDto {
+  readonly asOf: string;
+  readonly days: number;
+  readonly openingPaisa: number;
+  readonly buckets: readonly CashForecastBucketDto[];
+  readonly closingPaisa: number;
+  /** The lowest closing balance of a bucket, and when. */
+  readonly lowest: { readonly date: string; readonly balancePaisa: number };
+  /** Already past due: counted on the first day. */
+  readonly overdueReceivablesPaisa: number;
+  readonly overduePayablesPaisa: number;
+}

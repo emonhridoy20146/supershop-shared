@@ -1037,6 +1037,10 @@ export const SERIAL_EVENTS = [
   "scrapped",
   "dispatched",
   "supplier_returned",
+  // SVC-04 (D-182): warranty service
+  "service_in",
+  "service_out",
+  "replaced",
 ] as const;
 export type SerialEvent = (typeof SERIAL_EVENTS)[number];
 

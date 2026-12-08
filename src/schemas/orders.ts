@@ -500,9 +500,9 @@ export interface OrderDto {
   /** ONL-17: the scheduled or recurring order that placed it. */
   readonly scheduleId?: string | null;
   /** ONL-27 (D-209): the bay a packed order waits in for its rider. Always set by the API. */
-  readonly bay?: string | null;
+  readonly bay: string | null;
   /** ONL-28 (D-209): the rider trip that carries it. Always set by the API. */
-  readonly trip?: {
+  readonly trip: {
     readonly id: string;
     readonly number: string;
     readonly status: RiderTripStatus;

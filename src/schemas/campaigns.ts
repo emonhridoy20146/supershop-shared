@@ -192,8 +192,22 @@ export interface CampaignMessageDto {
   readonly error: string | null;
   /** The message in the unified log (`GET /messages`). */
   readonly messageId: string | null;
+  /** NTF-06 (D-212): not sent before this (a second promotional message that day). */
+  readonly notBefore: string | null;
+  /**
+   * Why a queued message is waiting now: outside the promotional send window, or the one-a-day
+   * cap per customer; null when it is not held.
+   */
+  readonly heldBy: CampaignMessageHold | null;
   readonly sentAt: string | null;
 }
+
+export const CAMPAIGN_MESSAGE_HOLDS = ["window", "daily_cap"] as const;
+export type CampaignMessageHold = (typeof CAMPAIGN_MESSAGE_HOLDS)[number];
+export const CAMPAIGN_MESSAGE_HOLD_LABELS: Readonly<Record<CampaignMessageHold, string>> = {
+  window: "Waiting for the send window",
+  daily_cap: "Waiting: one promotional message a day",
+};
 
 // Automations (MKT-04) ---------------------------------------------------------------------------
 

@@ -85,7 +85,6 @@ export interface CreditMonthInvoiceDto {
 
 export interface CreditMonthInvoiceRunDto {
   readonly period: string;
+  /** Invoices issued by this run (accounts already invoiced for the month are left alone). */
   readonly issued: number;
-  /** Accounts of the chosen types with nothing on credit that month. */
-  readonly skipped: number;
 }

@@ -201,6 +201,16 @@ export const PERMISSION_GROUPS = [
           "Fetch an in-store screen's schedule and send its proof of play (a screen player, ADS-01)",
       },
       {
+        key: "ad_booking.view",
+        label: "See supplier ad bookings, sponsored products and their proof of play (ADS-01, 02)",
+      },
+      {
+        key: "ad_booking.manage",
+        label: "Draft, book and cancel supplier ads on screens and sponsored products (ADS-01)",
+        sensitive: true,
+        requires: ["ad_booking.view"],
+      },
+      {
         key: "promotion_funder.manage",
         label: "Keep the register of banks and MFS providers that fund promotions (PRC-15)",
         sensitive: true,
@@ -2203,6 +2213,8 @@ const MANAGER_PHASE7: readonly Permission[] = [
   "shelf_camera.report",
   // ADS-01 (D-223): in-store screen players
   "signage.play",
+  // ADS-01 (D-224): branches see the ads booked on their screens and store pages.
+  "ad_booking.view",
   // CRD-19 (D-201)
   "credit.transfer.verify",
   "customer.loyalty_enrol",
@@ -2284,8 +2296,15 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "investor.view",
     "investor.charge",
     "investor.settle",
+    // ADS-01 (D-224): accounts see what suppliers booked before billing them.
+    "ad_booking.view",
   ],
+  // ADS-01 (D-224): marketing sells and books supplier ads.
+  marketing: ["ad_booking.view", "ad_booking.manage"],
   category_manager: [
+    // ADS-01 (D-224): the buyer agrees ad spend with suppliers.
+    "ad_booking.view",
+    "ad_booking.manage",
     "task.view",
     // PUR-15 (D-194): the buyer sets budgets and pushes allocations.
     "otb.manage",
@@ -2325,6 +2344,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "analytics.view",
     "consumer_case.view",
     "investor.view",
+    "ad_booking.view",
   ],
 };
 

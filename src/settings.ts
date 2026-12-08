@@ -1778,6 +1778,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(5).max(1440),
     defaultValue: 30,
   }),
+  "online.sponsoredSlotsPerPage": define({
+    label: "Sponsored products per page",
+    description:
+      "The most sponsored products the storefront and app show in one search, category or home page; each is marked Sponsored (ADS-01).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(10),
+    defaultValue: 2,
+  }),
   "display.idleImageSeconds": define({
     label: "Seconds per picture",
     description: "How long each idle picture stays on the customer display.",

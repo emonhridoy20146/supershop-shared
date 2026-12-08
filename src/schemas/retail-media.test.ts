@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import {
+  adBookingIssues,
+  createAdBookingBodySchema,
+  recordAdEventsBodySchema,
+  updateAdBookingBodySchema,
+} from "./retail-media";
+
+const ID = (n: number) => `0190f0e0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+
+const display = {
+  id: ID(1),
+  supplierId: ID(2),
+  name: "Winter tea on the counters",
+  placement: "customer_display",
+  startsOn: "2026-12-10",
+  endsOn: "2026-12-31",
+  pricing: "flat",
+  amountPaisa: 5_000_000,
+  creatives: [{ id: ID(3), fileId: ID(4), durationSeconds: 10 }],
+};
+
+const sponsored = {
+  id: ID(5),
+  supplierId: ID(2),
+  name: "Rice in search",
+  placement: "sponsored_product",
+  startsOn: "2026-12-10",
+  endsOn: "2026-12-31",
+  pricing: "per_thousand",
+  amountPaisa: 1_000_000,
+  ratePerThousandPaisa: 20_000,
+  productIds: [ID(6)],
+  slots: ["search", "home"],
+  keywords: ["Rice", "chal"],
+};
+
+describe("createAdBookingBodySchema", () => {
+  it("fills the defaults of a display booking", () => {
+    const body = createAdBookingBodySchema.parse(display);
+    expect(body.branchIds).toEqual([]);
+    expect(body.priority).toBe(50);
+    expect(body.ratePerThousandPaisa).toBeNull();
+    expect(body.creatives[0]?.title).toBeNull();
+  });
+
+  it("lower-cases search words of a sponsored booking", () => {
+    expect(createAdBookingBodySchema.parse(sponsored).keywords).toEqual(["rice", "chal"]);
+  });
+
+  it("rejects an end before the start", () => {
+    const result = createAdBookingBodySchema.safeParse({ ...display, endsOn: "2026-12-01" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toContain("endsOn");
+  });
+
+  it("needs a rate for per-thousand pricing and none for a fixed fee", () => {
+    const noRate = createAdBookingBodySchema.safeParse({
+      ...sponsored,
+      ratePerThousandPaisa: null,
+    });
+    expect(noRate.error?.issues.map((issue) => issue.path.join("."))).toContain(
+      "ratePerThousandPaisa",
+    );
+    const flatRate = createAdBookingBodySchema.safeParse({ ...display, ratePerThousandPaisa: 100 });
+    expect(flatRate.success).toBe(false);
+  });
+
+  it("keeps pictures and products to their placements", () => {
+    const paths = (value: unknown) =>
+      createAdBookingBodySchema.safeParse(value).error?.issues.map((issue) => issue.path.join("."));
+    expect(paths({ ...display, creatives: [] })).toContain("creatives");
+    expect(paths({ ...display, productIds: [ID(6)] })).toContain("productIds");
+    expect(paths({ ...display, slots: ["home"] })).toContain("slots");
+    expect(paths({ ...sponsored, productIds: [] })).toContain("productIds");
+    expect(paths({ ...sponsored, slots: [] })).toContain("slots");
+    expect(paths({ ...sponsored, creatives: display.creatives })).toContain("creatives");
+  });
+
+  it("rejects a branch or product listed twice", () => {
+    expect(
+      createAdBookingBodySchema.safeParse({ ...display, branchIds: [ID(7), ID(7)] }).success,
+    ).toBe(false);
+    expect(
+      createAdBookingBodySchema.safeParse({ ...sponsored, productIds: [ID(6), ID(6)] }).success,
+    ).toBe(false);
+  });
+
+  it("limits a picture to 3–300 seconds", () => {
+    const short = { ...display, creatives: [{ ...display.creatives[0], durationSeconds: 2 }] };
+    expect(createAdBookingBodySchema.safeParse(short).success).toBe(false);
+  });
+});
+
+describe("adBookingIssues", () => {
+  it("finds nothing wrong in a consistent booking", () => {
+    expect(adBookingIssues(createAdBookingBodySchema.parse(sponsored))).toEqual([]);
+  });
+});
+
+describe("updateAdBookingBodySchema", () => {
+  it("needs at least one change", () => {
+    expect(updateAdBookingBodySchema.safeParse({}).success).toBe(false);
+    expect(updateAdBookingBodySchema.safeParse({ name: "New" }).success).toBe(true);
+  });
+});
+
+describe("recordAdEventsBodySchema", () => {
+  const event = {
+    id: ID(10),
+    bookingId: ID(5),
+    productId: ID(6),
+    branchId: ID(7),
+    slot: "search",
+    kind: "impression",
+    occurredAt: "2026-12-12T05:00:00.000Z",
+  };
+
+  it("accepts a batch of views and taps", () => {
+    expect(
+      recordAdEventsBodySchema.safeParse({
+        events: [event, { ...event, id: ID(11), kind: "click" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an event sent twice in one batch", () => {
+    expect(recordAdEventsBodySchema.safeParse({ events: [event, event] }).success).toBe(false);
+  });
+});

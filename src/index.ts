@@ -32,6 +32,7 @@ export * from "./schemas/order-proposals";
 export * from "./schemas/open-to-buy";
 export * from "./schemas/e-receipts";
 export * from "./schemas/display-ads";
+export * from "./schemas/retail-media";
 export * from "./schemas/privacy";
 export * from "./schemas/credit-review";
 export * from "./schemas/credit-month-invoices";

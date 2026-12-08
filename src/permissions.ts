@@ -574,6 +574,18 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["vat.view"],
       },
+      {
+        key: "vat_rate.approve_vat",
+        label: "Approve product VAT-rate changes as the VAT officer (AUTH-16)",
+        sensitive: true,
+        requires: ["vat.view"],
+      },
+      {
+        key: "vat_rate.approve_finance",
+        label: "Approve product VAT-rate changes as the finance head (AUTH-16)",
+        sensitive: true,
+        requires: ["vat.view"],
+      },
     ],
   },
   {
@@ -2041,6 +2053,8 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
   accountant: [
     "approval.view",
     "task.view",
+    // AUTH-16 (D-189): the finance head's half of a VAT-rate change.
+    "vat_rate.approve_finance",
     "payment_gateway.view",
     "payment_gateway.reconcile",
     "gift_card.view",
@@ -2061,7 +2075,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "recall.manage",
   ],
   call_centre_agent: ["ticket.view", "ticket.manage", "message.view", "feedback.view"],
-  vat_officer: ["business_customer.view"],
+  vat_officer: ["business_customer.view", "vat_rate.approve_vat"],
   compliance_officer: ["approval.view"],
   system_admin: ["api_key.manage", "webhook.manage", "feature_flag.manage"],
   warehouse: ["task.view", "courier.view", "courier.book"],

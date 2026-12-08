@@ -1256,6 +1256,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: true,
   }),
+  "sales.vatRateApproval": define({
+    label: "VAT-rate changes need a VAT officer and a finance head",
+    description:
+      "A product's VAT rate or exemption changes only through a request approved by two other people, one as VAT officer and one as finance head (AUTH-16).",
+    group: "sales",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
   "sales.fiscalBacklogAlertMinutes": define({
     label: "Alert when fiscal receipts wait longer than (minutes)",
     description:

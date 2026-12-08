@@ -87,6 +87,10 @@ export const BUSINESS_RULES = {
   ESL_DISABLED: "ESL_DISABLED",
   /** AUTH-16 (D-188): the person who made a change cannot approve it. */
   MAKER_CHECKER: "MAKER_CHECKER",
+  /** AUTH-16 (D-189): a VAT-rate change goes through a jointly approved request. */
+  VAT_RATE_APPROVAL: "VAT_RATE_APPROVAL",
+  /** AUTH-16 (D-189): the two approvals of a VAT-rate change come from two different people. */
+  JOINT_APPROVAL: "JOINT_APPROVAL",
   /** VAT-18 (D-187): the signed result is for a different document than the receipt holds. */
   FISCAL_PAYLOAD_MISMATCH: "FISCAL_PAYLOAD_MISMATCH",
   /** VAT-18 (D-187): the PKI key cannot sign (unreadable, encrypted or not a private key). */

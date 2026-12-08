@@ -195,6 +195,18 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["promotion.view"],
       },
+      {
+        key: "funder_claim.manage",
+        label: "Generate claims on promotion funders and record what they pay (PRC-15)",
+        sensitive: true,
+        requires: ["promotion.view"],
+      },
+      {
+        key: "funder_claim.write_off",
+        label: "Close a funder claim and write off what was not paid (PRC-15)",
+        sensitive: true,
+        requires: ["funder_claim.manage"],
+      },
       { key: "coupon.manage", label: "Create and edit coupons", requires: ["promotion.view"] },
     ],
   },
@@ -2013,6 +2025,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
  */
 const MANAGER_PHASE7: readonly Permission[] = [
   "promotion_funder.manage",
+  "funder_claim.manage",
   "approval.view",
   "task.view",
   "task.manage",
@@ -2062,6 +2075,10 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "task.view",
     // AUTH-16 (D-189): the finance head's half of a VAT-rate change.
     "vat_rate.approve_finance",
+    // PRC-15 (D-192): funder claims are collected and written off by accounts.
+    "promotion.view",
+    "funder_claim.manage",
+    "funder_claim.write_off",
     "payment_gateway.view",
     "payment_gateway.reconcile",
     "gift_card.view",

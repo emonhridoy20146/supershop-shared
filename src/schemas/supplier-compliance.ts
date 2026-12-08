@@ -58,6 +58,7 @@ export const CLAIM_DEDUCTION_CATEGORY: Readonly<Record<string, DeductionCategory
   short_supply: "return_claim",
   price_difference: "price_difference",
   other: "other",
+  promotion_funding: "promotion_share",
 };
 
 export const deductionsQuerySchema = z

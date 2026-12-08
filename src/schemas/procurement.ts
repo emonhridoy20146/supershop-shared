@@ -59,6 +59,16 @@ export const SUPPLIER_CLAIM_TYPES = [
   "short_supply",
   "price_difference",
   "other",
+  /** PRC-19 (D-192): a supplier's or brand's share of promotions, raised from a funder claim. */
+  "promotion_funding",
+] as const;
+/** The types staff raise by hand; promotion funding comes only from a funder claim. */
+export const MANUAL_SUPPLIER_CLAIM_TYPES = [
+  "damage",
+  "expiry",
+  "short_supply",
+  "price_difference",
+  "other",
 ] as const;
 export type SupplierClaimType = (typeof SUPPLIER_CLAIM_TYPES)[number];
 export const SUPPLIER_CLAIM_STATUSES = ["raised", "accepted", "rejected", "settled"] as const;
@@ -638,7 +648,7 @@ export interface AccrualRunDto {
 export const createSupplierClaimBodySchema = z.strictObject({
   id: idSchema,
   supplierId: idSchema,
-  type: z.enum(SUPPLIER_CLAIM_TYPES),
+  type: z.enum(MANUAL_SUPPLIER_CLAIM_TYPES),
   /** The document it is about, if any. */
   refType: z.enum(["goods_receipt", "purchase_return", "shipment"]).nullable().default(null),
   refId: idSchema.nullable().default(null),

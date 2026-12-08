@@ -144,6 +144,12 @@ export const BUSINESS_RULES = {
   COUPON_PROMOTION: "COUPON_PROMOTION",
   /** A funder must be a known supplier or brand (PRC-19). */
   FUNDER_UNKNOWN: "FUNDER_UNKNOWN",
+  /** PRC-15 (D-192): nothing funded is left unclaimed for that funder, branch and period. */
+  FUNDER_CLAIM_EMPTY: "FUNDER_CLAIM_EMPTY",
+  /** PRC-15 (D-192): a claim covers closed days only (it ends before today). */
+  FUNDER_CLAIM_PERIOD_OPEN: "FUNDER_CLAIM_PERIOD_OPEN",
+  /** PRC-15 (D-192): more received than the claim still has outstanding. */
+  FUNDER_CLAIM_OVERPAID: "FUNDER_CLAIM_OVERPAID",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

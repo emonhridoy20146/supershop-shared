@@ -76,8 +76,11 @@ export const PAYMENT_INTENT_PROVIDER_LABELS: Readonly<Record<PaymentIntentProvid
   bangla_qr: "Bangla QR",
 };
 
-/** What the money is for: a bill at the counter, or an online order paid at checkout. */
-export const PAYMENT_INTENT_PURPOSES = ["pos_sale", "online_order"] as const;
+/**
+ * What the money is for: a bill at the counter, an online order paid at checkout, or a credit
+ * customer's dues paid from far away (CRD-19, D-201).
+ */
+export const PAYMENT_INTENT_PURPOSES = ["pos_sale", "online_order", "credit_repayment"] as const;
 export type PaymentIntentPurpose = (typeof PAYMENT_INTENT_PURPOSES)[number];
 
 /** How a payment was found paid: the provider told us, we asked it, or a cashier confirmed it. */
@@ -109,6 +112,8 @@ export const PAYMENT_REFUND_REASONS = [
   "duplicate",
   "wrong_amount",
   "manual",
+  // CRD-19 (D-201): a repayment larger than the dues when it arrived.
+  "overpaid",
 ] as const;
 export type PaymentRefundReason = (typeof PAYMENT_REFUND_REASONS)[number];
 export const PAYMENT_REFUND_REASON_LABELS: Readonly<Record<PaymentRefundReason, string>> = {
@@ -118,6 +123,7 @@ export const PAYMENT_REFUND_REASON_LABELS: Readonly<Record<PaymentRefundReason, 
   duplicate: "Paid twice",
   wrong_amount: "Paid a different amount than asked",
   manual: "Refunded by staff",
+  overpaid: "Paid more than was owed",
 };
 
 /** The Bangla QR merchant account a branch's dynamic QR codes pay into (INT-02). */

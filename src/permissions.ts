@@ -496,6 +496,12 @@ export const PERMISSION_GROUPS = [
       },
       { key: "credit.collect", label: "Receive customer payments and allocate them to invoices" },
       {
+        key: "credit.transfer.verify",
+        label: "Verify or reject customers' bank transfer claims for their dues",
+        sensitive: true,
+        requires: ["credit.view"],
+      },
+      {
         key: "credit.write_off",
         label: "Write off bad debt",
         sensitive: true,
@@ -2054,6 +2060,8 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
  * exactly the manager's additions so both keep the same defaults.
  */
 const MANAGER_PHASE7: readonly Permission[] = [
+  // CRD-19 (D-201)
+  "credit.transfer.verify",
   "customer.loyalty_enrol",
   "promotion_funder.manage",
   "funder_claim.manage",

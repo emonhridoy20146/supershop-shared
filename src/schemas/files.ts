@@ -11,6 +11,7 @@ export const FILE_PURPOSES = [
   "supplier_document",
   "employee_document",
   "delivery_proof",
+  "transfer_slip",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -86,6 +87,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     maxBytes: 5 * MB,
     accept: ["image/jpeg", "image/png", "image/webp"],
     visibility: "public",
+  },
+  /** CRD-19 (D-201): a customer's bank transfer receipt sent with a repayment claim. */
+  transfer_slip: {
+    label: "Bank transfer receipt",
+    maxBytes: 5 * MB,
+    accept: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+    visibility: "private",
   },
 };
 

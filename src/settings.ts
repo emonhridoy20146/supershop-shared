@@ -20,6 +20,7 @@ import {
 import { DELIVERY_PROOF_MODES } from "./schemas/orders";
 import { CREDIT_ACCOUNT_TYPES } from "./schemas/customers";
 import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
+import { repaymentBankAccountSchema, type RepaymentBankAccount } from "./schemas/credit-repayments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
@@ -32,6 +33,8 @@ import {
   forecastingConfigSchema,
 } from "./schemas/analytics";
 
+/** ৳100,000: the highest "least repayment" that can be set. */
+const MAX_REPAYMENT_MIN_PAISA = 10_000_000;
 export type SettingGroup =
   | "sales"
   | "credit"
@@ -458,6 +461,33 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(3).max(24),
     defaultValue: 6,
+  }),
+  "credit.remoteRepayment": define({
+    label: "Customers can pay dues online",
+    description:
+      "From the statement link and the app, credit customers pay by bKash, Nagad, card or Bangla QR, or send a bank transfer claim (CRD-19).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "credit.repaymentMinPaisa": define({
+    label: "Least online repayment",
+    description:
+      "The smallest amount a customer can pay online at once; the whole balance when it is less (CRD-19).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.int().min(1).max(MAX_REPAYMENT_MIN_PAISA),
+    defaultValue: 10_000,
+  }),
+  "credit.repaymentBankAccount": define({
+    label: "Bank account for dues transfers",
+    description:
+      "Shown to credit customers who pay by bank transfer; they send the transfer reference for staff to verify. Empty: bank transfers are not offered (CRD-19).",
+    group: "credit",
+    branchOverride: false,
+    schema: repaymentBankAccountSchema.nullable(),
+    defaultValue: null as RepaymentBankAccount | null,
   }),
   "credit.monthInvoiceAccountTypes": define({
     label: "Monthly consolidated invoice for",

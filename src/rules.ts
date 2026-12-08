@@ -166,6 +166,8 @@ export const BUSINESS_RULES = {
   GUARDIAN_CONSENT_REQUIRED: "GUARDIAN_CONSENT_REQUIRED",
   /** CRD-23 (D-199): the month has not ended, or it has no credit sales for the customer. */
   CREDIT_MONTH_INVOICE_INVALID: "CREDIT_MONTH_INVOICE_INVALID",
+  /** CRD-19 (D-201): remote repayment is off, nothing is owed, or the amount is outside the limits. */
+  CREDIT_REPAYMENT_INVALID: "CREDIT_REPAYMENT_INVALID",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

@@ -154,6 +154,10 @@ export const BUSINESS_RULES = {
   ORDER_PROPOSAL_PENDING: "ORDER_PROPOSAL_PENDING",
   /** PUR-14 (D-193): no accepted line with a supplier and a quantity is left to order. */
   ORDER_PROPOSAL_EMPTY: "ORDER_PROPOSAL_EMPTY",
+  /** PUR-15 (D-194): the order would take a month's open-to-buy budget past its limit. */
+  OTB_EXCEEDED: "OTB_EXCEEDED",
+  /** PUR-15 (D-194): the warehouse does not hold what the allocation plan sends out. */
+  ALLOCATION_SHORT: "ALLOCATION_SHORT",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

@@ -741,6 +741,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(180),
     defaultValue: 7,
   }),
+  "purchasing.otbControl": define({
+    label: "Open-to-buy control",
+    description:
+      "Approving a purchase order past an open-to-buy budget: block (only someone allowed to override, who confirms it), warn (confirm to approve) or off (PUR-15).",
+    group: "purchasing",
+    branchOverride: false,
+    schema: z.enum(["block", "warn", "off"]),
+    defaultValue: "block",
+  }),
   "purchasing.safetyStockDays": define({
     label: "Safety stock (days of sales)",
     description:

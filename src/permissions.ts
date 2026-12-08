@@ -239,6 +239,24 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["po.view"],
       },
+      {
+        key: "otb.manage",
+        label: "Set open-to-buy budgets (PUR-15)",
+        sensitive: true,
+        requires: ["po.view"],
+      },
+      {
+        key: "otb.override",
+        label: "Approve a purchase order past an open-to-buy budget (PUR-15)",
+        sensitive: true,
+        requires: ["po.approve"],
+      },
+      {
+        key: "allocation.manage",
+        label: "Plan and release allocations from a warehouse to branches (PUR-15)",
+        sensitive: true,
+        requires: ["po.view"],
+      },
       { key: "po.cancel", label: "Cancel purchase orders", requires: ["po.view"] },
       {
         key: "po.share",
@@ -2026,6 +2044,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
 const MANAGER_PHASE7: readonly Permission[] = [
   "promotion_funder.manage",
   "funder_claim.manage",
+  "otb.manage",
   "approval.view",
   "task.view",
   "task.manage",
@@ -2079,6 +2098,8 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "promotion.view",
     "funder_claim.manage",
     "funder_claim.write_off",
+    // PUR-15 (D-194): accounts keep the open-to-buy budgets.
+    "otb.manage",
     "payment_gateway.view",
     "payment_gateway.reconcile",
     "gift_card.view",
@@ -2090,6 +2111,9 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
   ],
   category_manager: [
     "task.view",
+    // PUR-15 (D-194): the buyer sets budgets and pushes allocations.
+    "otb.manage",
+    "allocation.manage",
     "analytics.view",
     "forecast.view",
     "forecast.manage",

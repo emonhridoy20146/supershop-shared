@@ -92,6 +92,13 @@ export const BUSINESS_RULES = {
   SHELF_CAMERA_INACTIVE: "SHELF_CAMERA_INACTIVE",
   /** INT-17: the finding is already fixed, cleared or dismissed. */
   SHELF_FINDING_CLOSED: "SHELF_FINDING_CLOSED",
+  /** SVC-06 (D-219): an online complaint cannot be resolved before the customer has a reply. */
+  TICKET_REPLY_REQUIRED: "TICKET_REPLY_REQUIRED",
+  /** SVC-08 (D-219): a recall closes only once the authority and public notices are recorded. */
+  RECALL_NOTICES_MISSING: "RECALL_NOTICES_MISSING",
+  /** SVC-07 (D-219): the consumer case is already decided, or not yet decided for a payment. */
+  CONSUMER_CASE_CLOSED: "CONSUMER_CASE_CLOSED",
+  CONSUMER_CASE_NOT_DECIDED: "CONSUMER_CASE_NOT_DECIDED",
   /** AUTH-16 (D-188): the person who made a change cannot approve it. */
   MAKER_CHECKER: "MAKER_CHECKER",
   /** AUTH-16 (D-189): a VAT-rate change goes through a jointly approved request. */

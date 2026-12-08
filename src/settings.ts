@@ -32,7 +32,11 @@ import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
-import { DEFAULT_TICKET_SLA, ticketSlaSchema } from "./schemas/service";
+import {
+  DEFAULT_TICKET_SLA,
+  STATUTORY_RESPONSE_MAX_HOURS,
+  ticketSlaSchema,
+} from "./schemas/service";
 import { DEFAULT_DARK_STORE_SLA, darkStoreSlaSchema } from "./schemas/dark-store";
 import { RIDER_TRIP_MAX_STOPS } from "./schemas/rider-trips";
 import { DEFAULT_PROMO_SEND_WINDOW, sendWindowSchema } from "./schemas/send-window";
@@ -1369,6 +1373,42 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: ticketSlaSchema,
     defaultValue: DEFAULT_TICKET_SLA,
+  }),
+  "sales.onlineComplaintResponseHours": define({
+    label: "Online complaint reply deadline (hours)",
+    description:
+      "SVC-06 (D-219): an online complaint (storefront, app, WhatsApp, e-mail, SMS, or about an online order) must have a reply within this many hours. The law allows at most 72; a shorter time is stricter.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(1).max(STATUTORY_RESPONSE_MAX_HOURS),
+    defaultValue: STATUTORY_RESPONSE_MAX_HOURS,
+  }),
+  "sales.onlineComplaintWarnHours": define({
+    label: "Online complaint warning (hours before)",
+    description:
+      "SVC-06: customer service and the branch manager are warned this many hours before an online complaint's reply deadline.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(1).max(STATUTORY_RESPONSE_MAX_HOURS),
+    defaultValue: 24,
+  }),
+  "sales.recallAuthorityNoticeHours": define({
+    label: "Recall: tell the authority within (hours)",
+    description:
+      "SVC-08 (D-219): the regulator (BFSA, BSTI, DGDA …) must be told about a recall within this many hours of opening it; managers are alerted when it is late.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.int().min(1).max(STATUTORY_RESPONSE_MAX_HOURS),
+    defaultValue: 24,
+  }),
+  "sales.recallCloseNeedsNotices": define({
+    label: "Recall needs authority and public notices to close",
+    description:
+      "SVC-08: a recall cannot be closed until both the authority notice and the public notice are recorded.",
+    group: "sales",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
   }),
   "sales.ticketGoodwillLimitPaisa": define({
     label: "Goodwill wallet credit without approval",

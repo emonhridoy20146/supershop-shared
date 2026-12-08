@@ -58,6 +58,7 @@ export const JOB_NAMES = [
   "assortment-classes",
   "kpi-alerts",
   "ticket-sla",
+  "service-deadlines",
   "webhook-deliver",
   "edi-deliver",
   "address-geocode",

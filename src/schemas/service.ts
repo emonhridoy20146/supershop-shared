@@ -8,7 +8,10 @@ import { paisa } from "../money";
 import {
   businessDateSchema,
   idSchema,
+  instantSchema,
+  isOrderedDateRange,
   listQuerySchema,
+  ORDERED_RANGE_ERROR,
   nonNegativePaisaSchema,
   nullableTextSchema,
   positivePaisaSchema,
@@ -116,6 +119,32 @@ export const RECALL_STATUS_LABELS: Readonly<Record<RecallStatus, string>> = {
 
 /** Channels a customer uses to open a ticket themselves. */
 export const CUSTOMER_TICKET_CHANNELS = ["storefront", "app"] as const;
+
+/**
+ * SVC-06 (D-219): channels whose complaints are online complaints under the statutory response
+ * deadline (as is any ticket about an online order). The stricter reading of the Digital
+ * Commerce guidelines: every remote written channel counts.
+ */
+export const ONLINE_COMPLAINT_CHANNELS = [
+  "storefront",
+  "app",
+  "whatsapp",
+  "email",
+  "sms",
+] as const satisfies readonly TicketChannel[];
+/** The law's longest time to the first response to an online complaint. */
+export const STATUTORY_RESPONSE_MAX_HOURS = 72;
+
+/** True when the ticket falls under the statutory response deadline. */
+export function isOnlineComplaint(ticket: {
+  readonly channel: TicketChannel;
+  readonly orderId: string | null;
+}): boolean {
+  return (
+    ticket.orderId !== null ||
+    (ONLINE_COMPLAINT_CHANNELS as readonly TicketChannel[]).includes(ticket.channel)
+  );
+}
 
 // SLA (SVC-02) ----------------------------------------------------------------------------------
 
@@ -308,6 +337,8 @@ export const ticketActionBodySchema = z
   );
 
 const TICKET_QUEUES = ["mine", "unassigned", "overdue", "open"] as const;
+/** SVC-06: `any` online complaints; `due` still waiting for a first reply; `breached` late. */
+export const TICKET_STATUTORY_FILTERS = ["any", "due", "breached"] as const;
 export const ticketListQuerySchema = listQuerySchema({
   sort: ["createdAt", "resolutionDueAt", "priority", "number"],
   defaultSort: "-createdAt",
@@ -321,6 +352,7 @@ export const ticketListQuerySchema = listQuerySchema({
     customerId: idSchema.optional(),
     /** `open` = not resolved or closed; `overdue` = an SLA timer has run out. */
     queue: z.enum(TICKET_QUEUES).optional(),
+    statutory: z.enum(TICKET_STATUTORY_FILTERS).optional(),
   },
 });
 
@@ -360,6 +392,15 @@ export interface TicketSlaDto {
   readonly resolutionBreached: boolean;
 }
 
+/** SVC-06: the statutory first-response deadline of an online complaint (never paused). */
+export interface TicketStatutoryDto {
+  readonly dueAt: string;
+  readonly respondedAt: string | null;
+  /** Answered after the deadline, or still unanswered past it. */
+  readonly breached: boolean;
+  readonly warnedAt: string | null;
+}
+
 export interface TicketDto {
   readonly id: string;
   readonly number: string;
@@ -380,6 +421,8 @@ export interface TicketDto {
   readonly serial: { readonly id: string; readonly serialNo: string } | null;
   readonly assignedTo: Named | null;
   readonly sla: TicketSlaDto;
+  /** Null when the ticket is not an online complaint. */
+  readonly statutory: TicketStatutoryDto | null;
   readonly resolutionCode: TicketResolution | null;
   readonly resolutionNote: string | null;
   readonly resolvedAt: string | null;
@@ -626,6 +669,11 @@ export interface RecallDto {
   readonly closedBy: Named | null;
   readonly closedAt: string | null;
   readonly closeNote: string | null;
+  /** SVC-08: when the authority must have been told by (`sales.recallAuthorityNoticeHours`). */
+  readonly authorityNoticeDueAt: string;
+  readonly authorityNotified: boolean;
+  readonly publicNoticeGiven: boolean;
+  readonly disclosures: readonly RecallDisclosureDto[];
 }
 
 export interface RecallSaleDto {
@@ -646,4 +694,125 @@ export interface RecallNotifyResultDto {
   readonly unreachable: number;
   /** Still to send (call again). */
   readonly remaining: number;
+}
+
+// Statutory complaint report (SVC-06) -------------------------------------------------------------
+
+export const statutoryComplaintReportQuerySchema = z
+  .strictObject({
+    branchId: idSchema.optional(),
+    from: businessDateSchema,
+    to: businessDateSchema,
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface StatutoryComplaintCountsDto {
+  readonly received: number;
+  readonly answeredInTime: number;
+  readonly answeredLate: number;
+  /** Not answered yet and not yet due. */
+  readonly waiting: number;
+  /** Not answered and past the deadline. */
+  readonly overdue: number;
+  /** Answered in time ÷ (all but waiting), basis points; null when none counted. */
+  readonly complianceBp: number | null;
+  readonly medianResponseMinutes: number | null;
+}
+
+export interface StatutoryComplaintReportDto extends StatutoryComplaintCountsDto {
+  readonly from: string;
+  readonly to: string;
+  readonly responseHours: number;
+  readonly branches: readonly (StatutoryComplaintCountsDto & { readonly branch: Named })[];
+}
+
+// Recall notices to the authority and the public (SVC-08) -----------------------------------------
+
+export const RECALL_DISCLOSURE_KINDS = ["authority", "public"] as const;
+export type RecallDisclosureKind = (typeof RECALL_DISCLOSURE_KINDS)[number];
+
+/** Bodies a recall is reported to: food safety, standards, drugs, consumer rights. */
+export const RECALL_AUTHORITIES = ["bfsa", "bsti", "dgda", "dncrp", "other"] as const;
+export type RecallAuthority = (typeof RECALL_AUTHORITIES)[number];
+export const RECALL_AUTHORITY_LABELS: Readonly<Record<RecallAuthority, string>> = {
+  bfsa: "Bangladesh Food Safety Authority",
+  bsti: "Bangladesh Standards and Testing Institution",
+  dgda: "Directorate General of Drug Administration",
+  dncrp: "Directorate of National Consumer Rights Protection",
+  other: "Other authority",
+};
+
+export const RECALL_AUTHORITY_METHODS = [
+  "letter",
+  "email",
+  "portal",
+  "phone",
+  "in_person",
+] as const;
+export type RecallAuthorityMethod = (typeof RECALL_AUTHORITY_METHODS)[number];
+
+export const RECALL_PUBLIC_CHANNELS = [
+  "newspaper",
+  "website",
+  "in_store",
+  "social_media",
+  "sms_broadcast",
+  "press_release",
+  "other",
+] as const;
+export type RecallPublicChannel = (typeof RECALL_PUBLIC_CHANNELS)[number];
+export const RECALL_PUBLIC_CHANNEL_LABELS: Readonly<Record<RecallPublicChannel, string>> = {
+  newspaper: "Newspaper",
+  website: "Website",
+  in_store: "Notice in the shops",
+  social_media: "Social media",
+  sms_broadcast: "SMS to all customers",
+  press_release: "Press release",
+  other: "Other",
+};
+
+const MAX_DISCLOSURE_FILES = 10;
+
+export const recallDisclosureBodySchema = z
+  .strictObject({
+    id: idSchema,
+    kind: z.enum(RECALL_DISCLOSURE_KINDS),
+    /** Authority notices: who was told and how. */
+    authority: z.enum(RECALL_AUTHORITIES).nullable().default(null),
+    method: z.enum(RECALL_AUTHORITY_METHODS).nullable().default(null),
+    /** Public notices: where it was published. */
+    channel: z.enum(RECALL_PUBLIC_CHANNELS).nullable().default(null),
+    /** The office, officer or publication. */
+    recipient: textSchema(200),
+    /** Letter number, e-mail id, portal reference or the notice's link. */
+    reference: nullableTextSchema(300).default(null),
+    madeAt: instantSchema,
+    summary: textSchema(2000),
+    fileIds: z.array(idSchema).max(MAX_DISCLOSURE_FILES).default([]),
+  })
+  .refine(
+    (body) =>
+      body.kind === "authority"
+        ? body.authority !== null && body.method !== null && body.channel === null
+        : body.channel !== null && body.authority === null && body.method === null,
+    {
+      error: "An authority notice names the authority and how; a public notice where it ran",
+      path: ["kind"],
+    },
+  );
+export type RecallDisclosureBody = z.output<typeof recallDisclosureBodySchema>;
+
+export interface RecallDisclosureDto {
+  readonly id: string;
+  readonly kind: RecallDisclosureKind;
+  readonly authority: RecallAuthority | null;
+  readonly method: RecallAuthorityMethod | null;
+  readonly channel: RecallPublicChannel | null;
+  readonly recipient: string;
+  readonly reference: string | null;
+  readonly madeAt: string;
+  readonly summary: string;
+  readonly fileIds: readonly string[];
+  readonly createdBy: Named;
+  readonly createdAt: string;
 }

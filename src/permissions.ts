@@ -1394,6 +1394,16 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["product.view"],
       },
+      {
+        key: "consumer_case.view",
+        label: "See consumer-rights (DNCRP) cases against the business (SVC-07)",
+      },
+      {
+        key: "consumer_case.manage",
+        label: "Log consumer-rights cases, replies, hearings, decisions and payments (SVC-07)",
+        sensitive: true,
+        requires: ["consumer_case.view"],
+      },
     ],
   },
   {
@@ -2171,6 +2181,9 @@ const MANAGER_PHASE7: readonly Permission[] = [
   "kpi.view",
   "ticket.view",
   "ticket.manage",
+  // SVC-07 (D-219)
+  "consumer_case.view",
+  "consumer_case.manage",
 ];
 
 const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
@@ -2229,7 +2242,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
   ],
   call_centre_agent: ["ticket.view", "ticket.manage", "message.view", "feedback.view"],
   vat_officer: ["business_customer.view", "vat_rate.approve_vat"],
-  compliance_officer: ["approval.view"],
+  compliance_officer: ["approval.view", "consumer_case.view"],
   system_admin: [
     "api_key.manage",
     "webhook.manage",
@@ -2248,6 +2261,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "business_customer.view",
     "commission.view",
     "analytics.view",
+    "consumer_case.view",
   ],
 };
 

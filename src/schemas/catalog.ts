@@ -53,6 +53,61 @@ export const STORAGE_CONDITION_LABELS: Readonly<Record<StorageCondition, string>
   frozen: "Frozen (−18 °C or colder)",
 };
 
+/** CAT-23 (D-190): packaging a courier will not carry safely. Stored values. */
+export const COURIER_HAZARDS = ["liquid", "glass"] as const;
+export type CourierHazard = (typeof COURIER_HAZARDS)[number];
+export const COURIER_HAZARD_LABELS: Readonly<Record<CourierHazard, string>> = {
+  liquid: "Liquid",
+  glass: "Glass",
+};
+
+/** Why an item may not go by courier: its packaging, its cold chain, or the manual flag. */
+export const COURIER_BLOCK_REASONS = ["liquid", "glass", "chilled", "frozen", "flagged"] as const;
+export type CourierBlockReason = (typeof COURIER_BLOCK_REASONS)[number];
+export const COURIER_BLOCK_REASON_LABELS: Readonly<Record<CourierBlockReason, string>> = {
+  liquid: "Liquid",
+  glass: "Glass",
+  chilled: "Chilled",
+  frozen: "Frozen",
+  flagged: "Marked not courier-safe",
+};
+
+/** Reasons a shop may allow (a cold-chain courier, sturdy packing); `flagged` never is. */
+export const COURIER_ALLOWABLE_REASONS = ["liquid", "glass", "chilled", "frozen"] as const;
+export type CourierAllowableReason = (typeof COURIER_ALLOWABLE_REASONS)[number];
+
+/**
+ * CAT-23: why a product may not be shipped by courier, after what the shop allows
+ * (`online.courierAllowedHazards`). Empty = courier-safe.
+ */
+export function courierBlockReasons(
+  product: {
+    readonly courierSafe: boolean;
+    readonly courierHazards: readonly CourierHazard[];
+    readonly storageCondition: StorageCondition | null;
+  },
+  allowed: readonly CourierAllowableReason[] = [],
+): CourierBlockReason[] {
+  const cold: CourierBlockReason[] =
+    product.storageCondition === "chilled" || product.storageCondition === "frozen"
+      ? [product.storageCondition]
+      : [];
+  const found: CourierBlockReason[] = [
+    ...product.courierHazards,
+    ...cold,
+    ...(product.courierSafe ? [] : (["flagged"] as const)),
+  ];
+  const allowedSet = new Set<CourierBlockReason>(allowed);
+  return COURIER_BLOCK_REASONS.filter(
+    (reason) => found.includes(reason) && !allowedSet.has(reason),
+  );
+}
+
+const courierHazardsSchema = z
+  .array(z.enum(COURIER_HAZARDS))
+  .max(COURIER_HAZARDS.length)
+  .refine((list) => new Set(list).size === list.length, "Each hazard once");
+
 /**
  * Legally restricted product classes (CAT-20). They drive rules elsewhere: banned packaging cannot
  * be ordered or received (CAT-22); tobacco and infant formula rules follow at the POS (CAT-21),
@@ -466,6 +521,10 @@ export const createProductBodySchema = z
     nameBn: nullableTextSchema(160).default(null),
     /** PRC-17: no promotion discounts this product. */
     promotionExcluded: z.boolean().default(false),
+    /** CAT-23: false = never shipped by courier, whatever its packaging. */
+    courierSafe: z.boolean().default(true),
+    /** CAT-23: liquid or glass packaging. */
+    courierHazards: courierHazardsSchema.default([]),
     /** CAT-15 / WMS-11: each unit has a serial or IMEI, captured at receipt and sale. */
     trackSerial: z.boolean().default(false),
     /** CAT-15: the warranty a sale gives, in months; null = none. */
@@ -521,6 +580,8 @@ export const updateProductBodySchema = z
     drug: drugInfoSchema.nullable().optional(),
     nameBn: nullableTextSchema(160).optional(),
     promotionExcluded: z.boolean().optional(),
+    courierSafe: z.boolean().optional(),
+    courierHazards: courierHazardsSchema.optional(),
     trackSerial: z.boolean().optional(),
     warrantyMonths: warrantyMonthsSchema.nullable().optional(),
     searchAliases: searchAliasesSchema.optional(),
@@ -750,6 +811,11 @@ export interface ProductDto {
   readonly promotionExcluded?: boolean;
   /** VAT-17. Always set by the API. */
   readonly vatExempt?: boolean;
+  /** CAT-23 (D-190). Always set by the API. */
+  readonly courierSafe?: boolean;
+  readonly courierHazards?: readonly CourierHazard[];
+  /** CAT-23: why it may not go by courier under the shop's settings; empty = it may. */
+  readonly courierBlockedBy?: readonly CourierBlockReason[];
   readonly searchAliases: readonly string[];
   readonly variants: readonly VariantDto[];
   readonly images: readonly ProductImageDto[];

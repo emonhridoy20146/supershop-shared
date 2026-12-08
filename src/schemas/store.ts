@@ -326,6 +326,8 @@ export const CHECKOUT_PROBLEMS = [
   "online_payment_unavailable",
   /** ONL-18: no courier ships for this branch, or the address is inside a delivery zone. */
   "courier_unavailable",
+  /** CAT-23 (D-190): an item may not be shipped by courier (liquid, glass, chilled, frozen). */
+  "courier_unsafe",
 ] as const;
 export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
 

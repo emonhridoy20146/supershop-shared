@@ -512,6 +512,8 @@ export const BUSINESS_RULES = {
   SETTLEMENT_MISMATCH: "SETTLEMENT_MISMATCH",
   /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
+  /** CAT-23 (D-190): the order holds items a courier may not carry. */
+  COURIER_UNSAFE_ITEMS: "COURIER_UNSAFE_ITEMS",
   /** INT-03: the order is not a packed courier order, or already has a live booking. */
   COURIER_BOOKING_INVALID: "COURIER_BOOKING_INVALID",
   /** ONL-15: the branch asks for proof of delivery (the customer's code or a photo). */

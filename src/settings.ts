@@ -9,6 +9,7 @@
 import { z } from "zod";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
+import { COURIER_ALLOWABLE_REASONS } from "./schemas/catalog";
 import { BD_DISTRICTS } from "./bd-address";
 import {
   COURIER_PROVIDERS,
@@ -145,6 +146,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.boolean(),
     defaultValue: false,
+  }),
+  "online.courierAllowedHazards": define({
+    label: "Courier may carry",
+    description:
+      "Liquid, glass, chilled or frozen items are kept out of courier shipments (CAT-23) unless allowed here, e.g. with a cold-chain courier. Items marked not courier-safe never go.",
+    group: "online",
+    branchOverride: true,
+    schema: z.array(z.enum(COURIER_ALLOWABLE_REASONS)).max(COURIER_ALLOWABLE_REASONS.length),
+    defaultValue: [],
   }),
   "online.pickupEnabled": define({
     label: "Pickup from the store",

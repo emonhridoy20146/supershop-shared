@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showsImagesOnline, tobaccoSaleBlock } from "./catalog";
+import { courierBlockReasons, showsImagesOnline, tobaccoSaleBlock } from "./catalog";
 
 describe("tobacco rules (CAT-21)", () => {
   const pack = {
@@ -31,5 +31,27 @@ describe("tobacco rules (CAT-21)", () => {
     expect(showsImagesOnline("tobacco")).toBe(false);
     expect(showsImagesOnline("infant_formula")).toBe(true);
     expect(showsImagesOnline(null)).toBe(true);
+  });
+});
+
+describe("courier-safe items (CAT-23, D-190)", () => {
+  const plain = { courierSafe: true, courierHazards: [], storageCondition: null } as const;
+  it("blocks liquid, glass, chilled, frozen and flagged items", () => {
+    expect(courierBlockReasons(plain)).toEqual([]);
+    expect(
+      courierBlockReasons({
+        courierSafe: false,
+        courierHazards: ["glass", "liquid"],
+        storageCondition: "frozen",
+      }),
+    ).toEqual(["liquid", "glass", "frozen", "flagged"]);
+    expect(courierBlockReasons({ ...plain, storageCondition: "cool_dry" })).toEqual([]);
+  });
+  it("lets the shop allow some reasons, but never the manual flag", () => {
+    const chilled = { ...plain, storageCondition: "chilled" } as const;
+    expect(courierBlockReasons(chilled, ["chilled"])).toEqual([]);
+    expect(courierBlockReasons({ ...chilled, courierSafe: false }, ["chilled", "liquid"])).toEqual([
+      "flagged",
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adBookingIssues,
   createAdBookingBodySchema,
-  recordAdEventsBodySchema,
+  recordAdClicksBodySchema,
   updateAdBookingBodySchema,
 } from "./retail-media";
 
@@ -11,6 +11,7 @@ const ID = (n: number) => `0190f0e0-0000-7000-8000-${String(n).padStart(12, "0")
 const display = {
   id: ID(1),
   supplierId: ID(2),
+  branchId: ID(7),
   name: "Winter tea on the counters",
   placement: "customer_display",
   startsOn: "2026-12-10",
@@ -23,6 +24,7 @@ const display = {
 const sponsored = {
   id: ID(5),
   supplierId: ID(2),
+  branchId: ID(7),
   name: "Rice in search",
   placement: "sponsored_product",
   startsOn: "2026-12-10",
@@ -105,26 +107,17 @@ describe("updateAdBookingBodySchema", () => {
   });
 });
 
-describe("recordAdEventsBodySchema", () => {
-  const event = {
-    id: ID(10),
-    bookingId: ID(5),
-    productId: ID(6),
-    branchId: ID(7),
-    slot: "search",
-    kind: "impression",
-    occurredAt: "2026-12-12T05:00:00.000Z",
-  };
+describe("recordAdClicksBodySchema", () => {
+  const click = { impressionId: ID(10), occurredAt: "2026-12-12T05:00:00.000Z" };
 
-  it("accepts a batch of views and taps", () => {
+  it("accepts a batch of taps", () => {
     expect(
-      recordAdEventsBodySchema.safeParse({
-        events: [event, { ...event, id: ID(11), kind: "click" }],
-      }).success,
+      recordAdClicksBodySchema.safeParse({ clicks: [click, { ...click, impressionId: ID(11) }] })
+        .success,
     ).toBe(true);
   });
 
-  it("rejects an event sent twice in one batch", () => {
-    expect(recordAdEventsBodySchema.safeParse({ events: [event, event] }).success).toBe(false);
+  it("rejects a view tapped twice in one batch", () => {
+    expect(recordAdClicksBodySchema.safeParse({ clicks: [click, click] }).success).toBe(false);
   });
 });

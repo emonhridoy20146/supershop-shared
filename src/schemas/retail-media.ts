@@ -8,7 +8,10 @@
  *   (sponsored products) up to the booking's budget. A booking may promise a number of plays or
  *   views (`guaranteedUnits`).
  * - Sponsored products show in the store's search, category pages and home page, always marked
- *   "Sponsored"; the shop and app report each view and tap (`ad_events`).
+ *   "Sponsored". The server counts a view each time it serves one (`ad_events`), and the shop and
+ *   app report taps against a served view, so neither can be made up to inflate a bill.
+ * - A booking belongs to one branch (`branchId`), which numbers it and later bills the supplier;
+ *   `branchIds` are where the ads run.
  */
 import { z } from "zod";
 import {
@@ -37,7 +40,7 @@ const MAX_PRIORITY = 100;
 const DEFAULT_PRIORITY = 50;
 const MIN_SECONDS = 3;
 const MAX_SECONDS = 300;
-const MAX_EVENTS = 100;
+const MAX_CLICKS = 100;
 const MAX_REASON = 500;
 /** Plays or views promised: at most a billion. */
 const MAX_UNITS = 1_000_000_000;
@@ -100,6 +103,8 @@ const keywordSchema = z
 
 /** The fields of a booking that may change while it is a draft. */
 const bookingFields = {
+  /** The branch that books and bills the ad. */
+  branchId: idSchema,
   name: textSchema(MAX_NAME),
   placement: z.enum(AD_PLACEMENTS),
   startsOn: businessDateSchema,
@@ -206,6 +211,7 @@ export type CreateAdBookingBody = z.output<typeof createAdBookingBodySchema>;
 /** A draft changes whole fields; the server checks the result with `adBookingIssues`. */
 export const updateAdBookingBodySchema = z
   .strictObject({
+    branchId: bookingFields.branchId.optional(),
     name: bookingFields.name.optional(),
     placement: bookingFields.placement.optional(),
     startsOn: bookingFields.startsOn.optional(),
@@ -260,6 +266,8 @@ export interface AdBookingDto {
   readonly id: string;
   readonly number: string;
   readonly supplier: { readonly id: string; readonly name: string };
+  /** Books and bills the ad. */
+  readonly branch: BranchRefDto;
   readonly name: string;
   readonly placement: AdPlacement;
   readonly status: AdBookingStatus;
@@ -267,7 +275,7 @@ export interface AdBookingDto {
   readonly live: boolean;
   readonly startsOn: string;
   readonly endsOn: string;
-  /** Empty: every branch. */
+  /** Where the ads run. Empty: every branch. */
   readonly branches: readonly BranchRefDto[];
   readonly pricing: AdPricing;
   readonly amountPaisa: number;
@@ -300,6 +308,8 @@ export const storeSponsoredQuerySchema = z.strictObject({
 });
 
 export interface StoreSponsoredItemDto {
+  /** The view the server counted; a tap on the product is reported with it. */
+  readonly impressionId: string;
   readonly bookingId: string;
   readonly slot: SponsoredSlot;
   /** Always shown with the product: the law and the shop's word require ads to say so. */
@@ -307,30 +317,26 @@ export interface StoreSponsoredItemDto {
   readonly product: StoreProductCardDto;
 }
 
-export const adEventSchema = z.strictObject({
-  /** Chosen by the app, so an event sent twice is counted once. */
-  id: idSchema,
-  bookingId: idSchema,
-  productId: idSchema,
-  branchId: idSchema,
-  slot: z.enum(SPONSORED_SLOTS),
-  kind: z.enum(AD_EVENT_KINDS),
+export const adClickSchema = z.strictObject({
+  /** The view served with the product; one tap counts per view. */
+  impressionId: idSchema,
   occurredAt: instantSchema,
 });
 
-export const recordAdEventsBodySchema = z.strictObject({
-  events: z
-    .array(adEventSchema)
+export const recordAdClicksBodySchema = z.strictObject({
+  clicks: z
+    .array(adClickSchema)
     .min(1)
-    .max(MAX_EVENTS)
-    .refine((events) => distinct(events.map((event) => event.id)), {
-      error: "Two events have the same id",
+    .max(MAX_CLICKS)
+    .refine((clicks) => distinct(clicks.map((click) => click.impressionId)), {
+      error: "A view is tapped twice",
     }),
 });
 
-export interface RecordAdEventsResultDto {
+export interface RecordAdClicksResultDto {
   readonly recorded: number;
+  /** Views already tapped. */
   readonly duplicates: number;
-  /** Events of a booking not live then, or of a product it does not carry: not counted. */
+  /** Unknown views, or taps too long after the view: not counted. */
   readonly ignored: number;
 }

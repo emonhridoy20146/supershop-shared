@@ -21,6 +21,7 @@ import {
   textSchema,
 } from "./common";
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
+import { guardianSchema } from "./privacy";
 import { emailSchema } from "./users";
 
 /** CRD-13: who the credit is given to. */
@@ -201,6 +202,8 @@ export const createCustomerBodySchema = z
     marketingConsent: z.boolean().default(false),
     /** CUS-07 (D-197): joins the loyalty programme (a consent record; points need it). */
     loyaltyConsent: z.boolean().default(false),
+    /** CUS-13 (D-197): the parent or guardian giving a minor's marketing / loyalty "yes". */
+    guardian: guardianSchema.nullable().default(null),
     notes: nullableTextSchema(1000).default(null),
     /** MKT-04: for the birthday automation (YYYY-MM-DD; the year may be a guess). */
     birthDate: birthDateSchema.nullable().default(null),
@@ -220,13 +223,16 @@ export const updateCustomerBodySchema = z
     groupId: idSchema.nullable().optional(),
     marketingConsent: z.boolean().optional(),
     loyaltyConsent: z.boolean().optional(),
+    /** CUS-13: the guardian for a consent this change grants; not a field of the customer. */
+    guardian: guardianSchema.nullable().optional(),
     notes: nullableTextSchema(1000).optional(),
     birthDate: birthDateSchema.nullable().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
   })
-  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
-    error: "Nothing to change",
-  });
+  .refine(
+    (body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince" && key !== "guardian"),
+    { error: "Nothing to change" },
+  );
 export type UpdateCustomerBody = z.input<typeof updateCustomerBodySchema>;
 
 export const customerListQuerySchema = listQuerySchema({

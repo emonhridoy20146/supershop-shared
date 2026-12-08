@@ -443,6 +443,11 @@ export const PERMISSION_GROUPS = [
       { key: "customer.create", label: "Create customers", requires: ["customer.view"] },
       { key: "customer.update", label: "Edit customers", requires: ["customer.view"] },
       {
+        key: "customer.loyalty_enrol",
+        label: "Enrol customers in the loyalty programme at the counter (with their consent)",
+        requires: ["customer.view"],
+      },
+      {
         key: "customer.merge",
         label: "Merge duplicate customers",
         sensitive: true,
@@ -2049,6 +2054,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
  * exactly the manager's additions so both keep the same defaults.
  */
 const MANAGER_PHASE7: readonly Permission[] = [
+  "customer.loyalty_enrol",
   "promotion_funder.manage",
   "funder_claim.manage",
   "otb.manage",
@@ -2087,7 +2093,8 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
   manager: MANAGER_PHASE7,
   area_manager: MANAGER_PHASE7,
   // POS-23: gift cards and wallet top-ups at the counter.
-  cashier: ["gift_card.sell", "wallet.view", "wallet.topup", "task.view"],
+  // CUS-07 (D-201): loyalty enrolment at the counter.
+  cashier: ["gift_card.sell", "wallet.view", "wallet.topup", "task.view", "customer.loyalty_enrol"],
   supervisor: [
     "gift_card.sell",
     "wallet.view",

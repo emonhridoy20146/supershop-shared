@@ -123,6 +123,15 @@ export const ownConsentBodySchema = z.strictObject({
   source: z.enum(["app", "online"]).default("online"),
 });
 
+/**
+ * CUS-07 / CUS-13 (D-201): a cashier enrols an existing customer in the loyalty programme at the
+ * counter (`customer.loyalty_enrol`). A minor needs the guardian.
+ */
+export const loyaltyEnrolmentBodySchema = z.strictObject({
+  id: idSchema,
+  guardian: guardianSchema.nullable().default(null),
+});
+
 /** An inbound SMS from the gateway (the shop's number), checked with `SMS_INBOUND_SECRET`. */
 export const inboundSmsBodySchema = z.object({
   /** The gateway's message id: a resend is handled once. */

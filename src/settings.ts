@@ -31,6 +31,8 @@ import { matchToleranceSchema } from "./schemas/supplier-bills";
 import { dockConfigSchema } from "./schemas/supplier-collaboration";
 import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas/cold-chain";
 import { DEFAULT_TICKET_SLA, ticketSlaSchema } from "./schemas/service";
+import { DEFAULT_DARK_STORE_SLA, darkStoreSlaSchema } from "./schemas/dark-store";
+import { RIDER_TRIP_MAX_STOPS } from "./schemas/rider-trips";
 import { productionPlanningConfigSchema } from "./schemas/production";
 import {
   assortmentRulesSchema,
@@ -402,6 +404,41 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(0).max(100_000_000_00),
     defaultValue: 2_000_000,
+  }),
+  "online.darkStore": define({
+    label: "Dark store",
+    description:
+      "ONL-27 (D-209): the branch serves online orders from its shelves: the dark-store board times each stage of an order against the SLA below and alerts managers when one runs late.",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "online.darkStoreSla": define({
+    label: "Dark store: minutes per stage",
+    description:
+      "ONL-27 (D-209): how long an order may wait to be picked, take to pick, and wait for a rider. A slot order's clock starts the lead time before its expected time.",
+    group: "online",
+    branchOverride: true,
+    schema: darkStoreSlaSchema,
+    defaultValue: DEFAULT_DARK_STORE_SLA,
+  }),
+  "online.slottingVelocityDays": define({
+    label: "Slotting: days of online sales to rank products by",
+    description:
+      "ONL-27 (D-209): fast movers are suggested for the bins nearest the start of the walk.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(7).max(180),
+    defaultValue: 28,
+  }),
+  "online.tripMaxStops": define({
+    label: "Most orders on one rider trip",
+    description: "ONL-28 (D-209): a trip carries at most this many orders.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(1).max(RIDER_TRIP_MAX_STOPS),
+    defaultValue: 8,
   }),
   "online.weighedOverPickBp": define({
     label: "Weighed items: allowed over-weight",

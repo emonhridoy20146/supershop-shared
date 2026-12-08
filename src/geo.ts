@@ -66,3 +66,93 @@ export function distanceMetres(from: GeoPoint, to: GeoPoint): number {
     Math.cos(radians(from.lat)) * Math.cos(radians(to.lat)) * Math.sin(dLng / HALF) ** HALF;
   return Math.round(HALF * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a))));
 }
+
+/** A stop to visit: its position in the caller's list and its pin (null = not pinned). */
+interface IndexedPoint {
+  readonly index: number;
+  readonly point: GeoPoint;
+}
+
+/** Improvement passes of the 2-opt step (a trip has at most a few dozen stops). */
+const MAX_TWO_OPT_PASSES = 200;
+
+/** Metres along the path from the start (an unknown start costs nothing to the first stop). */
+function pathMetres(start: GeoPoint | null, route: readonly IndexedPoint[]): number {
+  return route.reduce<{ at: GeoPoint | null; metres: number }>(
+    (walked, stop) => ({
+      at: stop.point,
+      metres: walked.metres + (walked.at ? distanceMetres(walked.at, stop.point) : 0),
+    }),
+    { at: start, metres: 0 },
+  ).metres;
+}
+
+/** Nearest stop next, from the start. */
+function nearestFirst(start: GeoPoint | null, left: readonly IndexedPoint[]): IndexedPoint[] {
+  const [first] = left;
+  if (!first) return [];
+  const next = start
+    ? left.reduce((best, stop) =>
+        distanceMetres(start, stop.point) < distanceMetres(start, best.point) ? stop : best,
+      )
+    : first;
+  return [
+    next,
+    ...nearestFirst(
+      next.point,
+      left.filter((stop) => stop !== next),
+    ),
+  ];
+}
+
+/** The first reversal of a stretch of the route that makes it shorter, if any. */
+function shorterByReversal(
+  start: GeoPoint | null,
+  route: readonly IndexedPoint[],
+): IndexedPoint[] | null {
+  const metres = pathMetres(start, route);
+  const pairs = route.flatMap((_, from) =>
+    route.slice(from + 1).map((__, offset) => [from, from + 1 + offset] as const),
+  );
+  const reversed = pairs
+    .map(([from, to]) => [
+      ...route.slice(0, from),
+      ...route.slice(from, to + 1).reverse(),
+      ...route.slice(to + 1),
+    ])
+    .find((candidate) => pathMetres(start, candidate) < metres);
+  return reversed ?? null;
+}
+
+function twoOpt(
+  start: GeoPoint | null,
+  route: readonly IndexedPoint[],
+  passesLeft: number,
+): readonly IndexedPoint[] {
+  if (passesLeft === 0) return route;
+  const better = shorterByReversal(start, route);
+  return better ? twoOpt(start, better, passesLeft - 1) : route;
+}
+
+/**
+ * ONL-28 (D-209): the order to visit stops in, from the shop — nearest stop next, then improved
+ * by reversing stretches while that shortens the way (2-opt; the trip ends at the last stop).
+ * Stops without a pin follow, in the order given. Returns the callers' indexes in visiting order.
+ */
+export function optimiseStopOrder(
+  start: GeoPoint | null,
+  stops: readonly (GeoPoint | null)[],
+): number[] {
+  const pinned = stops.flatMap((point, index) => (point ? [{ index, point }] : []));
+  const unpinned = stops.flatMap((point, index) => (point ? [] : [index]));
+  const route = twoOpt(start, nearestFirst(start, pinned), MAX_TWO_OPT_PASSES);
+  return [...route.map((stop) => stop.index), ...unpinned];
+}
+
+/** Metres from the start through every pinned stop in the order given (null: none pinned). */
+export function routeMetres(start: GeoPoint | null, stops: readonly (GeoPoint | null)[]): number {
+  return pathMetres(
+    start,
+    stops.flatMap((point, index) => (point ? [{ index, point }] : [])),
+  );
+}

@@ -542,6 +542,12 @@ export const BUSINESS_RULES = {
   ORDER_PROBLEM_INVALID: "ORDER_PROBLEM_INVALID",
   /** ONL-26 (D-208): free text after WhatsApp's 24-hour window; send the follow-up template. */
   WHATSAPP_WINDOW_CLOSED: "WHATSAPP_WINDOW_CLOSED",
+  /** ONL-27 (D-209): a slot bin of another branch, not pickable, or a product not sold here. */
+  DARK_STORE_SLOT_INVALID: "DARK_STORE_SLOT_INVALID",
+  /** ONL-28 (D-209): an order that cannot go on this trip (state, branch, rider, another trip). */
+  RIDER_TRIP_INVALID: "RIDER_TRIP_INVALID",
+  /** ONL-28 (D-209): the bags scanned at handover are not exactly the trip's orders. */
+  RIDER_TRIP_SCAN_MISMATCH: "RIDER_TRIP_SCAN_MISMATCH",
   /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** CAT-23 (D-190): the order holds items a courier may not carry. */

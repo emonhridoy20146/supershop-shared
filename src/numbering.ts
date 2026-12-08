@@ -65,6 +65,8 @@ export const DOCUMENT_TYPES = [
   "recall",
   // CRD-23 (D-199)
   "credit_month_invoice",
+  // ONL-28 (D-209)
+  "rider_trip",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -107,6 +109,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   supplier_claim: "Supplier claim",
   funder_claim: "Promotion funder claim",
   credit_month_invoice: "Monthly credit invoice",
+  rider_trip: "Rider trip",
   debit_note: "Debit note to a supplier",
   asn: "Advance shipping notice",
   consignment_settlement: "Consignment settlement",
@@ -157,6 +160,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   supplier_claim: "CLM",
   funder_claim: "FCL",
   credit_month_invoice: "CMI",
+  rider_trip: "TRP",
   debit_note: "DBN",
   asn: "ASN",
   consignment_settlement: "CSG",

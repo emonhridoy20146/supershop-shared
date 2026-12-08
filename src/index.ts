@@ -71,6 +71,8 @@ export * from "./payments/emv-qr";
 export * from "./schemas/orders";
 export * from "./schemas/order-problems";
 export * from "./schemas/whatsapp-inbox";
+export * from "./schemas/dark-store";
+export * from "./schemas/rider-trips";
 export * from "./order-text";
 export * from "./schemas/sms";
 export * from "./schemas/messaging";

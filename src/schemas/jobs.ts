@@ -30,6 +30,7 @@ export const JOB_NAMES = [
   "loyalty-liability",
   "order-delays",
   "order-guideline-timers",
+  "dark-store-sla",
   "replenishment-auto",
   "count-plans",
   "rebate-accruals",

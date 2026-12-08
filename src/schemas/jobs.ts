@@ -60,6 +60,7 @@ export const JOB_NAMES = [
   "ticket-sla",
   "webhook-deliver",
   "edi-deliver",
+  "address-geocode",
   "esl-refresh",
   "fiscal-submit",
 ] as const;

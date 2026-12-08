@@ -89,6 +89,63 @@ export function divisionOfDistrict(district: string): BdDivision | null {
   return null;
 }
 
+/**
+ * INT-15 (D-216): older and alternative spellings map services and couriers still use, to the
+ * official names above (lower case, spaces and punctuation removed).
+ */
+const BD_PLACE_ALIASES: Readonly<Record<string, string>> = {
+  barisal: "Barishal",
+  chittagong: "Chattogram",
+  chattagram: "Chattogram",
+  comilla: "Cumilla",
+  coxsbazar: "Cox's Bazar",
+  jessore: "Jashore",
+  bogra: "Bogura",
+  chapainawabganj: "Chapai Nawabganj",
+  nawabganj: "Chapai Nawabganj",
+  jhalakati: "Jhalokati",
+  khagrachari: "Khagrachhari",
+  laxmipur: "Lakshmipur",
+  maulvibazar: "Moulvibazar",
+  moulvibazaar: "Moulvibazar",
+  netrakona: "Netrokona",
+  narshingdi: "Narsingdi",
+  jhenaidaha: "Jhenaidah",
+  hobiganj: "Habiganj",
+  sunamgonj: "Sunamganj",
+  kishorganj: "Kishoreganj",
+  munsiganj: "Munshiganj",
+  gopalgonj: "Gopalganj",
+  narayangonj: "Narayanganj",
+};
+
+// Strips what is not a letter so "Cox's Bazar", "coxs-bazar" and "COXS BAZAR" compare equal.
+// Matches "'", " " and "-" in "Cox's Bazar-"; keeps "a".
+// https://regex101.com/?regex=%5B%5Ea-z%5D&testString=cox's%20bazar-
+const placeKey = (name: string): string => name.toLowerCase().replace(/[^a-z]/g, "");
+
+const DISTRICT_BY_KEY = new Map(BD_DISTRICTS.map((name) => [placeKey(name), name]));
+const DIVISION_BY_KEY = new Map(BD_DIVISION_NAMES.map((name) => [placeKey(name), name]));
+
+/** The official district name for a spelling ("Bogra", "chittagong district" → …), or null. */
+export function canonicalDistrict(name: string | null | undefined): string | null {
+  if (!name) return null;
+  // Drops a trailing " District": matches " District" in "Bogra District"; not in "Districtpur".
+  // https://regex101.com/?regex=%5Cs%2Bdistrict%24&flags=i&testString=Bogra%20District
+  const key = placeKey(name.replace(/\s+district$/i, ""));
+  return DISTRICT_BY_KEY.get(key) ?? BD_PLACE_ALIASES[key] ?? null;
+}
+
+/** The official division name for a spelling ("Chittagong" → Chattogram), or null. */
+export function canonicalDivision(name: string | null | undefined): BdDivision | null {
+  if (!name) return null;
+  // Drops a trailing " Division": matches " Division" in "Dhaka Division"; not in "Divisional".
+  // https://regex101.com/?regex=%5Cs%2Bdivision%24&flags=i&testString=Dhaka%20Division
+  const key = placeKey(name.replace(/\s+division$/i, ""));
+  const official = DIVISION_BY_KEY.get(key) ?? BD_PLACE_ALIASES[key];
+  return official && DIVISION_BY_KEY.has(placeKey(official)) ? (official as BdDivision) : null;
+}
+
 /** One line for labels, SMS and the rider: "House 4, Road 2, College Road, Sadar, Tangail 1900". */
 export function formatBdAddress(address: {
   line: string;

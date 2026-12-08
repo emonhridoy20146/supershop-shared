@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { geoPointSchema, type GeoPoint } from "../geo";
 import type { CourierBookingDto } from "./couriers";
+import type { GeocodedAddressDto } from "./geocoding";
 import type { OrderOnlinePaymentDto } from "./online-payments";
 import type { RiderTripStatus } from "./rider-trips";
 import {
@@ -501,6 +502,11 @@ export interface OrderDto {
   readonly scheduleId?: string | null;
   /** ONL-27 (D-209): the bay a packed order waits in for its rider. Always set by the API. */
   readonly bay: string | null;
+  /**
+   * INT-15 (D-216): the address as Barikoi read it (admin levels, point), kept beside the typed
+   * address; courier location mapping falls back on it. Always set by the API (null until read).
+   */
+  readonly geocoded: GeocodedAddressDto | null;
   /** ONL-28 (D-209): the rider trip that carries it. Always set by the API. */
   readonly trip: {
     readonly id: string;

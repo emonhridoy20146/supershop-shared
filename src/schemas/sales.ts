@@ -579,6 +579,8 @@ export interface SaleDto {
   readonly lines: readonly SaleLineDto[];
   /** VAT-18 (D-187): the fiscal receipt, when the branch has a fiscal device. */
   readonly fiscal?: FiscalStampDto | null;
+  /** VAT-18 (D-187): the signed cancellation of a voided sale, when it had a fiscal receipt. */
+  readonly voidFiscal?: FiscalStampDto | null;
   readonly charges: readonly {
     readonly type: SaleChargeType;
     readonly name: string;
@@ -779,6 +781,8 @@ export interface ReceiptLinkDto {
 /** Everything a receipt prints, in the Mushak-6.3 layout when the business is VAT-registered. */
 export interface ReceiptDto {
   readonly kind: "tax_invoice" | "receipt";
+  /** VAT-18 (D-187): the fiscal stamp to print (approval code, device), or null with no device. */
+  readonly fiscal?: FiscalStampDto | null;
   /** The sale branch's receipt layout and accounts (ORG-06/07). Always set by the API. */
   readonly layout?: ReceiptSettingsDto;
   /** VAT-02: the Mushak-6.3 heading fields (null when not VAT-registered). */

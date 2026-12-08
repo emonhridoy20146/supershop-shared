@@ -21,6 +21,7 @@ import {
   type MessageChannel,
   type MessageStatus,
 } from "./integrations";
+import { guardianSchema, type GuardianRelationship } from "./privacy";
 import { SMS_PURPOSES, SMS_TEMPLATE_KEYS, type SmsPurpose, type SmsTemplateKey } from "./sms";
 
 // Consent (CUS-07) -------------------------------------------------------------------------------
@@ -105,6 +106,8 @@ export const recordConsentBodySchema = z.strictObject({
   /** The privacy notice the customer saw; the current one when left out. */
   noticeVersion: nullableTextSchema(40).default(null),
   note: nullableTextSchema(300).default(null),
+  /** CUS-13 (D-197): the parent or guardian giving it, required for a minor's "yes". */
+  guardian: guardianSchema.nullable().default(null),
 });
 export type RecordConsentBody = z.input<typeof recordConsentBodySchema>;
 
@@ -120,6 +123,12 @@ export interface ConsentEventDto {
   readonly note: string | null;
   readonly recordedBy: { readonly id: string; readonly name: string } | null;
   readonly recordedAt: string;
+  /** CUS-13 (D-197): who gave it for a minor; the mobile is masked. */
+  readonly guardian?: {
+    readonly name: string;
+    readonly phone: string;
+    readonly relationship: GuardianRelationship;
+  } | null;
 }
 
 export interface ConsentStateDto {
@@ -132,6 +141,8 @@ export interface ConsentStateDto {
 
 export interface CustomerConsentsDto {
   readonly customerId: string;
+  /** CUS-13 (D-197): under the guardian age today; a "yes" needs a guardian. */
+  readonly minor?: boolean;
   /** Every purpose × channel, as the dispatcher would decide now. */
   readonly states: readonly ConsentStateDto[];
   /** Newest first. */

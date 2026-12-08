@@ -162,6 +162,8 @@ export const BUSINESS_RULES = {
   CHANGE_CREDIT_INVALID: "CHANGE_CREDIT_INVALID",
   /** POS-33 (D-195): no number or address to send the e-receipt to. */
   E_RECEIPT_NO_ADDRESS: "E_RECEIPT_NO_ADDRESS",
+  /** CUS-13 (D-197): a minor's "yes" must be given by a parent or guardian. */
+  GUARDIAN_CONSENT_REQUIRED: "GUARDIAN_CONSENT_REQUIRED",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

@@ -238,6 +238,8 @@ export interface PricingCustomer {
   readonly tierId?: string | null;
   /** MKT-01 tier earn multiplier (10000 = ×1). */
   readonly earnMultiplierBp?: number | null;
+  /** CUS-07 (D-197): false when the customer has not said yes to loyalty; earns no points. */
+  readonly earnsPoints?: boolean;
   readonly priceListId?: string | null;
   readonly pointsBalance?: number | null;
   /** Credit still available (limit − balance − holds, or the offline cap); null = no account. */

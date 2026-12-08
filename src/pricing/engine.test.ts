@@ -1225,6 +1225,16 @@ describe("payments, points and credit (docs/07 §5, §11)", () => {
     expect(result.points).toMatchObject({ eligiblePaisa: 30_000, earned: 4 }); // floor(3 × 1.5)
     expect(result.lines[1]?.pointsEligiblePaisa).toBe(0);
   });
+
+  it("earns nothing without loyalty consent (CUS-07, D-197)", () => {
+    const result = priceCart(
+      cart([line(A.variantId, 3000)], { customerId: "c1" }),
+      snapshot([A], { customer: { ...customer, earnsPoints: false } }),
+      RULES,
+    );
+    expect(result.points.earned).toBe(0);
+    expect(result.points.eligiblePaisa).toBe(30_000);
+  });
 });
 
 describe("purchase limits (PRC-20)", () => {

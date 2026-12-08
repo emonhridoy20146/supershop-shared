@@ -758,7 +758,7 @@ function finishResult(input: {
   );
   const eligiblePaisa = pointsEligible.reduce((sum, value) => sum + value, 0);
   const earned =
-    loyalty !== null && ctx.customer !== null
+    loyalty !== null && ctx.customer !== null && ctx.customer.earnsPoints !== false
       ? pointsEarned(eligiblePaisa, loyalty, ctx.customer.earnMultiplierBp ?? 10_000)
       : 0;
 

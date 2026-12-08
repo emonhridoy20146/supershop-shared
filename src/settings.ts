@@ -422,6 +422,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000),
     defaultValue: 0,
   }),
+  "loyalty.consentRequired": define({
+    label: "Points only with loyalty consent",
+    description:
+      "A customer earns points only after saying yes to the loyalty programme (CUS-07). Turning it off lets every customer earn.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "sms.guardianAge": define({
+    label: "Guardian consent below age",
+    description:
+      "Customers younger than this need a parent or guardian to say yes to marketing, profiling or loyalty (CUS-13). Never below 18.",
+    group: "sms",
+    branchOverride: false,
+    schema: z.int().min(18).max(21),
+    defaultValue: 18,
+  }),
   "sms.privacyNoticeVersion": define({
     label: "Current privacy notice version",
     description:

@@ -103,6 +103,8 @@ export const paymentDisputeListQuerySchema = listQuerySchema({
     status: z.enum(PAYMENT_DISPUTE_STATUSES).optional(),
     provider: z.enum(PAYMENT_INTENT_PROVIDERS).optional(),
     branchId: idSchema.optional(),
+    /** The disputes of one payment. */
+    intentId: idSchema.optional(),
     /** Live disputes whose deadline has passed. */
     overdue: booleanQuerySchema.optional(),
     ...dateRangeQueryShape,

@@ -384,6 +384,8 @@ export interface StoreOrderDto {
   readonly slotDate: string | null;
   readonly slot: { readonly startTime: string; readonly endTime: string } | null;
   readonly items: readonly {
+    /** ONL-24 (D-207): the order line, for "Report a problem". Always set by the API. */
+    readonly id?: string;
     readonly variantId: string;
     readonly name: string;
     readonly qtyMilli: number;
@@ -391,6 +393,15 @@ export interface StoreOrderDto {
     readonly lineTotalPaisa: number;
     /** ONL-19. Always set by the API. */
     readonly substitution?: SubstitutionPreference;
+    /** ONL-24: units delivered (null until the order is delivered). Always set by the API. */
+    readonly deliveredQtyMilli?: number | null;
+    /**
+     * ONL-24: units that can still be reported — delivered, not in a report that is open or
+     * approved, and within this line's window (0 once it has passed). Always set by the API.
+     */
+    readonly reportableQtyMilli?: number;
+    /** ONL-24: fresh goods: the shorter window (`problemWindow.freshEndsAt`). Always set by the API. */
+    readonly fresh?: boolean;
   }[];
   /** ONL-19. Always set by the API. */
   readonly substitutionPreference?: SubstitutionPreference;
@@ -414,6 +425,11 @@ export interface StoreOrderDto {
   readonly trackingUrl?: string | null;
   /** ONL-17: the scheduled or recurring order that placed it. */
   readonly scheduleId?: string | null;
+  /**
+   * ONL-24 (D-207): until when a problem can be reported — `endsAt` for most lines, the earlier
+   * `freshEndsAt` for fresh ones; null until delivered. Always set by the API.
+   */
+  readonly problemWindow?: { readonly endsAt: string; readonly freshEndsAt: string } | null;
 }
 
 // ---------------------------------------------------------------------------------------------

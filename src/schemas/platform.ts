@@ -29,6 +29,7 @@ export const API_KEY_SCOPES = [
   "esl.manage",
   "label_scale.sync",
   "shelf_camera.report",
+  "signage.play",
   "fiscal_device.report",
   "product.update",
   "category.manage",

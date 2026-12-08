@@ -1769,6 +1769,15 @@ export const SETTING_DEFINITIONS = {
       .refine((ids) => new Set(ids).size === ids.length, { error: "List each picture once" }),
     defaultValue: [] as string[],
   }),
+  "display.screenSilentMinutes": define({
+    label: "In-store screen silent after",
+    description:
+      "Managers are told when an active in-store screen has not fetched its schedule for this many minutes (ADS-01).",
+    group: "display",
+    branchOverride: true,
+    schema: z.int().min(5).max(1440),
+    defaultValue: 30,
+  }),
   "display.idleImageSeconds": define({
     label: "Seconds per picture",
     description: "How long each idle picture stays on the customer display.",

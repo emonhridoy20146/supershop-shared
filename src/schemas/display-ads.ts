@@ -63,6 +63,24 @@ export const displayPlaylistScheduleSchema = promotionScheduleSchema
   });
 export type DisplayPlaylistSchedule = z.output<typeof displayPlaylistScheduleSchema>;
 
+/**
+ * Where a playlist plays (7.E20, D-223): the customer display at the counter (CFD-09) and the
+ * in-store screens on the shop floor. A playlist may play on both.
+ */
+export const DISPLAY_SURFACES = ["customer_display", "in_store_screen"] as const;
+export type DisplaySurface = (typeof DISPLAY_SURFACES)[number];
+export const DISPLAY_SURFACE_LABELS: Readonly<Record<DisplaySurface, string>> = {
+  customer_display: "Customer displays",
+  in_store_screen: "In-store screens",
+};
+const surfacesSchema = z
+  .array(z.enum(DISPLAY_SURFACES))
+  .min(1)
+  .max(DISPLAY_SURFACES.length)
+  .refine((surfaces) => new Set(surfaces).size === surfaces.length, {
+    error: "List each surface once",
+  });
+
 function uniqueIds(items: readonly { readonly id: string }[]): boolean {
   return new Set(items.map((item) => item.id)).size === items.length;
 }
@@ -79,6 +97,7 @@ export const createDisplayPlaylistBodySchema = z.strictObject({
   id: idSchema,
   name: textSchema(MAX_NAME),
   isActive: z.boolean().default(true),
+  surfaces: surfacesSchema.default(["customer_display"]),
   items: itemsSchema,
   /** None: the playlist is saved but plays nowhere yet. */
   schedules: schedulesSchema.default([]),
@@ -88,6 +107,7 @@ export const updateDisplayPlaylistBodySchema = z
   .strictObject({
     name: textSchema(MAX_NAME).optional(),
     isActive: z.boolean().optional(),
+    surfaces: surfacesSchema.optional(),
     /** Replaces every image; an image whose id stays keeps its plays. */
     items: itemsSchema.optional(),
     schedules: schedulesSchema.optional(),
@@ -102,6 +122,7 @@ export const displayPlaylistListQuerySchema = listQuerySchema({
   defaultSort: "name",
   filters: {
     branchId: idSchema.optional(),
+    surface: z.enum(DISPLAY_SURFACES).optional(),
     isActive: z
       .enum(["true", "false"])
       .optional()
@@ -127,6 +148,7 @@ export interface DisplayPlaylistDto {
   readonly id: string;
   readonly name: string;
   readonly isActive: boolean;
+  readonly surfaces: readonly DisplaySurface[];
   readonly items: readonly DisplayPlaylistItemDto[];
   readonly schedules: readonly DisplayPlaylistScheduleDto[];
   /** Seconds one round of the playlist takes. */
@@ -227,7 +249,7 @@ export interface RecordDisplayPlaysResultDto {
   readonly duplicates: number;
 }
 
-export const DISPLAY_PLAY_GROUPS = ["item", "branch", "day"] as const;
+export const DISPLAY_PLAY_GROUPS = ["item", "branch", "day", "screen"] as const;
 export type DisplayPlayGroup = (typeof DISPLAY_PLAY_GROUPS)[number];
 
 export const displayPlayReportQuerySchema = z
@@ -235,12 +257,18 @@ export const displayPlayReportQuerySchema = z
     ...dateRangeQueryShape,
     branchId: idSchema.optional(),
     playlistId: idSchema.optional(),
+    /** Plays of the counters' customer displays or of the in-store screens only. */
+    surface: z.enum(DISPLAY_SURFACES).optional(),
+    screenId: idSchema.optional(),
     groupBy: z.enum(DISPLAY_PLAY_GROUPS).default("item"),
   })
   .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
 
 export interface DisplayPlayReportRowDto {
-  /** The image id, branch id or business date, by `groupBy`. */
+  /**
+   * The image id, branch id, business date or screen id, by `groupBy` (`customer_display` for the
+   * counters' plays when grouped by screen).
+   */
   readonly key: string;
   /** The image's title (or the playlist's name), the branch's name, or the date. */
   readonly label: string;
@@ -262,4 +290,65 @@ export interface DisplayPlayReportDto {
     readonly completedPlays: number;
     readonly playedSeconds: number;
   };
+}
+
+// In-store screens (7.E20 part 1, D-223) -------------------------------------------------------
+
+export const SIGNAGE_ORIENTATIONS = ["landscape", "portrait"] as const;
+export type SignageOrientation = (typeof SIGNAGE_ORIENTATIONS)[number];
+const MAX_LOCATION = 120;
+
+/**
+ * A screen on the shop floor. The player on it uses an API key scoped `signage.play` to fetch its
+ * schedule (`GET /signage-screens/:id/schedule`) and send proof of play
+ * (`POST /signage-screens/:id/plays`, the counter's play shape).
+ */
+export const createSignageScreenBodySchema = z.strictObject({
+  id: idSchema,
+  branchId: idSchema,
+  name: textSchema(MAX_NAME),
+  /** Where it hangs: "Entrance", "Rice aisle end cap". */
+  location: nullableTextSchema(MAX_LOCATION).default(null),
+  orientation: z.enum(SIGNAGE_ORIENTATIONS).default("landscape"),
+  isActive: z.boolean().default(true),
+});
+
+export const updateSignageScreenBodySchema = z
+  .strictObject({
+    name: textSchema(MAX_NAME).optional(),
+    location: nullableTextSchema(MAX_LOCATION).optional(),
+    orientation: z.enum(SIGNAGE_ORIENTATIONS).optional(),
+    isActive: z.boolean().optional(),
+    ifUnmodifiedSince: ifUnmodifiedSinceSchema,
+  })
+  .refine((body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince"), {
+    error: "Change at least one field",
+  });
+
+export const signageScreenListQuerySchema = listQuerySchema({
+  sort: ["name", "lastSeenAt"],
+  defaultSort: "name",
+  filters: {
+    branchId: idSchema.optional(),
+    isActive: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((value) => (value === undefined ? undefined : value === "true")),
+  },
+});
+
+export interface SignageScreenDto {
+  readonly id: string;
+  readonly branch: BranchRefDto;
+  readonly name: string;
+  readonly location: string | null;
+  readonly orientation: SignageOrientation;
+  readonly isActive: boolean;
+  /** The last time its player fetched the schedule. */
+  readonly lastSeenAt: string | null;
+  readonly lastPlayAt: string | null;
+  /** Active and not seen for longer than `display.screenSilentMinutes`. */
+  readonly silent: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }

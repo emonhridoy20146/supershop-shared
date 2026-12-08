@@ -65,6 +65,7 @@ export const JOB_NAMES = [
   "esl-refresh",
   "label-scale-check",
   "shelf-camera-check",
+  "signage-check",
   "investor-rent",
   "fiscal-submit",
 ] as const;

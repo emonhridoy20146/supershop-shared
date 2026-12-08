@@ -191,8 +191,14 @@ export const PERMISSION_GROUPS = [
       },
       {
         key: "display.manage",
-        label: "Schedule customer display ad playlists and read proof of play (CFD-09)",
+        label:
+          "Schedule customer display and in-store screen ad playlists, register screens and read proof of play (CFD-09, ADS-01)",
         requires: ["promotion.view"],
+      },
+      {
+        key: "signage.play",
+        label:
+          "Fetch an in-store screen's schedule and send its proof of play (a screen player, ADS-01)",
       },
       {
         key: "promotion_funder.manage",
@@ -2195,6 +2201,8 @@ const MANAGER_PHASE7: readonly Permission[] = [
   "shelf_camera.resolve",
   "shelf_camera.manage",
   "shelf_camera.report",
+  // ADS-01 (D-223): in-store screen players
+  "signage.play",
   // CRD-19 (D-201)
   "credit.transfer.verify",
   "customer.loyalty_enrol",
@@ -2302,6 +2310,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "feature_flag.manage",
     "label_scale.sync",
     "shelf_camera.report",
+    "signage.play",
   ],
   warehouse: ["task.view", "courier.view", "courier.book"],
   purchaser: ["approval.view", "task.view", "forecast.view", "kpi.view"],

@@ -848,6 +848,8 @@ export interface ProductListItemDto {
   readonly image: { readonly url: string } | null;
   /** Medicine details when the product is a drug (D-161, an Rx badge). Always set by the API. */
   readonly drug?: DrugInfoDto | null;
+  /** CAT-23 (D-190): why it may not go by courier, for the caller's branch. Always set by the API. */
+  readonly courierBlockedBy?: readonly CourierBlockReason[];
   readonly updatedAt: string;
 }
 

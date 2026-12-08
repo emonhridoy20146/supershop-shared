@@ -1,6 +1,7 @@
 import type { FiscalStampDto } from "./fiscal";
 import { z } from "zod";
 import type { DrugClass } from "./pharmacy";
+import type { PromotionFunderKind } from "./promotion-funders";
 import { paisa, type Paisa } from "../money";
 import { PAYMENT_METHODS, type PaymentMethod } from "../pricing/constants";
 import type { ScaleBarcodeFormat } from "../barcode";
@@ -583,6 +584,13 @@ export interface SaleLineDto {
   readonly wentNegative: boolean;
 }
 
+/** A promotion's funder, as sales and returns show it (D-191). */
+export interface PromotionFunderRefDto {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: PromotionFunderKind;
+}
+
 export interface SaleDto {
   readonly id: string;
   readonly invoiceNo: string;
@@ -617,6 +625,10 @@ export interface SaleDto {
     readonly name: string;
     readonly discountPaisa: number;
     readonly couponId: string | null;
+    /** PRC-19 (D-191): the funder's share of this discount. Always set by the API. */
+    readonly fundedPaisa?: number;
+    /** The promotion's funder, if any. Always set by the API. */
+    readonly funder?: PromotionFunderRefDto | null;
   }[];
   readonly totals: {
     readonly subtotalPaisa: number;
@@ -779,6 +791,15 @@ export interface SaleReturnDto {
    * (negative: given back because the free item came back too). Always set by the API.
    */
   readonly rewardDeductionPaisa?: number;
+  /** PRC-19 (D-192): funded discount given back to the funders with this return. Always set by the API. */
+  readonly fundedPaisa?: number;
+  /** PRC-19 (D-192): the give-back per promotion and its funder. Always set by the API. */
+  readonly promotions?: readonly {
+    readonly promotionId: string;
+    readonly name: string;
+    readonly fundedPaisa: number;
+    readonly funder: PromotionFunderRefDto | null;
+  }[];
   readonly reason: string;
   readonly createdBy: { readonly id: string; readonly name: string } | null;
 }

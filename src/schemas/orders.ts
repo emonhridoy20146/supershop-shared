@@ -6,6 +6,7 @@ import { z } from "zod";
 import { geoPointSchema, type GeoPoint } from "../geo";
 import type { CourierBookingDto } from "./couriers";
 import type { OrderOnlinePaymentDto } from "./online-payments";
+import type { RiderTripStatus } from "./rider-trips";
 import {
   businessDateSchema,
   idSchema,
@@ -498,6 +499,14 @@ export interface OrderDto {
   readonly trackingUrl?: string | null;
   /** ONL-17: the scheduled or recurring order that placed it. */
   readonly scheduleId?: string | null;
+  /** ONL-27 (D-209): the bay a packed order waits in for its rider. Always set by the API. */
+  readonly bay?: string | null;
+  /** ONL-28 (D-209): the rider trip that carries it. Always set by the API. */
+  readonly trip?: {
+    readonly id: string;
+    readonly number: string;
+    readonly status: RiderTripStatus;
+  } | null;
   /** INT-11 (D-171): straight-line metres from the branch to the pinned address, when both are known. */
   readonly distanceM?: number | null;
   /** ONL-19. Always set by the API. */

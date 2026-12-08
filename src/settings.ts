@@ -741,6 +741,74 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(180),
     defaultValue: 7,
   }),
+  "purchasing.safetyStockDays": define({
+    label: "Safety stock (days of sales)",
+    description:
+      "Order proposals keep this many extra days of sales against late deliveries and busy days (PUR-14).",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(60),
+    defaultValue: 2,
+  }),
+  "purchasing.shelfLifeSellWithinBp": define({
+    label: "Sell within (share of shelf life)",
+    description:
+      "An order is cut so that stock sells within this share of the product's shelf life, in basis points (7000 = 70 %).",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(1000).max(10_000),
+    defaultValue: 7000,
+  }),
+  "purchasing.wasteFeedback": define({
+    label: "Order less after waste and markdowns",
+    description:
+      "Order proposals lower the cover of items written off or marked down in the sales-history window.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "purchasing.markdownFeedbackBp": define({
+    label: "Cut per markdown (basis points)",
+    description: "Each near-expiry markdown in the window lowers the order by this much.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(5000),
+    defaultValue: 1000,
+  }),
+  "purchasing.maxFeedbackBp": define({
+    label: "Largest waste and markdown cut (basis points)",
+    description: "Waste and markdowns never lower an order by more than this.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(9000),
+    defaultValue: 5000,
+  }),
+  "purchasing.highWasteBp": define({
+    label: "High waste (basis points of sales)",
+    description: "A line whose waste is at least this share of what sold needs the buyer's review.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 1000,
+  }),
+  "purchasing.largeOrderPaisa": define({
+    label: "Large order line (paisa)",
+    description: "A proposal line worth at least this needs the buyer's review.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(Number.MAX_SAFE_INTEGER),
+    defaultValue: 5_000_000,
+  }),
+  "purchasing.forecastGapBp": define({
+    label: "Forecast gap (basis points)",
+    description:
+      "A line whose forecast and sales average differ by at least this share needs the buyer's review.",
+    group: "purchasing",
+    branchOverride: true,
+    schema: z.int().min(0).max(100_000),
+    defaultValue: 5000,
+  }),
   "inventory.replenishFromWarehouseId": define({
     label: "Replenished from warehouse",
     description:

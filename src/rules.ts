@@ -150,6 +150,10 @@ export const BUSINESS_RULES = {
   FUNDER_CLAIM_PERIOD_OPEN: "FUNDER_CLAIM_PERIOD_OPEN",
   /** PRC-15 (D-192): more received than the claim still has outstanding. */
   FUNDER_CLAIM_OVERPAID: "FUNDER_CLAIM_OVERPAID",
+  /** PUR-14 (D-193): flagged lines of an order proposal are still waiting for the buyer. */
+  ORDER_PROPOSAL_PENDING: "ORDER_PROPOSAL_PENDING",
+  /** PUR-14 (D-193): no accepted line with a supplier and a quantity is left to order. */
+  ORDER_PROPOSAL_EMPTY: "ORDER_PROPOSAL_EMPTY",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

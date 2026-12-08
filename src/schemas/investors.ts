@@ -8,6 +8,16 @@
 import { z } from "zod";
 import { divRoundHalfUp } from "../money";
 import {
+  createSupplierUserBodySchema,
+  resetSupplierUserPasswordBodySchema,
+  supplierUserParamsSchema,
+  updateSupplierUserBodySchema,
+  type CreateSupplierUserBody,
+  type CreateSupplierUserResultDto,
+  type SupplierUserDto,
+  type UpdateSupplierUserBody,
+} from "./supplier-portal";
+import {
   basisPointsSchema,
   bdPhoneSchema,
   businessDateSchema,
@@ -485,4 +495,25 @@ export interface InvestorSettlementDto {
 export interface InvestorSettlementDetailDto extends InvestorSettlementDto {
   /** The charges this settlement takes into account. */
   readonly charges: readonly InvestorChargeDto[];
+}
+
+// Investor portal (FRN-05) --------------------------------------------------------------------
+
+/**
+ * Staff (`investor.portal.manage`) give an investor portal sign-ins: the same shapes as a
+ * supplier's portal users (AUTH-05), and like them each needs a mobile for the sign-in code.
+ */
+export const createInvestorUserBodySchema = createSupplierUserBodySchema;
+export type CreateInvestorUserBody = CreateSupplierUserBody;
+export const updateInvestorUserBodySchema = updateSupplierUserBodySchema;
+export type UpdateInvestorUserBody = UpdateSupplierUserBody;
+export const investorUserParamsSchema = supplierUserParamsSchema;
+export const resetInvestorUserPasswordBodySchema = resetSupplierUserPasswordBodySchema;
+export type InvestorUserDto = SupplierUserDto;
+export type CreateInvestorUserResultDto = CreateSupplierUserResultDto;
+
+/** The portal's home: the investor's own record and agreements, read under row-level security. */
+export interface InvestorPortalOverviewDto {
+  readonly investor: InvestorDto;
+  readonly stores: readonly InvestorStoreDto[];
 }

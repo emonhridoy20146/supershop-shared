@@ -138,7 +138,7 @@ export const loginBodySchema = z.strictObject({
    * AUTH-05: `supplier` signs in a supplier-portal user by phone or e-mail; `staff` (default) by
    * phone or username. A phone may belong to a staff member and a supplier user at once (D-027).
    */
-  audience: z.enum(["staff", "supplier"]).default("staff"),
+  audience: z.enum(["staff", "supplier", "investor"]).default("staff"),
 });
 export type LoginBody = z.input<typeof loginBodySchema>;
 
@@ -159,6 +159,8 @@ export const loginVerifyBodySchema = z.strictObject({
   identifier: z.string().trim().min(1).max(100),
   code: z.string().regex(/^\d{6}$/, { error: "Enter the 6-digit code" }),
   client: z.enum(SESSION_CLIENTS).default("web"),
+  /** The portal the first step was for (FRN-05 investors sign in like suppliers). */
+  audience: z.enum(["supplier", "investor"]).default("supplier"),
 });
 export type LoginVerifyBody = z.input<typeof loginVerifyBodySchema>;
 
@@ -202,7 +204,7 @@ export interface MeBranchDto {
 export interface MeDto {
   readonly user: {
     readonly id: string;
-    readonly type: "staff" | "supplier" | "customer";
+    readonly type: "staff" | "supplier" | "customer" | "investor";
     readonly name: string;
     readonly username: string | null;
     readonly phone: string | null;

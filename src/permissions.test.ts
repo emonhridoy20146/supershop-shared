@@ -79,11 +79,14 @@ describe("permission catalogue", () => {
       "business_portal.order",
       "business_portal.finance",
     ]);
+    expect(permissionsForAudience("investor")).toEqual(["investor_portal.access"]);
     expect(STAFF_PERMISSIONS).not.toContain("supplier_portal.access");
+    expect(STAFF_PERMISSIONS).not.toContain("investor_portal.access");
     expect(
       STAFF_PERMISSIONS.length +
         permissionsForAudience("supplier").length +
-        permissionsForAudience("customer").length,
+        permissionsForAudience("customer").length +
+        permissionsForAudience("investor").length,
     ).toBe(PERMISSIONS.length);
   });
 

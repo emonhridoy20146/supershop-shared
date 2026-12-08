@@ -254,7 +254,7 @@ export interface RoleListItemDto {
   readonly key: string;
   readonly name: string;
   readonly description: string | null;
-  readonly audience: "staff" | "supplier" | "customer";
+  readonly audience: "staff" | "supplier" | "customer" | "investor";
   readonly isSystem: boolean;
   /** The owner role: always every staff permission, never editable. */
   readonly locked: boolean;

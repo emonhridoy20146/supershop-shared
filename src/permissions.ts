@@ -1405,6 +1405,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["investor.view"],
       },
+      {
+        key: "investor.portal.manage",
+        label: "Add and look after investors' portal sign-ins (FRN-05)",
+        sensitive: true,
+        requires: ["investor.view"],
+      },
     ],
   },
   {
@@ -1545,6 +1551,18 @@ export const PERMISSION_GROUPS = [
         label: "Add and manage the supplier's own portal users (AUTH-12)",
         sensitive: true,
         requires: ["supplier_portal.access"],
+      },
+    ],
+  },
+  {
+    key: "investor_portal",
+    label: "Investor portal",
+    audience: "investor",
+    permissions: [
+      {
+        key: "investor_portal.access",
+        label:
+          "Use the investor portal: own stores' gross margin, settlements, charges and account (FRN-05)",
       },
     ],
   },
@@ -2161,6 +2179,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "field_sales.access",
   ],
   b2b_buyer: ["business_portal.access", "business_portal.order", "business_portal.finance"],
+  investor: ["investor_portal.access"],
 };
 
 /**
@@ -2435,6 +2454,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   support: completeDefaults("support"),
   sales_rep: completeDefaults("sales_rep"),
   b2b_buyer: completeDefaults("b2b_buyer"),
+  investor: completeDefaults("investor"),
 };
 
 /** A user's granted permissions, as delivered by the API (`/auth/me`) or loaded per request. */

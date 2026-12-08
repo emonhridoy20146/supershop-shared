@@ -8,7 +8,7 @@
  */
 
 /** Who a role or permission is for. Staff permissions can never be granted to external users. */
-export type Audience = "staff" | "supplier" | "customer";
+export type Audience = "staff" | "supplier" | "customer" | "investor";
 
 export interface SystemRoleDefinition {
   readonly key: string;
@@ -211,6 +211,14 @@ export const SYSTEM_ROLE_DEFINITIONS = [
     description:
       "External. A supplier's accountant: payments, ledger and statements; no order answers.",
     audience: "supplier",
+    locked: false,
+  },
+  {
+    key: "investor",
+    name: "Investor",
+    description:
+      "External. A store investor: own stores' gross margin, settlements and account, read only (FRN-05).",
+    audience: "investor",
     locked: false,
   },
   {

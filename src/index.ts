@@ -82,6 +82,7 @@ export * from "./schemas/storefront";
 export * from "./schemas/supplier-portal";
 export * from "./schemas/supplier-insights";
 export * from "./schemas/send-window";
+export * from "./schemas/edi";
 export * from "./schemas/warehouse";
 export * from "./schemas/procurement";
 export * from "./schemas/finance";

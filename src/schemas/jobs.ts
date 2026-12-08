@@ -59,6 +59,7 @@ export const JOB_NAMES = [
   "kpi-alerts",
   "ticket-sla",
   "webhook-deliver",
+  "edi-deliver",
   "esl-refresh",
   "fiscal-submit",
 ] as const;

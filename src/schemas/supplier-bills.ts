@@ -27,7 +27,8 @@ export const SUPPLIER_INVOICE_STATUSES = [
 ] as const;
 export type SupplierInvoiceStatus = (typeof SUPPLIER_INVOICE_STATUSES)[number];
 
-export const SUPPLIER_INVOICE_SOURCES = ["portal", "staff"] as const;
+/** `edi`: sent by the supplier's system over EDI (SRM-12, D-213). */
+export const SUPPLIER_INVOICE_SOURCES = ["portal", "staff", "edi"] as const;
 export type SupplierInvoiceSource = (typeof SUPPLIER_INVOICE_SOURCES)[number];
 
 /** The supplier's invoice (bill) for one posted goods receipt, as the supplier states it. */

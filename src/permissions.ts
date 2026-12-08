@@ -232,6 +232,17 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["supplier.view"],
       },
+      {
+        key: "supplier.edi.view",
+        label: "See supplier EDI connections and the documents exchanged (SRM-12)",
+        requires: ["supplier.view"],
+      },
+      {
+        key: "supplier.edi.manage",
+        label: "Set up supplier EDI connections, issue their keys and resend messages (SRM-12)",
+        sensitive: true,
+        requires: ["supplier.edi.view"],
+      },
       { key: "po.view", label: "View purchase orders" },
       {
         key: "po.create",
@@ -1912,6 +1923,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "stock.view",
     "supplier.view",
     "supplier.manage",
+    "supplier.edi.view",
     "po.view",
     "po.create",
     "po.cancel",

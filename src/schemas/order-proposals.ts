@@ -5,6 +5,7 @@
  * supplier. Safety stock, a shelf-life cap and waste and markdown feedback shape each quantity.
  */
 import { z } from "zod";
+import type { SaleType } from "./catalog";
 import { idSchema, listQuerySchema, nullableTextSchema } from "./common";
 import type { BranchRefDto, SupplierRefDto, UserRefDto } from "./purchasing";
 
@@ -90,7 +91,15 @@ export const orderProposalLineParamsSchema = z.strictObject({
 
 export interface OrderProposalLineDto {
   readonly lineNo: number;
-  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly variant: {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    /** The base unit ("kg", "pcs"); quantities are milli-units of it. Always set by the API. */
+    readonly unitCode?: string;
+    /** `weight` and `volume` allow fractions. Always set by the API. */
+    readonly saleType?: SaleType;
+  };
   readonly supplier: SupplierRefDto | null;
   readonly onHandMilli: number;
   readonly onOrderMilli: number;

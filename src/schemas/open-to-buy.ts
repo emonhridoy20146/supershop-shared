@@ -9,6 +9,7 @@
  *   released as one requested transfer per branch.
  */
 import { z } from "zod";
+import type { SaleType } from "./catalog";
 import { idSchema, ifUnmodifiedSinceSchema, listQuerySchema, nullableTextSchema } from "./common";
 import { yearMonthSchema } from "./finance";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
@@ -139,7 +140,15 @@ export const allocationPlanListQuerySchema = listQuerySchema({
 
 export interface AllocationPlanLineDto {
   readonly lineNo: number;
-  readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
+  readonly variant: {
+    readonly id: string;
+    readonly sku: string;
+    readonly name: string;
+    /** The base unit ("kg", "pcs"); quantities are milli-units of it. Always set by the API. */
+    readonly unitCode?: string;
+    /** `weight` and `volume` allow fractions. Always set by the API. */
+    readonly saleType?: SaleType;
+  };
   readonly toBranch: BranchRefDto;
   readonly qtyMilli: number;
   readonly transfer: { readonly id: string; readonly number: string | null } | null;

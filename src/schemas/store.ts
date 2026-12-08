@@ -393,6 +393,8 @@ export interface StoreOrderDto {
     readonly lineTotalPaisa: number;
     /** ONL-19. Always set by the API. */
     readonly substitution?: SubstitutionPreference;
+    /** ONL-07: what was sent instead (null when not substituted). Always set by the API. */
+    readonly substitute?: { readonly variantId: string; readonly name: string } | null;
     /** ONL-24: units delivered (null until the order is delivered). Always set by the API. */
     readonly deliveredQtyMilli?: number | null;
     /**
@@ -430,6 +432,8 @@ export interface StoreOrderDto {
    * `freshEndsAt` for fresh ones; null until delivered. Always set by the API.
    */
   readonly problemWindow?: { readonly endsAt: string; readonly freshEndsAt: string } | null;
+  /** ONL-24: when the order was delivered (null until then). Always set by the API. */
+  readonly deliveredAt?: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------

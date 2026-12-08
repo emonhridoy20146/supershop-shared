@@ -18,6 +18,7 @@ import {
   type PaymentGateway,
 } from "./schemas/integrations";
 import { DELIVERY_PROOF_MODES } from "./schemas/orders";
+import { bdPhoneSchema } from "./schemas/common";
 import { CREDIT_ACCOUNT_TYPES } from "./schemas/customers";
 import {
   banglaQrMerchantSchema,
@@ -439,6 +440,50 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(1).max(RIDER_TRIP_MAX_STOPS),
     defaultValue: 8,
+  }),
+  "online.maskCustomerPhone": define({
+    label: "Hide customers' numbers from riders and pickers",
+    description:
+      "ONL-29 (D-210): riders and pickers see the customer's number masked and call through the shop's virtual number; the customer calls the same number back to reach the rider.",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "online.maskedCallNumber": define({
+    label: "Virtual number for masked calls",
+    description:
+      "ONL-29 (D-210): the number both phones show (from the voice provider). Empty: masked calls are not offered and riders call the branch.",
+    group: "online",
+    branchOverride: true,
+    schema: bdPhoneSchema.nullable(),
+    defaultValue: null,
+  }),
+  "online.maskedCallGraceMinutes": define({
+    label: "Masked calls after delivery (minutes)",
+    description:
+      "ONL-29 (D-210): the rider and customer can still reach each other this long after delivery (a forgotten bag, change).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(0).max(240),
+    defaultValue: 30,
+  }),
+  "online.maskedCallMaxSeconds": define({
+    label: "Longest masked call (seconds)",
+    description: "ONL-29 (D-210): the provider ends a bridged call after this long.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(60).max(1_800),
+    defaultValue: 600,
+  }),
+  "online.doorBanglaQr": define({
+    label: "Riders take Bangla QR at the door",
+    description:
+      "ONL-30 (D-210): the rider shows a dynamic Bangla QR for the cash on delivery; needs the branch's Bangla QR merchant account.",
+    group: "online",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
   }),
   "online.weighedOverPickBp": define({
     label: "Weighed items: allowed over-weight",

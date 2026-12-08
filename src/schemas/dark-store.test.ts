@@ -30,3 +30,24 @@ describe("dark-store schemas (ONL-27, ONL-28)", () => {
     expect(createRiderTripBodySchema.safeParse(trip).success).toBe(false);
   });
 });
+
+describe("masked call webhook (ONL-29)", () => {
+  it("reads a status change and an inbound call", async () => {
+    const { voiceWebhookBodySchema } = await import("./masked-calls");
+    expect(
+      voiceWebhookBodySchema.parse({
+        event: "status",
+        reference: a,
+        status: "completed",
+        durationSeconds: 42,
+      }),
+    ).toMatchObject({ event: "status", durationSeconds: 42 });
+    expect(
+      voiceWebhookBodySchema.safeParse({ event: "status", reference: a, status: "odd" }).success,
+    ).toBe(false);
+    expect(
+      voiceWebhookBodySchema.parse({ event: "inbound", from: "01712345678", to: "09612000000" })
+        .event,
+    ).toBe("inbound");
+  });
+});

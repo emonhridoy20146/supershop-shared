@@ -428,6 +428,8 @@ export const AUDIT_ACTIONS = {
   "rider_trip.handed_over": "Handed a trip's orders to the rider",
   "rider_trip.cancelled": "Cancelled a rider trip",
   "rider_trip.completed": "A rider trip ended",
+  "order.masked_call": "Called a customer through the shop's number",
+  "order.door_qr_paid": "Took cash on delivery by Bangla QR at the door",
   "whatsapp_conversation.transferred": "Moved a WhatsApp conversation to another branch",
   "whatsapp_conversation.closed": "Closed a WhatsApp conversation",
   "whatsapp_conversation.reopened": "Reopened a WhatsApp conversation",

@@ -86,7 +86,13 @@ export const PAYMENT_INTENT_PROVIDER_LABELS: Readonly<Record<PaymentIntentProvid
  * What the money is for: a bill at the counter, an online order paid at checkout, or a credit
  * customer's dues paid from far away (CRD-19, D-201).
  */
-export const PAYMENT_INTENT_PURPOSES = ["pos_sale", "online_order", "credit_repayment"] as const;
+export const PAYMENT_INTENT_PURPOSES = [
+  "pos_sale",
+  "online_order",
+  "credit_repayment",
+  // ONL-30 (D-210): cash on delivery paid by Bangla QR at the door.
+  "order_cod",
+] as const;
 export type PaymentIntentPurpose = (typeof PAYMENT_INTENT_PURPOSES)[number];
 
 /** How a payment was found paid: the provider told us, we asked it, or a cashier confirmed it. */
@@ -169,6 +175,14 @@ export const transactionIdSchema = z
   .regex(TRANSACTION_ID_PATTERN, { error: "4–40 letters, digits or dashes" });
 
 // POS: dynamic Bangla QR (POS-25, INT-02) ------------------------------------------------------
+
+/** ONL-30 (D-210): the rider shows a Bangla QR for the cash on delivery (all of it by default). */
+export const createDoorQrBodySchema = z.strictObject({
+  /** Client id (UUIDv7): a retried request returns the same QR. */
+  id: idSchema,
+  /** Part of the cash due (the rest is paid in cash); omit for all of it. */
+  amountPaisa: positivePaisaSchema.optional(),
+});
 
 export const createQrIntentBodySchema = z.strictObject({
   /** Client id (UUIDv7): a retried request returns the same QR. */

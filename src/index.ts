@@ -73,6 +73,7 @@ export * from "./schemas/order-problems";
 export * from "./schemas/whatsapp-inbox";
 export * from "./schemas/dark-store";
 export * from "./schemas/rider-trips";
+export * from "./schemas/masked-calls";
 export * from "./order-text";
 export * from "./schemas/sms";
 export * from "./schemas/messaging";

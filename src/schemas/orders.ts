@@ -248,6 +248,11 @@ export const deliverOrderBodySchema = z.strictObject({
     .optional(),
   /** ONL-15: a photo of the handover (upload with purpose `delivery_proof` first). */
   proofFileId: idSchema.optional(),
+  /**
+   * ONL-30 (D-210): a door QR the customer paid (`POST /orders/:id/door-qr`). Its amount and
+   * `codCollectedPaisa` (cash) together must be the cash on delivery due.
+   */
+  codQrIntentId: idSchema.optional(),
   /** Where the rider was at the handover. */
   location: geoPointSchema.optional(),
 });
@@ -305,7 +310,9 @@ export interface RiderStopDto {
     readonly number: string;
     readonly status: OrderStatus;
     readonly contactName: string;
+    /** Masked (`0171****678`) when `phoneMasked`: call through `POST /orders/:id/calls`. */
     readonly contactPhone: string;
+    readonly phoneMasked?: boolean;
     readonly address: Readonly<Record<string, unknown>> | null;
     readonly slotDate: string | null;
     readonly slot: { readonly startTime: string; readonly endTime: string } | null;
@@ -348,6 +355,8 @@ export interface PublicOrderTrackingDto {
   readonly events: readonly { readonly status: OrderStatus; readonly at: string }[];
   /** While out for delivery with our rider and sharing is on. */
   readonly rider: { readonly name: string; readonly location: RiderLocationDto | null } | null;
+  /** ONL-29 (D-210): the shop's number that puts the customer through to the rider. */
+  readonly riderCallNumber?: string | null;
   readonly courier: {
     readonly name: string;
     readonly trackingCode: string | null;
@@ -467,7 +476,9 @@ export interface OrderDto {
   readonly branch: { readonly id: string; readonly code: string; readonly name: string };
   readonly customer: { readonly id: string; readonly code: string; readonly name: string };
   readonly contactName: string;
+  /** Masked for riders and pickers when `online.maskCustomerPhone` is on (ONL-29). */
   readonly contactPhone: string;
+  readonly phoneMasked?: boolean;
   readonly fulfilment: OrderFulfilment;
   readonly address: Readonly<Record<string, unknown>> | null;
   readonly zone: { readonly id: string; readonly name: string } | null;
@@ -529,6 +540,8 @@ export interface OrderDto {
   /** Cash on delivery the rider is to collect (after packing). */
   readonly codDuePaisa: number;
   readonly codCollectedPaisa: number | null;
+  /** ONL-30 (D-210): paid at the door by Bangla QR instead of cash. */
+  readonly codQrPaisa?: number;
   readonly codSettledAt: string | null;
   readonly items: readonly OrderItemDto[];
   readonly events: readonly OrderEventDto[];

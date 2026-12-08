@@ -548,6 +548,10 @@ export const BUSINESS_RULES = {
   RIDER_TRIP_INVALID: "RIDER_TRIP_INVALID",
   /** ONL-28 (D-209): the bags scanned at handover are not exactly the trip's orders. */
   RIDER_TRIP_SCAN_MISMATCH: "RIDER_TRIP_SCAN_MISMATCH",
+  /** ONL-29 (D-210): no voice provider, no virtual number, or no phone on the caller's account. */
+  MASKED_CALL_UNAVAILABLE: "MASKED_CALL_UNAVAILABLE",
+  /** ONL-29 (D-210): not the order's rider or picker, the order is not at that stage, or too many calls. */
+  MASKED_CALL_NOT_ALLOWED: "MASKED_CALL_NOT_ALLOWED",
   /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** CAT-23 (D-190): the order holds items a courier may not carry. */

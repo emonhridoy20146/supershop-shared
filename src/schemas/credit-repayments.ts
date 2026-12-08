@@ -13,6 +13,8 @@ import { z } from "zod";
 import {
   businessDateSchema,
   idSchema,
+  isOrderedDateRange,
+  ORDERED_RANGE_ERROR,
   listQuerySchema,
   nullableTextSchema,
   positivePaisaSchema,
@@ -151,4 +153,29 @@ export interface CreditRepaymentPageDto {
     readonly offered: boolean;
     readonly mandate: OwnCreditMandateDto | null;
   };
+}
+
+// Staff send the statement link now (D-203, coordinator ask) ------------------------------------
+
+/** Longest period a statement sent by staff may cover. */
+export const MAX_SENT_STATEMENT_DAYS = 366;
+
+/**
+ * Staff send a customer their statement link by SMS now. Defaults: from the 1st of last month to
+ * today. A link for the same period is replaced (the earlier SMS link stops working).
+ */
+export const sendStatementLinkBodySchema = z
+  .strictObject({
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface StatementLinkSentDto {
+  readonly linkId: string;
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly expiresAt: string;
+  /** The SMS: masked number and how the provider took it. */
+  readonly sms: { readonly to: string; readonly status: string };
 }

@@ -132,7 +132,11 @@ export interface PaymentDisputeDto {
   readonly overdue: boolean;
   readonly note: string | null;
   readonly response: string | null;
-  readonly evidence: readonly { readonly id: string; readonly name: string; readonly url: string }[];
+  readonly evidence: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly url: string;
+  }[];
   readonly resolutionNote: string | null;
   readonly journalEntryId: string | null;
   /** The settlement whose debit line matched the loss. */

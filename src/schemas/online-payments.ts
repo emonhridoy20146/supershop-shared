@@ -224,6 +224,8 @@ export const paymentIntentListQuerySchema = listQuerySchema({
     purpose: z.enum(PAYMENT_INTENT_PURPOSES).optional(),
     status: z.enum(PAYMENT_INTENT_STATUSES).optional(),
     orderId: idSchema.optional(),
+    /** The customer's own payments (credit repayments, auto-debit charges, orders). */
+    customerId: idSchema.optional(),
     /** Paid but not yet found in a gateway settlement (PAY-07). */
     unsettled: z.enum(["true", "false"]).optional(),
     ...dateRangeQueryShape,

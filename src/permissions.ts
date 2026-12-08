@@ -190,6 +190,11 @@ export const PERMISSION_GROUPS = [
         requires: ["promotion.view"],
       },
       {
+        key: "display.manage",
+        label: "Schedule customer display ad playlists and read proof of play (CFD-09)",
+        requires: ["promotion.view"],
+      },
+      {
         key: "promotion_funder.manage",
         label: "Keep the register of banks and MFS providers that fund promotions (PRC-15)",
         sensitive: true,
@@ -1999,6 +2004,8 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "gift_card.view",
     "gift_card.manage",
     "analytics.view",
+    // CFD-09 (D-196): the customer display's ad playlists.
+    "display.manage",
   ],
   support: [
     "notification.view",
@@ -2045,6 +2052,8 @@ const MANAGER_PHASE7: readonly Permission[] = [
   "promotion_funder.manage",
   "funder_claim.manage",
   "otb.manage",
+  // CFD-09 (D-196)
+  "display.manage",
   "approval.view",
   "task.view",
   "task.manage",

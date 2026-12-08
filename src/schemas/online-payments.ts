@@ -65,6 +65,11 @@ const BILL_REF_PATTERN = /^[0-9A-Za-z-]{1,25}$/;
  * https://regex101.com/?regex=%5E%5Cd%2B(%5C.%5Cd%7B1%2C2%7D)%3F%24&testString=150%0A150.5%0A1%2C500
  */
 const TAKA_AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+/**
+ * Whole paisa in a form field, maybe negative. Matches "-1500", "250000"; rejects "12.5".
+ * https://regex101.com/?regex=%5E-%3F%5Cd%7B1%2C15%7D%24&testString=-1500%0A12.5
+ */
+const WHOLE_PAISA_PATTERN = /^-?\d{1,15}$/;
 
 /** Who takes the money: a gateway, or the acquirer behind a Bangla QR. */
 export const PAYMENT_INTENT_PROVIDERS = [...PAYMENT_GATEWAYS, "bangla_qr"] as const;
@@ -141,6 +146,17 @@ export const banglaQrMerchantSchema = z.strictObject({
    * with the transaction id the customer's app shows.
    */
   callback: z.boolean(),
+  /**
+   * PAY-11 (D-203): the acquirer's sub-merchant (outlet) id under a central merchant account.
+   * Written in the QR's merchant account (sub-field 02) and as its store label (62-03), kept on
+   * each payment, and checked against the outlet column of the acquirer's settlement file.
+   */
+  subMerchantId: z
+    .string()
+    .trim()
+    .regex(MERCHANT_ID_PATTERN, { error: "Up to 25 letters or digits" })
+    .nullable()
+    .default(null),
 });
 export type BanglaQrMerchant = z.output<typeof banglaQrMerchantSchema>;
 
@@ -345,6 +361,9 @@ export const SETTLEMENT_LINE_MATCHES = [
   "unmatched",
   "amount_mismatch",
   "duplicate",
+  // PAY-11 (D-203)
+  "outlet_mismatch",
+  "dispute",
 ] as const;
 export type SettlementLineMatch = (typeof SETTLEMENT_LINE_MATCHES)[number];
 export const SETTLEMENT_LINE_MATCH_LABELS: Readonly<Record<SettlementLineMatch, string>> = {
@@ -353,6 +372,8 @@ export const SETTLEMENT_LINE_MATCH_LABELS: Readonly<Record<SettlementLineMatch, 
   unmatched: "Not found in our records",
   amount_mismatch: "Amount differs",
   duplicate: "Already settled",
+  outlet_mismatch: "Paid to another outlet",
+  dispute: "Dispute debit matched",
 };
 
 export const gatewaySettlementLineInputSchema = z.strictObject({
@@ -364,6 +385,13 @@ export const gatewaySettlementLineInputSchema = z.strictObject({
   }),
   /** The gateway's charge on this line (MDR), never negative. */
   feePaisa: z.int().min(0).max(MAX_LINE_PAISA).default(0),
+  /** PAY-11 (D-203): the outlet (sub-merchant) the acquirer credited it to, when it says. */
+  subMerchantId: z
+    .string()
+    .trim()
+    .regex(MERCHANT_ID_PATTERN, { error: "Up to 25 letters or digits" })
+    .nullable()
+    .default(null),
 });
 
 export const createGatewaySettlementBodySchema = z
@@ -418,6 +446,9 @@ export interface GatewaySettlementLineDto {
   readonly refundId: string | null;
   /** What our records hold for a mismatch. */
   readonly expectedPaisa: number | null;
+  /** PAY-11: the outlet the acquirer named, and the dispute a debit matched. */
+  readonly subMerchantId: string | null;
+  readonly disputeId: string | null;
   readonly branch: { readonly id: string; readonly code: string; readonly name: string } | null;
 }
 
@@ -440,6 +471,44 @@ export interface GatewaySettlementDto {
   readonly createdAt: string;
   readonly postedAt: string | null;
   readonly lines: readonly GatewaySettlementLineDto[];
+}
+
+/**
+ * PAY-11 (D-203): the acquirer's daily settlement file, sent as multipart form fields with one
+ * `file` part (CSV or XLSX). Columns are found by their header (transaction id, amount, fee,
+ * outlet, type); a refund or chargeback row is a debit. The bank account defaults to the central
+ * Bangla QR settlement account. `netPaisa`, when given, must equal what the file comes to.
+ */
+export const importGatewaySettlementBodySchema = z.strictObject({
+  id: idSchema,
+  provider: z.enum(PAYMENT_INTENT_PROVIDERS),
+  settledOn: businessDateSchema,
+  reference: textSchema(PROVIDER_ID_MAX),
+  cashAccountId: idSchema.nullable().default(null),
+  netPaisa: z
+    .string()
+    .trim()
+    .regex(WHOLE_PAISA_PATTERN, { error: "Whole paisa" })
+    .transform(Number)
+    .pipe(z.int().min(-MAX_LINE_PAISA).max(MAX_LINE_PAISA))
+    .optional(),
+  note: nullableTextSchema(NOTE_MAX).default(null),
+});
+
+/** PAY-11 (D-203): each outlet's Bangla QR set-up, as the acquirer needs to see it. */
+export interface BanglaQrOutletDto {
+  readonly branch: { readonly id: string; readonly code: string; readonly name: string };
+  /** The merchant account in force at the branch (its own or the business's). */
+  readonly merchant: BanglaQrMerchant | null;
+  readonly ownAccount: boolean;
+  readonly dynamicQr: boolean;
+  /** Problems the acquirer would refuse: no sub-merchant id under a shared account, a clash. */
+  readonly problems: readonly string[];
+}
+
+export interface BanglaQrSetupDto {
+  readonly settlementAccount: { readonly id: string; readonly name: string } | null;
+  readonly outlets: readonly BanglaQrOutletDto[];
 }
 
 /** PAY-07: what was taken online and what the gateways have paid out. */

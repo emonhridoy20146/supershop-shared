@@ -1236,6 +1236,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["payment_gateway.view"],
       },
+      {
+        key: "payment_gateway.dispute",
+        label: "Record, answer and close payment disputes and chargebacks (PAY-11)",
+        sensitive: true,
+        requires: ["payment_gateway.view"],
+      },
       { key: "courier.view", label: "View courier bookings and tracking (INT-03)" },
       {
         key: "courier.book",
@@ -2126,6 +2132,8 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "otb.manage",
     "payment_gateway.view",
     "payment_gateway.reconcile",
+    // PAY-11 (D-203): accounts answer the acquirer's disputes.
+    "payment_gateway.dispute",
     "gift_card.view",
     "wallet.view",
     "business_customer.view",

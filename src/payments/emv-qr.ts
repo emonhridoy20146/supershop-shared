@@ -53,7 +53,13 @@ export function emvAmount(amount: Paisa): string {
 
 export interface EmvQrInput {
   /** The acquirer's merchant account template: tag 26–51, its GUID and the merchant id. */
-  readonly account: { readonly tag: string; readonly guid: string; readonly merchantId: string };
+  readonly account: {
+    readonly tag: string;
+    readonly guid: string;
+    readonly merchantId: string;
+    /** PAY-11 (D-203): the acquirer's sub-merchant (outlet) id, sub-field 02. */
+    readonly subMerchantId?: string | null;
+  };
   /** ISO 18245 merchant category code (5411 = grocery stores, supermarkets). */
   readonly mcc: string;
   readonly merchantName: string;
@@ -64,6 +70,8 @@ export interface EmvQrInput {
   readonly billNumber?: string | null;
   readonly referenceLabel?: string | null;
   readonly terminalLabel?: string | null;
+  /** Additional data 62-03: the outlet (store label). */
+  readonly storeLabel?: string | null;
 }
 
 /** The QR payload string (draw it as a QR code, error correction M). */
@@ -74,6 +82,7 @@ export function buildEmvQr(input: EmvQrInput): string {
   if (!/^\d{4}$/.test(input.mcc)) throw new RangeError("the MCC has 4 digits");
   const additional = [
     input.billNumber ? field("01", clean(input.billNumber, 25)) : "",
+    input.storeLabel ? field("03", clean(input.storeLabel, 25)) : "",
     input.referenceLabel ? field("05", clean(input.referenceLabel, 25)) : "",
     input.terminalLabel ? field("07", clean(input.terminalLabel, 25)) : "",
   ].join("");
@@ -82,7 +91,9 @@ export function buildEmvQr(input: EmvQrInput): string {
     field("01", input.amountPaisa === null ? "11" : "12"),
     field(
       input.account.tag,
-      field("00", clean(input.account.guid, 32)) + field("01", clean(input.account.merchantId, 40)),
+      field("00", clean(input.account.guid, 32)) +
+        field("01", clean(input.account.merchantId, 40)) +
+        (input.account.subMerchantId ? field("02", clean(input.account.subMerchantId, 25)) : ""),
     ),
     field("52", input.mcc),
     field("53", "050"),

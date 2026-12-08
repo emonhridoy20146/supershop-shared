@@ -38,6 +38,22 @@ describe("Bangla QR (EMVCo MPM, INT-02)", () => {
     expect(() => parseEmvQr(tampered)).toThrow("checksum");
   });
 
+  it("names the outlet: sub-merchant id in the account, store label in 62-03 (PAY-11)", () => {
+    const fields = parseEmvQr(
+      buildEmvQr({
+        account: { ...account, subMerchantId: "OUT07" },
+        mcc: "5411",
+        merchantName: "Shop",
+        city: "Dhaka",
+        amountPaisa: paisa(5000),
+        billNumber: "PI-0002",
+        storeLabel: "OUT07",
+      }),
+    );
+    expect(fields.get("26")).toBe("0014BD.ACQUIRER.QR011012345678900205OUT07");
+    expect(fields.get("62")).toBe("0107PI-00020305OUT07");
+  });
+
   it("builds a static code without an amount and refuses a bad template", () => {
     const fields = parseEmvQr(
       buildEmvQr({ account, mcc: "5411", merchantName: "Shop", city: "Dhaka", amountPaisa: null }),

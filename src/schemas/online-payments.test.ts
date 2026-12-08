@@ -35,6 +35,12 @@ describe("online payments (D-170)", () => {
     expect(
       banglaQrMerchantSchema.safeParse({ ...merchant, city: "Dhaka North City" }).success,
     ).toBe(false);
+    // PAY-11 (D-203): a stored account without a sub-merchant id still reads.
+    expect(banglaQrMerchantSchema.parse(merchant).subMerchantId).toBeNull();
+    expect(banglaQrMerchantSchema.safeParse({ ...merchant, subMerchantId: "OUT-7" }).success).toBe(
+      false,
+    );
+    expect(SETTING_DEFINITIONS["payments.banglaQrSettlementAccountId"].defaultValue).toBeNull();
     expect(SETTING_DEFINITIONS["payments.banglaQrMerchant"].defaultValue).toBeNull();
     expect(SETTING_DEFINITIONS["payments.onlineGateways"].defaultValue).toEqual([]);
   });

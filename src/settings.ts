@@ -1392,6 +1392,15 @@ export const SETTING_DEFINITIONS = {
     schema: banglaQrMerchantSchema.nullable(),
     defaultValue: null as BanglaQrMerchant | null,
   }),
+  "payments.banglaQrSettlementAccountId": define({
+    label: "Central Bangla QR settlement account",
+    description:
+      "PAY-11 (D-203): the bank account (cash account of type bank) the acquirer pays every outlet's Bangla QR takings into. Set: Bangla QR settlements must be posted to it, and a settlement file imported without an account lands there. Empty: each settlement names its account.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.uuidv7().nullable(),
+    defaultValue: null as string | null,
+  }),
   "payments.qrIntentMinutes": define({
     label: "Bangla QR valid for (minutes)",
     description: "A dynamic QR shown for a bill can be paid for this long (POS-25).",

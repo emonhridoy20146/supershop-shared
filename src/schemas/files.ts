@@ -14,6 +14,7 @@ export const FILE_PURPOSES = [
   "transfer_slip",
   "dispute_evidence",
   "order_problem_photo",
+  "whatsapp_media",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -109,6 +110,26 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     label: "Dispute evidence",
     maxBytes: 10 * MB,
     accept: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+    visibility: "private",
+  } /**
+   * ONL-26 (D-208): a photo, voice note, video or document a customer sent on WhatsApp, kept by
+   * the system when an agent first opens it. Never uploaded by hand.
+   */,
+  whatsapp_media: {
+    label: "WhatsApp media",
+    maxBytes: 16 * MB,
+    accept: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf",
+      "audio/ogg",
+      "audio/mpeg",
+      "audio/mp4",
+      "audio/aac",
+      "video/mp4",
+      "video/3gpp",
+    ],
     visibility: "private",
   },
 };

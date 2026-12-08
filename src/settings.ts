@@ -211,6 +211,25 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(168),
     defaultValue: 24,
   }),
+  "online.whatsappIntakeBranchId": define({
+    label: "WhatsApp orders go to branch",
+    description:
+      "ONL-26 (D-208): the branch a new WhatsApp conversation goes to when the customer has not ordered before; otherwise it goes to the branch of their last order. Empty: the first branch that takes online orders.",
+    group: "online",
+    branchOverride: false,
+    schema: z.uuidv7().nullable(),
+    defaultValue: null as string | null,
+  }),
+  "online.whatsappAutoReply": define({
+    label: "WhatsApp automatic first reply",
+    description:
+      "ONL-26 (D-208): sent once when a customer starts a new WhatsApp conversation. Empty: none.",
+    group: "online",
+    branchOverride: true,
+    schema: z.string().trim().max(1000),
+    defaultValue:
+      "Thank you for your message. An agent will reply shortly with your order." as string,
+  }),
   "online.freshShelfLifeDays": define({
     label: "Fresh goods: shelf life up to (days)",
     description:

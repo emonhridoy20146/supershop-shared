@@ -292,6 +292,7 @@ export const EMAIL_SUBJECTS: Readonly<Record<SmsTemplateKey, string>> = {
   ticket_reply: "{shop}: reply on your request {ticket}",
   warranty_update: "{shop}: service {job} — {status}",
   product_recall: "{shop}: product recall — {product}",
+  whatsapp_follow_up: "{shop}: update about your message",
 };
 
 // Push devices -----------------------------------------------------------------------------------

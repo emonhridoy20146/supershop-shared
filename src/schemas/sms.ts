@@ -57,6 +57,8 @@ export const SMS_TEMPLATE_KEYS = [
   "ticket_reply",
   "warranty_update",
   "product_recall",
+  // ONL-26 (D-208)
+  "whatsapp_follow_up",
 ] as const;
 export type SmsTemplateKey = (typeof SMS_TEMPLATE_KEYS)[number];
 
@@ -183,6 +185,14 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "name", "product", "batch", "action"],
     defaultBody:
       "{shop} safety notice: {product} (batch {batch}) you bought is being recalled. {action}",
+  },
+  /** ONL-26 (D-208): the only WhatsApp message allowed after the 24-hour reply window. */
+  whatsapp_follow_up: {
+    label: "WhatsApp follow-up (agent console)",
+    purpose: "transactional",
+    placeholders: ["shop", "name"],
+    defaultBody:
+      "{shop}: Hi {name}, we have an update about your message. Please reply here to continue.",
   },
   analytics_report: {
     label: "Scheduled analytics report (email)",

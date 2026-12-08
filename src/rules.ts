@@ -540,6 +540,8 @@ export const BUSINESS_RULES = {
   PAYMENT_DISPUTE_INVALID: "PAYMENT_DISPUTE_INVALID",
   /** ONL-24 (D-207): not delivered, past the report window, or more units than were delivered. */
   ORDER_PROBLEM_INVALID: "ORDER_PROBLEM_INVALID",
+  /** ONL-26 (D-208): free text after WhatsApp's 24-hour window; send the follow-up template. */
+  WHATSAPP_WINDOW_CLOSED: "WHATSAPP_WINDOW_CLOSED",
   /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** CAT-23 (D-190): the order holds items a courier may not carry. */

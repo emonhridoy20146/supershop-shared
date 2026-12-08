@@ -70,6 +70,8 @@ export * from "./pricing";
 export * from "./payments/emv-qr";
 export * from "./schemas/orders";
 export * from "./schemas/order-problems";
+export * from "./schemas/whatsapp-inbox";
+export * from "./order-text";
 export * from "./schemas/sms";
 export * from "./schemas/messaging";
 export * from "./schemas/store";

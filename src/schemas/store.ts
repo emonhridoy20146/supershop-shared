@@ -429,6 +429,8 @@ export const createStaffOrderBodySchema = z
     /** A known customer, or the caller's phone and name (a new customer is made). */
     customerId: idSchema.optional(),
     customer: z.strictObject({ phone: bdMobileSchema, name: textSchema(80) }).optional(),
+    /** ONL-26 (D-208): the WhatsApp conversation the order was taken from (source `whatsapp`). */
+    conversationId: idSchema.optional(),
     lines: cartLinesSchema.refine((lines) => lines.length > 0, {
       error: "Add at least one product",
     }),
@@ -437,6 +439,10 @@ export const createStaffOrderBodySchema = z
   .refine((body) => (body.customerId === undefined) !== (body.customer === undefined), {
     error: "Choose a customer or give the caller's phone and name",
     path: ["customer"],
+  })
+  .refine((body) => body.conversationId === undefined || body.source === "whatsapp", {
+    error: "An order from a WhatsApp conversation has the source WhatsApp",
+    path: ["source"],
   });
 
 export const storeOrderListQuerySchema = z.strictObject({

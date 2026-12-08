@@ -330,6 +330,14 @@ export interface PosCatalogDto {
   readonly display?: CustomerDisplaySettingsDto;
   /** CAT-06: how this branch's scale labels are read, for `resolveScan()`. Always set. */
   readonly scaleFormats?: readonly ScaleBarcodeFormat[];
+  /** POS-27 (D-195): whether small change may be kept for the customer, and up to how much. */
+  readonly changeCredit?: PosChangeCreditSettingsDto;
+}
+
+/** POS-27 (D-195): `pos.changeCreditEnabled` and `pos.changeCreditMaxPaisa` for the branch. */
+export interface PosChangeCreditSettingsDto {
+  readonly enabled: boolean;
+  readonly maxPaisa: number;
 }
 
 /** A counter a cashier can open a shift on (`GET /pos/terminals`). */

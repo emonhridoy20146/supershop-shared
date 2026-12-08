@@ -66,6 +66,19 @@ export function pointsWorthPaisa(points: number, redeemValuePaisa: number): numb
 }
 
 /**
+ * POS-27 (D-195): the whole points worth exactly an amount at one point's value; null when the
+ * amount is not a whole number of points (change is kept as points only in whole points).
+ */
+export function wholePointsFor(amountPaisa: number, redeemValuePaisa: number): number | null {
+  assertCount(amountPaisa, "amountPaisa");
+  assertCount(redeemValuePaisa, "redeemValuePaisa");
+  if (redeemValuePaisa === 0) return null;
+  const amount = BigInt(amountPaisa);
+  const value = BigInt(redeemValuePaisa);
+  return amount % value === 0n ? Number(amount / value) : null;
+}
+
+/**
  * The most points the customer can redeem on a bill: a multiple of the minimum, within the
  * balance, worth no more than the bill total (docs/07 §11.2).
  */

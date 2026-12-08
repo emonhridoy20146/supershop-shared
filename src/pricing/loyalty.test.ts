@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  wholePointsFor,
   addMonthsToDate,
   expiringPoints,
   maxRedeemablePoints,
@@ -138,5 +139,15 @@ describe("pointsWorthPaisa", () => {
     expect(() => pointsWorthPaisa(-1, 100)).toThrow(RangeError);
     expect(() => pointsWorthPaisa(1.5, 100)).toThrow(RangeError);
     expect(() => pointsWorthPaisa(Number.MAX_SAFE_INTEGER, 2)).toThrow(RangeError);
+  });
+});
+
+describe("wholePointsFor (POS-27, D-195)", () => {
+  it("gives whole points worth exactly the amount, else null", () => {
+    expect(wholePointsFor(300, 100)).toBe(3);
+    expect(wholePointsFor(0, 100)).toBe(0);
+    expect(wholePointsFor(250, 100)).toBeNull();
+    expect(wholePointsFor(300, 0)).toBeNull();
+    expect(() => wholePointsFor(-100, 100)).toThrow(RangeError);
   });
 });

@@ -39,13 +39,14 @@ export const PAYMENT_INTENT_STATUS_LABELS: Readonly<Record<PaymentIntentStatus, 
 };
 
 /** INT-03 */
-export const COURIER_PROVIDERS = ["pathao", "steadfast", "redx", "paperfly"] as const;
+export const COURIER_PROVIDERS = ["pathao", "steadfast", "redx", "paperfly", "ecourier"] as const;
 export type CourierProvider = (typeof COURIER_PROVIDERS)[number];
 export const COURIER_PROVIDER_LABELS: Readonly<Record<CourierProvider, string>> = {
   pathao: "Pathao",
   steadfast: "Steadfast",
   redx: "RedX",
   paperfly: "Paperfly",
+  ecourier: "eCourier",
 };
 export const COURIER_BOOKING_STATUSES = [
   "requested",

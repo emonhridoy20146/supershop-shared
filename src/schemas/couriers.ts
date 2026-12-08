@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { type GeoPoint } from "../geo";
+import type { CourierRiskCheckDto } from "./courier-locations";
 import {
   businessDateSchema,
   dateRangeQueryShape,
@@ -63,6 +64,11 @@ export const createCourierBookingBodySchema = z.strictObject({
   weightGrams: z.int().min(1).max(PARCEL_MAX_GRAMS),
   /** For the courier's rider (e.g. "fragile", "call before coming"). */
   instructions: nullableTextSchema(NOTE_MAX).default(null),
+  /**
+   * INT-13 (D-215): book a COD parcel although the customer's phone check says high risk; needs
+   * `courier.risk.override` and is audited.
+   */
+  acceptRisk: z.boolean().default(false),
 });
 
 export const cancelCourierBookingBodySchema = z.strictObject({
@@ -113,6 +119,9 @@ export interface CourierBookingDto {
     readonly district: string | null;
   };
   readonly error: string | null;
+  /** INT-13: the phone check made before booking, if any, and who accepted a high risk. */
+  readonly riskCheck: CourierRiskCheckDto | null;
+  readonly riskAcceptedBy: { readonly id: string; readonly name: string } | null;
   readonly remittanceId: string | null;
   readonly events: readonly CourierBookingEventDto[];
   readonly bookedBy: { readonly id: string; readonly name: string } | null;

@@ -104,6 +104,7 @@ export * from "./schemas/integrations";
 export * from "./schemas/b2b";
 export * from "./schemas/analytics";
 export * from "./schemas/event-calendar";
+export * from "./schemas/courier-locations";
 export * from "./schemas/service";
 export * from "./schemas/platform";
 export * from "./schemas/shelf";

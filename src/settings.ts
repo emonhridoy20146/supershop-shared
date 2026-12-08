@@ -11,6 +11,7 @@ import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constan
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { COURIER_ALLOWABLE_REASONS } from "./schemas/catalog";
 import { BD_DISTRICTS } from "./bd-address";
+import { courierRiskConfigSchema } from "./schemas/courier-locations";
 import {
   COURIER_PROVIDERS,
   PAYMENT_GATEWAYS,
@@ -285,6 +286,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(1).max(60),
     defaultValue: 10,
+  }),
+  "online.courierRiskCheck": define({
+    label: "Customer phone risk check before COD parcels",
+    description:
+      "INT-13 (D-215): before a cash-on-delivery parcel is booked, the customer's phone is checked with eCourier (when set up). A record below the threshold is high risk: booking it needs the courier.risk.override permission.",
+    group: "online",
+    branchOverride: true,
+    schema: courierRiskConfigSchema,
+    defaultValue: { enabled: true, highBelowBp: 6000, minParcels: 3, reuseHours: 24 },
   }),
   "online.couriers": define({
     label: "Couriers for out-of-area orders",

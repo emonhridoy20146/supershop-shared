@@ -1265,6 +1265,12 @@ export const PERMISSION_GROUPS = [
         requires: ["courier.view"],
       },
       {
+        key: "courier.risk.override",
+        label: "Book a cash-on-delivery parcel for a high-risk phone number (INT-13)",
+        sensitive: true,
+        requires: ["courier.book"],
+      },
+      {
         key: "integration.manage",
         label: "Configure payment, courier, messaging and map providers and their keys",
         sensitive: true,

@@ -63,6 +63,7 @@ export const JOB_NAMES = [
   "address-geocode",
   "esl-refresh",
   "label-scale-check",
+  "shelf-camera-check",
   "fiscal-submit",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];

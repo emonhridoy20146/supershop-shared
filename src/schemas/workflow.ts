@@ -564,13 +564,20 @@ export const TASK_PRIORITY_LABELS: Readonly<Record<TaskPriority, string>> = {
 };
 
 /** Where a task came from. */
-export const TASK_SOURCES = ["manual", "template", "price_change", "expiry_pull"] as const;
+export const TASK_SOURCES = [
+  "manual",
+  "template",
+  "price_change",
+  "expiry_pull",
+  "shelf_camera",
+] as const;
 export type TaskSource = (typeof TASK_SOURCES)[number];
 export const TASK_SOURCE_LABELS: Readonly<Record<TaskSource, string>> = {
   manual: "Created by hand",
   template: "Recurring checklist",
   price_change: "Price-change execution",
   expiry_pull: "Expiry pull",
+  shelf_camera: "Shelf camera findings",
 };
 
 export const TASK_RECURRENCES = ["daily", "weekly", "monthly"] as const;

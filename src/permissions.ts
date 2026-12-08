@@ -1443,6 +1443,26 @@ export const PERMISSION_GROUPS = [
         label: "Pull scale PLU lists and report loads (a scale bridge, INT-12)",
         requires: ["product.view"],
       },
+      {
+        key: "shelf_camera.view",
+        label: "See shelf camera findings and the pilot report (INT-17)",
+        requires: ["product.view"],
+      },
+      {
+        key: "shelf_camera.resolve",
+        label: "Mark shelf camera findings fixed or dismissed (INT-17)",
+        requires: ["shelf_camera.view"],
+      },
+      {
+        key: "shelf_camera.manage",
+        label: "Register shelf cameras (INT-17)",
+        requires: ["shelf_camera.view"],
+      },
+      {
+        key: "shelf_camera.report",
+        label: "Send shelf camera pictures' readings (a camera system, INT-17)",
+        requires: ["product.view"],
+      },
     ],
   },
   {
@@ -2111,6 +2131,11 @@ const MANAGER_PHASE7: readonly Permission[] = [
   // INT-12 (D-217)
   "label_scale.manage",
   "label_scale.sync",
+  // INT-17 (D-218)
+  "shelf_camera.view",
+  "shelf_camera.resolve",
+  "shelf_camera.manage",
+  "shelf_camera.report",
   // CRD-19 (D-201)
   "credit.transfer.verify",
   "customer.loyalty_enrol",
@@ -2163,7 +2188,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "task.manage",
     "ticket.view",
   ],
-  inventory: ["task.view", "forecast.view"],
+  inventory: ["task.view", "forecast.view", "shelf_camera.view", "shelf_camera.resolve"],
   accountant: [
     "approval.view",
     "task.view",
@@ -2198,12 +2223,20 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "planogram.manage",
     "esl.manage",
     "label_scale.manage",
+    "shelf_camera.view",
+    "shelf_camera.manage",
     "recall.manage",
   ],
   call_centre_agent: ["ticket.view", "ticket.manage", "message.view", "feedback.view"],
   vat_officer: ["business_customer.view", "vat_rate.approve_vat"],
   compliance_officer: ["approval.view"],
-  system_admin: ["api_key.manage", "webhook.manage", "feature_flag.manage", "label_scale.sync"],
+  system_admin: [
+    "api_key.manage",
+    "webhook.manage",
+    "feature_flag.manage",
+    "label_scale.sync",
+    "shelf_camera.report",
+  ],
   warehouse: ["task.view", "courier.view", "courier.book"],
   purchaser: ["approval.view", "task.view", "forecast.view", "kpi.view"],
   hr: ["task.view", "kpi.view", "commission.view"],

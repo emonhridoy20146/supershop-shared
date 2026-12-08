@@ -87,6 +87,11 @@ export const BUSINESS_RULES = {
   ESL_DISABLED: "ESL_DISABLED",
   /** INT-12 (D-217): the scale is inactive, unverified, or has more PLUs than it holds. */
   LABEL_SCALE_BLOCKED: "LABEL_SCALE_BLOCKED",
+  /** INT-17 (D-218): shelf cameras run only in the pilot store, and only while active. */
+  SHELF_CAMERA_NOT_PILOT: "SHELF_CAMERA_NOT_PILOT",
+  SHELF_CAMERA_INACTIVE: "SHELF_CAMERA_INACTIVE",
+  /** INT-17: the finding is already fixed, cleared or dismissed. */
+  SHELF_FINDING_CLOSED: "SHELF_FINDING_CLOSED",
   /** AUTH-16 (D-188): the person who made a change cannot approve it. */
   MAKER_CHECKER: "MAKER_CHECKER",
   /** AUTH-16 (D-189): a VAT-rate change goes through a jointly approved request. */

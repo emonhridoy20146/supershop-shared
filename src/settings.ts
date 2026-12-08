@@ -990,6 +990,33 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10_000_000_000),
     defaultValue: 500_000,
   }),
+  "inventory.shelfCameraPilotBranchId": define({
+    label: "Shelf camera pilot store",
+    description:
+      "INT-17 (D-218): the one branch where shelf cameras run. Cameras of other branches are refused. Empty: no pilot.",
+    group: "inventory",
+    branchOverride: false,
+    schema: z.uuidv7().nullable(),
+    defaultValue: null as string | null,
+  }),
+  "inventory.shelfCameraSilentHours": define({
+    label: "Shelf camera silent after",
+    description:
+      "Managers are told when a shelf camera sends no picture for this many hours (INT-17).",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(1).max(72),
+    defaultValue: 4,
+  }),
+  "inventory.shelfCameraMinConfidenceBp": define({
+    label: "Shelf camera minimum confidence",
+    description:
+      "Slots the camera reads with less confidence (basis points) are not judged, so a blurred picture raises no false finding (INT-17).",
+    group: "inventory",
+    branchOverride: true,
+    schema: z.int().min(0).max(10_000),
+    defaultValue: 7000,
+  }),
   "inventory.expiryPullDaysAhead": define({
     label: "Expiry pull days ahead",
     description:

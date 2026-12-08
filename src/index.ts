@@ -110,4 +110,5 @@ export * from "./schemas/service";
 export * from "./schemas/platform";
 export * from "./schemas/shelf";
 export * from "./schemas/label-scales";
+export * from "./schemas/shelf-cameras";
 export * from "./schemas/fiscal";

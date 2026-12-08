@@ -140,6 +140,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   "courier_charges",
   // SVC-03 (D-182): goodwill given to customers by customer service
   "customer_goodwill",
+  // PRC-15/16/19 (D-191): what promotion funders owe, and the income it is
+  "funder_receivable",
+  "promotion_funding_income",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -162,6 +165,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "cod_receivable",
   },
   { code: "1140", name: "Card receipts", type: "asset", systemKey: "card_clearing" },
+  {
+    code: "1150",
+    name: "Promotion funding receivable (banks, MFS, suppliers)",
+    type: "asset",
+    systemKey: "funder_receivable",
+  },
   {
     code: "1145",
     name: "Online payment gateway receipts",
@@ -284,6 +293,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
   },
   { code: "4200", name: "Sales returns", type: "income", systemKey: "sales_returns" },
   { code: "4300", name: "Cash rounding", type: "income", systemKey: "cash_rounding" },
+  {
+    code: "4400",
+    name: "Promotion funding from partners",
+    type: "income",
+    systemKey: "promotion_funding_income",
+  },
   { code: "4900", name: "Other income", type: "income", systemKey: "other_income" },
   {
     code: "4910",
@@ -1370,6 +1385,8 @@ export const CASH_FLOW_CLASS: Readonly<Record<SystemAccountKey, CashFlowActivity
   gateway_fees: "operating",
   courier_charges: "operating",
   customer_goodwill: "operating",
+  funder_receivable: "operating",
+  promotion_funding_income: "operating",
 };
 
 export const cashFlowStatementQuerySchema = z

@@ -152,6 +152,10 @@ export const promotionFundingSchema = z
     funderId: idSchema.nullable().default(null),
     /** Share of every discount the funder pays (basis points). */
     shareBp: basisPointsSchema.default(0),
+    /** PRC-15 (D-191): most the funder pays over the whole campaign; null = no cap. */
+    campaignCapPaisa: positivePaisaSchema.nullable().default(null),
+    /** PRC-15: most the funder pays for one customer over the campaign; null = no cap. */
+    perCustomerCapPaisa: positivePaisaSchema.nullable().default(null),
   })
   .refine((funding) => (funding.source === "shop") === (funding.funderId === null), {
     error: "Name the funder, or choose the shop as the source",
@@ -353,7 +357,13 @@ const definitionShape = {
     maxUses: null,
     maxUsesPerCustomer: null,
   }),
-  funding: promotionFundingSchema.default({ source: "shop", funderId: null, shareBp: 0 }),
+  funding: promotionFundingSchema.default({
+    source: "shop",
+    funderId: null,
+    shareBp: 0,
+    campaignCapPaisa: null,
+    perCustomerCapPaisa: null,
+  }),
   isActive: z.boolean().default(true),
 };
 
@@ -384,6 +394,22 @@ export function promotionDefinitionIssues(
   const perCustomer = limits.perCustomerBudgetPaisa !== null || limits.maxUsesPerCustomer !== null;
   const needsMember = eligibility.customerGroupIds.length > 0 || eligibility.tierIds.length > 0;
   if ((perCustomer || needsMember) && !eligibility.memberOnly) {
+    issues.push({
+      path: ["eligibility", "memberOnly"],
+      message: "Per-customer limits and group or tier offers are for identified customers only",
+    });
+  }
+  if (
+    (promotion.funding.campaignCapPaisa !== null ||
+      promotion.funding.perCustomerCapPaisa !== null) &&
+    promotion.funding.source === "shop"
+  ) {
+    issues.push({
+      path: ["funding", "campaignCapPaisa"],
+      message: "Caps are for a funder's share",
+    });
+  }
+  if (promotion.funding.perCustomerCapPaisa !== null && !promotion.eligibility.memberOnly) {
     issues.push({
       path: ["eligibility", "memberOnly"],
       message: "Per-customer limits and group or tier offers are for identified customers only",
@@ -748,4 +774,16 @@ export interface PriceListDto {
   /** The latest price change among the rows: the "last updated" time to display. */
   readonly lastUpdatedAt: string | null;
   readonly rows: readonly PriceListRowDto[];
+}
+
+const BASIS_POINTS = 10_000n;
+
+/**
+ * PRC-15 (D-191): the discount a funder cap still allows. A funder paying `shareBp` of each
+ * discount reaches `remainingFundedPaisa` after this much discount (rounded down, so the cap holds).
+ */
+export function discountAllowedByFunderCap(remainingFundedPaisa: number, shareBp: number): number {
+  if (shareBp <= 0) return Number.MAX_SAFE_INTEGER;
+  if (remainingFundedPaisa <= 0) return 0;
+  return Number((BigInt(remainingFundedPaisa) * BASIS_POINTS) / BigInt(shareBp));
 }

@@ -189,6 +189,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["promotion.view"],
       },
+      {
+        key: "promotion_funder.manage",
+        label: "Keep the register of banks and MFS providers that fund promotions (PRC-15)",
+        sensitive: true,
+        requires: ["promotion.view"],
+      },
       { key: "coupon.manage", label: "Create and edit coupons", requires: ["promotion.view"] },
     ],
   },
@@ -2006,6 +2012,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
  * exactly the manager's additions so both keep the same defaults.
  */
 const MANAGER_PHASE7: readonly Permission[] = [
+  "promotion_funder.manage",
   "approval.view",
   "task.view",
   "task.manage",

@@ -514,6 +514,8 @@ export const BUSINESS_RULES = {
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** CAT-23 (D-190): the order holds items a courier may not carry. */
   COURIER_UNSAFE_ITEMS: "COURIER_UNSAFE_ITEMS",
+  /** PRC-16 (D-191): bank reward points need a card of a bank that takes them. */
+  BANK_POINTS_UNKNOWN_BANK: "BANK_POINTS_UNKNOWN_BANK",
   /** INT-03: the order is not a packed courier order, or already has a live booking. */
   COURIER_BOOKING_INVALID: "COURIER_BOOKING_INVALID",
   /** ONL-15: the branch asks for proof of delivery (the customer's code or a photo). */

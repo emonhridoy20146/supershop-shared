@@ -26,6 +26,7 @@ export * from "./costing";
 export * from "./schemas/catalog";
 export * from "./schemas/pricing";
 export * from "./schemas/vat-rate-changes";
+export * from "./schemas/promotion-funders";
 export * from "./schemas/suppliers";
 export * from "./schemas/purchasing";
 export * from "./schemas/receiving";

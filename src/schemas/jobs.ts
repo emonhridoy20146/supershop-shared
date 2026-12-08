@@ -23,6 +23,7 @@ export const JOB_NAMES = [
   "owner-daily-sms",
   "credit-activity-sms",
   "credit-monthly-statements",
+  "credit-month-invoices",
   "order-delays",
   "order-guideline-timers",
   "replenishment-auto",

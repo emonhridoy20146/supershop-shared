@@ -148,6 +148,10 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // PRC-15/16/19 (D-191): what promotion funders owe, and the income it is
   "funder_receivable",
   "promotion_funding_income",
+  // FRN-03/04 (D-220): what investor stores' investors are owed, their share, charges recovered
+  "investor_payable",
+  "investor_profit_share",
+  "investor_charge_recoveries",
 ] as const;
 export type SystemAccountKey = (typeof SYSTEM_ACCOUNT_KEYS)[number];
 
@@ -263,6 +267,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "loyalty_liability",
   },
   {
+    code: "2340",
+    name: "Investor store accounts",
+    type: "liability",
+    systemKey: "investor_payable",
+  },
+  {
     code: "2320",
     name: "Online order prepayments",
     type: "liability",
@@ -309,6 +319,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Promotion funding from partners",
     type: "income",
     systemKey: "promotion_funding_income",
+  },
+  {
+    code: "4500",
+    name: "Charges recovered from investors",
+    type: "income",
+    systemKey: "investor_charge_recoveries",
   },
   { code: "4900", name: "Other income", type: "income", systemKey: "other_income" },
   {
@@ -377,6 +393,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Payment disputes lost",
     type: "expense",
     systemKey: "payment_dispute_losses",
+  },
+  {
+    code: "6700",
+    name: "Investor store profit share",
+    type: "expense",
+    systemKey: "investor_profit_share",
   },
   { code: "6800", name: "Fines and penalties", type: "expense", systemKey: "fines_penalties" },
   { code: "6900", name: "General expenses", type: "expense", systemKey: "general_expenses" },
@@ -1413,6 +1435,9 @@ export const CASH_FLOW_CLASS: Readonly<Record<SystemAccountKey, CashFlowActivity
   payment_dispute_losses: "operating",
   funder_receivable: "operating",
   promotion_funding_income: "operating",
+  investor_payable: "operating",
+  investor_profit_share: "operating",
+  investor_charge_recoveries: "operating",
 };
 
 export const cashFlowStatementQuerySchema = z

@@ -1378,6 +1378,30 @@ export const PERMISSION_GROUPS = [
     ],
   },
   {
+    key: "franchise",
+    label: "Investor stores",
+    audience: "staff",
+    permissions: [
+      {
+        key: "investor.view",
+        label: "See store investors, their agreements, store P&L and accounts (FRN-01, 02)",
+        sensitive: true,
+      },
+      {
+        key: "investor.manage",
+        label: "Add investors and sign or end store agreements (FRN-01)",
+        sensitive: true,
+        requires: ["investor.view"],
+      },
+      {
+        key: "investor.charge",
+        label: "Charge rent, electricity and maintenance to investors, and cancel charges (FRN-04)",
+        sensitive: true,
+        requires: ["investor.view"],
+      },
+    ],
+  },
+  {
     key: "service",
     label: "Customer service",
     audience: "staff",
@@ -2223,6 +2247,9 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "commission.view",
     "analytics.view",
     "kpi.view",
+    // FRN-01…04 (D-220): accounts keep the investor stores' books.
+    "investor.view",
+    "investor.charge",
   ],
   category_manager: [
     "task.view",
@@ -2262,6 +2289,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "commission.view",
     "analytics.view",
     "consumer_case.view",
+    "investor.view",
   ],
 };
 

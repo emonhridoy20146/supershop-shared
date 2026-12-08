@@ -92,6 +92,12 @@ export const BUSINESS_RULES = {
   SHELF_CAMERA_INACTIVE: "SHELF_CAMERA_INACTIVE",
   /** INT-17: the finding is already fixed, cleared or dismissed. */
   SHELF_FINDING_CLOSED: "SHELF_FINDING_CLOSED",
+  /** FRN-01 (D-220): a branch has one investor agreement at a time, for an active investor. */
+  INVESTOR_STORE_OVERLAP: "INVESTOR_STORE_OVERLAP",
+  INVESTOR_INACTIVE: "INVESTOR_INACTIVE",
+  /** FRN-04 (D-220): a charge falls inside its agreement's dates; a settled charge stays. */
+  INVESTOR_CHARGE_OUTSIDE_AGREEMENT: "INVESTOR_CHARGE_OUTSIDE_AGREEMENT",
+  INVESTOR_CHARGE_SETTLED: "INVESTOR_CHARGE_SETTLED",
   /** SVC-06 (D-219): an online complaint cannot be resolved before the customer has a reply. */
   TICKET_REPLY_REQUIRED: "TICKET_REPLY_REQUIRED",
   /** SVC-08 (D-219): a recall closes only once the authority and public notices are recorded. */

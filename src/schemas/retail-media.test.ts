@@ -3,7 +3,10 @@ import { paisa } from "../money";
 import {
   adBookingIssues,
   adChargePaisa,
+  adPerformanceQuerySchema,
+  adUnitOf,
   adUnitsWithinBudget,
+  createAdBillBodySchema,
   createAdBookingBodySchema,
   recordAdClicksBodySchema,
   updateAdBookingBodySchema,
@@ -147,5 +150,20 @@ describe("ad budget arithmetic", () => {
     expect(
       adChargePaisa({ pricing: "flat", amountPaisa: paisa(5_000), ratePerThousandPaisa: null }, 7),
     ).toBe(5_000);
+  });
+});
+
+describe("ad proof of play and bills", () => {
+  it("counts plays for display ads and views for sponsored products", () => {
+    expect(adUnitOf("in_store_screen")).toBe("play");
+    expect(adUnitOf("customer_display")).toBe("play");
+    expect(adUnitOf("sponsored_product")).toBe("view");
+  });
+
+  it("rejects a performance period that ends before it starts", () => {
+    expect(
+      adPerformanceQuerySchema.safeParse({ from: "2026-12-10", to: "2026-12-01" }).success,
+    ).toBe(false);
+    expect(createAdBillBodySchema.parse({ id: ID(20) }).note).toBeNull();
   });
 });

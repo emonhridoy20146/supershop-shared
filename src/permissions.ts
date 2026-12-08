@@ -211,6 +211,12 @@ export const PERMISSION_GROUPS = [
         requires: ["ad_booking.view"],
       },
       {
+        key: "ad_booking.bill",
+        label: "Bill suppliers for their ads, with VAT, and cancel ad bills (ADS-02)",
+        sensitive: true,
+        requires: ["ad_booking.view"],
+      },
+      {
         key: "promotion_funder.manage",
         label: "Keep the register of banks and MFS providers that fund promotions (PRC-15)",
         sensitive: true,
@@ -2298,6 +2304,8 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "investor.settle",
     // ADS-01 (D-224): accounts see what suppliers booked before billing them.
     "ad_booking.view",
+    // ADS-02 (D-225): and bill them.
+    "ad_booking.bill",
   ],
   // ADS-01 (D-224): marketing sells and books supplier ads.
   marketing: ["ad_booking.view", "ad_booking.manage"],

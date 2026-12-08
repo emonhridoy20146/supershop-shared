@@ -71,6 +71,8 @@ export const DOCUMENT_TYPES = [
   "investor_settlement",
   // ADS-01 (D-224)
   "ad_booking",
+  // ADS-02 (D-225): the tax invoice for an ad
+  "ad_invoice",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -116,6 +118,7 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   rider_trip: "Rider trip",
   investor_settlement: "Investor store settlement",
   ad_booking: "Supplier ad booking",
+  ad_invoice: "Ad tax invoice to a supplier",
   debit_note: "Debit note to a supplier",
   asn: "Advance shipping notice",
   consignment_settlement: "Consignment settlement",
@@ -169,6 +172,7 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   rider_trip: "TRP",
   investor_settlement: "INS",
   ad_booking: "ADB",
+  ad_invoice: "ADI",
   debit_note: "DBN",
   asn: "ASN",
   consignment_settlement: "CSG",

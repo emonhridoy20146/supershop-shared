@@ -15,6 +15,9 @@
  */
 import { z } from "zod";
 import {
+  ORDERED_RANGE_ERROR,
+  dateRangeQueryShape,
+  isOrderedDateRange,
   businessDateSchema,
   idSchema,
   ifUnmodifiedSinceSchema,
@@ -369,3 +372,153 @@ export interface RecordAdClicksResultDto {
   /** Unknown views, or taps too long after the view: not counted. */
   readonly ignored: number;
 }
+
+// Proof of play and billing (ADS-02, D-225) ---------------------------------------------------
+
+/** What a booking delivers: plays of its pictures, or views of its sponsored products. */
+export const AD_UNITS = ["play", "view"] as const;
+export type AdUnit = (typeof AD_UNITS)[number];
+
+export function adUnitOf(placement: AdPlacement): AdUnit {
+  return DISPLAY_AD_PLACEMENTS.includes(placement) ? "play" : "view";
+}
+
+export const adPerformanceQuerySchema = z
+  .strictObject({ ...dateRangeQueryShape })
+  .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface AdPerformanceDayDto {
+  readonly date: string;
+  readonly units: number;
+  readonly clicks: number;
+}
+
+export interface AdPerformanceBranchDto {
+  readonly branch: BranchRefDto;
+  readonly units: number;
+  readonly clicks: number;
+}
+
+export interface AdPerformanceDto {
+  readonly bookingId: string;
+  readonly number: string;
+  readonly placement: AdPlacement;
+  readonly unit: AdUnit;
+  /** The period shown: the given dates within the booking's, up to today. */
+  readonly from: string;
+  readonly to: string;
+  /** Completed plays (display) or served views (sponsored) in the period. */
+  readonly delivered: number;
+  /** The same from the start of the booking up to today. */
+  readonly deliveredToDate: number;
+  readonly guaranteedUnits: number | null;
+  /** Delivered to date as a share of the promise, in basis points (null: nothing promised). */
+  readonly guaranteeBp: number | null;
+  /** Display bookings: every play reported in the period, finished or not. */
+  readonly plays: {
+    readonly started: number;
+    readonly completed: number;
+    readonly playedMs: number;
+  } | null;
+  /** Sponsored products: taps on served views in the period. */
+  readonly clicks: number;
+  readonly clickThroughBp: number | null;
+  readonly byDay: readonly AdPerformanceDayDto[];
+  readonly byBranch: readonly AdPerformanceBranchDto[];
+  readonly charge: {
+    /** What the booking costs so far, before VAT. */
+    readonly toDatePaisa: number;
+    /** Before VAT, on bills not cancelled. */
+    readonly billedPaisa: number;
+    readonly unbilledPaisa: number;
+  };
+}
+
+export const AD_BILL_STATUSES = ["posted", "cancelled"] as const;
+export type AdBillStatus = (typeof AD_BILL_STATUSES)[number];
+
+const MAX_BILL_NOTE = 500;
+
+export const createAdBillBodySchema = z.strictObject({
+  id: idSchema,
+  /** Bill what was delivered up to this date (default: today, or the booking's end). */
+  throughDate: businessDateSchema.optional(),
+  note: nullableTextSchema(MAX_BILL_NOTE).default(null),
+});
+
+export const cancelAdBillBodySchema = z.strictObject({
+  reason: textSchema(MAX_REASON),
+});
+
+export const adBillListQuerySchema = listQuerySchema({
+  sort: ["businessDate", "number"],
+  defaultSort: "-businessDate",
+  filters: {
+    supplierId: idSchema.optional(),
+    bookingId: idSchema.optional(),
+    branchId: idSchema.optional(),
+    status: z.enum(AD_BILL_STATUSES).optional(),
+    ...dateRangeQueryShape,
+  },
+}).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
+
+export interface AdBillDto {
+  readonly id: string;
+  /** The tax invoice number (Mushak-6.3). */
+  readonly number: string;
+  readonly booking: { readonly id: string; readonly number: string; readonly name: string };
+  readonly supplier: { readonly id: string; readonly name: string; readonly bin: string | null };
+  readonly branch: BranchRefDto;
+  readonly businessDate: string;
+  readonly throughDate: string;
+  readonly unit: AdUnit;
+  /** Delivered units billed before this bill and up to it, from the booking's start. */
+  readonly unitsFrom: number;
+  readonly unitsTo: number;
+  readonly netPaisa: number;
+  readonly vatRateBp: number;
+  readonly vatPaisa: number;
+  readonly totalPaisa: number;
+  readonly status: AdBillStatus;
+  readonly note: string | null;
+  readonly createdBy: UserRefDto | null;
+  readonly createdAt: string;
+  readonly cancelledBy: UserRefDto | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+}
+
+/** The supplier portal's view of a booking: no drafts, no internal people or notes. */
+export interface SupplierAdBookingDto {
+  readonly id: string;
+  readonly number: string;
+  readonly name: string;
+  readonly placement: AdPlacement;
+  readonly status: AdBookingStatus;
+  readonly live: boolean;
+  readonly startsOn: string;
+  readonly endsOn: string;
+  readonly branches: readonly BranchRefDto[];
+  readonly pricing: AdPricing;
+  readonly amountPaisa: number;
+  readonly ratePerThousandPaisa: number | null;
+  readonly guaranteedUnits: number | null;
+  readonly creatives: readonly {
+    readonly id: string;
+    readonly durationSeconds: number;
+    readonly title: string | null;
+  }[];
+  readonly products: readonly { readonly id: string; readonly name: string }[];
+  readonly slots: readonly SponsoredSlot[];
+  readonly keywords: readonly string[];
+  readonly cancelledAt: string | null;
+}
+
+export const supplierAdBookingListQuerySchema = listQuerySchema({
+  sort: ["startsOn", "number"],
+  defaultSort: "-startsOn",
+  filters: {
+    placement: z.enum(AD_PLACEMENTS).optional(),
+    status: z.enum(["confirmed", "cancelled"]).optional(),
+  },
+});

@@ -164,6 +164,8 @@ export const BUSINESS_RULES = {
   E_RECEIPT_NO_ADDRESS: "E_RECEIPT_NO_ADDRESS",
   /** CUS-13 (D-197): a minor's "yes" must be given by a parent or guardian. */
   GUARDIAN_CONSENT_REQUIRED: "GUARDIAN_CONSENT_REQUIRED",
+  /** CRD-23 (D-199): the month has not ended, or it has no credit sales for the customer. */
+  CREDIT_MONTH_INVOICE_INVALID: "CREDIT_MONTH_INVOICE_INVALID",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

@@ -34,6 +34,7 @@ export * from "./schemas/e-receipts";
 export * from "./schemas/display-ads";
 export * from "./schemas/privacy";
 export * from "./schemas/credit-review";
+export * from "./schemas/credit-month-invoices";
 export * from "./schemas/suppliers";
 export * from "./schemas/purchasing";
 export * from "./schemas/receiving";

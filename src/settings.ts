@@ -18,6 +18,7 @@ import {
   type PaymentGateway,
 } from "./schemas/integrations";
 import { DELIVERY_PROOF_MODES } from "./schemas/orders";
+import { CREDIT_ACCOUNT_TYPES } from "./schemas/customers";
 import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
@@ -457,6 +458,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(3).max(24),
     defaultValue: 6,
+  }),
+  "credit.monthInvoiceAccountTypes": define({
+    label: "Monthly consolidated invoice for",
+    description:
+      "Credit account types that get one consolidated invoice for each month's credit sales on the 1st (CRD-23).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.array(z.enum(CREDIT_ACCOUNT_TYPES)).max(CREDIT_ACCOUNT_TYPES.length),
+    defaultValue: ["institutional"],
   }),
   "credit.autoHold": define({
     label: "Put accounts on hold automatically",

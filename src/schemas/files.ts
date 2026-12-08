@@ -13,6 +13,7 @@ export const FILE_PURPOSES = [
   "delivery_proof",
   "transfer_slip",
   "dispute_evidence",
+  "order_problem_photo",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 export const filePurposeSchema = z.enum(FILE_PURPOSES, { error: "Unknown file purpose" });
@@ -94,6 +95,13 @@ export const FILE_PURPOSE_LIMITS: Readonly<Record<FilePurpose, FilePurposeLimits
     label: "Bank transfer receipt",
     maxBytes: 5 * MB,
     accept: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+    visibility: "private",
+  },
+  /** ONL-24 (D-207): a customer's photo of a problem with a delivered order. */
+  order_problem_photo: {
+    label: "Order problem photo",
+    maxBytes: 10 * MB,
+    accept: ["image/jpeg", "image/png", "image/webp"],
     visibility: "private",
   },
   /** PAY-11 (D-203): what the shop sends the acquirer to answer a payment dispute. */

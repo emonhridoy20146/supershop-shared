@@ -61,6 +61,31 @@ describe("where a refund goes (docs/07 §8.6, §9.4, §9.5)", () => {
     expect(plan).toMatchObject({ cashPaisa: 10_000, cashRoundingPaisa: 40, storeCreditPaisa: 0 });
   });
 
+  it("credits the whole refund to the wallet when asked (ONL-24, D-207)", () => {
+    const plan = planRefund({
+      refundPaisa: 60_000,
+      sale: {
+        netPaisa: 60_000,
+        payments: [
+          { method: "cash" as const, amountPaisa: 20_000 },
+          { method: "online" as const, amountPaisa: 40_000 },
+        ],
+        changePaisa: 0,
+        pointsRedeemed: 0,
+        pointsRedeemedValuePaisa: 0,
+      },
+      creditBalancePaisa: null,
+      cashRoundingStepPaisa: 100,
+      allToStoreCredit: true,
+    });
+    expect(plan).toMatchObject({
+      cashPaisa: 0,
+      originalMethodPaisa: 0,
+      storeCreditPaisa: 60_000,
+      cashRoundingPaisa: 0,
+    });
+  });
+
   it("sends MFS and card money back by the original method when asked (D-159)", () => {
     const plan = planRefund({
       refundPaisa: 60_000,

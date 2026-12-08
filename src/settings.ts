@@ -193,6 +193,33 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(1_000_000),
     defaultValue: 5_000,
   }),
+  "online.problemWindowHours": define({
+    label: "Report a problem within (hours)",
+    description:
+      "ONL-24 (D-207): how long after delivery a customer can report a problem with an order.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(1).max(720),
+    defaultValue: 72,
+  }),
+  "online.freshProblemWindowHours": define({
+    label: "Report a problem with fresh goods within (hours)",
+    description:
+      "ONL-24 (D-207): the shorter window for fresh goods — products with a shelf life up to the next setting.",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(1).max(168),
+    defaultValue: 24,
+  }),
+  "online.freshShelfLifeDays": define({
+    label: "Fresh goods: shelf life up to (days)",
+    description:
+      "ONL-24 (D-207): products with a shelf life of this many days or fewer count as fresh for problem reports.",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(60),
+    defaultValue: 7,
+  }),
   "online.delayGraceMinutes": define({
     label: "Tell the customer an order is late after (minutes)",
     description:

@@ -153,6 +153,11 @@ export function planRefund(input: {
   /** Cash on delivery of the sale not yet collected; null or 0 = none (refunds go back in cash). */
   readonly codDuePaisa?: number | null;
   readonly nonCashRefundTo?: RefundChannel;
+  /**
+   * ONL-24 (D-207): everything that would go back as money — cash, by the original method or
+   * as chosen for MFS and card — goes to store credit instead (the customer's wallet).
+   */
+  readonly allToStoreCredit?: boolean;
   /** Round the cash part to this step (`sales.cashRoundingStepPaisa`); null = exact. */
   readonly cashRoundingStepPaisa?: number | null;
 }): RefundPlan {
@@ -233,6 +238,12 @@ export function planRefund(input: {
     .filter((refund) => refund.amountPaisa > 0);
   if (money > 0 && totalWeight === 0) {
     refunds.push({ againstMethod: "cash", to: "cash", amountPaisa: money });
+  }
+  if (input.allToStoreCredit) {
+    refunds.forEach((refund, at) => {
+      if (refund.to === "cod" || refund.to === "gift_card") return;
+      refunds[at] = { ...refund, to: "store_credit" };
+    });
   }
 
   const cashExact = refunds

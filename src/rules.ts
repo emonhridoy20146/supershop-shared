@@ -538,6 +538,8 @@ export const BUSINESS_RULES = {
   SETTLEMENT_MISMATCH: "SETTLEMENT_MISMATCH",
   /** PAY-11 (D-203): the payment is not paid, the amount is more than is left, or it is closed. */
   PAYMENT_DISPUTE_INVALID: "PAYMENT_DISPUTE_INVALID",
+  /** ONL-24 (D-207): not delivered, past the report window, or more units than were delivered. */
+  ORDER_PROBLEM_INVALID: "ORDER_PROBLEM_INVALID",
   /** ONL-18, INT-03: no courier is set up for the branch, or the courier refused the parcel. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
   /** CAT-23 (D-190): the order holds items a courier may not carry. */

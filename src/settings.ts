@@ -449,6 +449,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.string().trim().min(1).max(40),
     defaultValue: "1",
   }),
+  "credit.limitReviewMonths": define({
+    label: "Credit limit review period (months)",
+    description:
+      "How many months of buying and paying the limit review suggestions look at (CRD-21).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.int().min(3).max(24),
+    defaultValue: 6,
+  }),
   "credit.autoHold": define({
     label: "Put accounts on hold automatically",
     description:

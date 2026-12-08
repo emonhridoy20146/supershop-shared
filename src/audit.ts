@@ -402,6 +402,7 @@ export const AUDIT_ACTIONS = {
   "vat_adjustment.posted": "Posted a VAT adjustment",
   "sms_template.updated": "Changed an SMS template",
   "order.placed": "Placed an online order",
+  "order.payment_link_sent": "Sent an order's payment link",
   "order.confirmed": "Confirmed an online order",
   "order.picking": "Started picking an online order",
   "order.picked": "Recorded what was picked for an online order",

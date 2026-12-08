@@ -3,6 +3,7 @@ import { COUNTER_PAYMENT_METHODS } from "../pricing/constants";
 import { SETTING_DEFINITIONS } from "../settings";
 import {
   banglaQrMerchantSchema,
+  sendOrderPayLinkBodySchema,
   createGatewaySettlementBodySchema,
   createQrIntentBodySchema,
   gatewaySettlementLineInputSchema,
@@ -86,5 +87,17 @@ describe("online payments (D-170)", () => {
       ],
     };
     expect(createGatewaySettlementBodySchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("order pay links (PAY-12, D-204)", () => {
+  it("takes each channel once, another payer's mobile and a bounded extension", () => {
+    expect(sendOrderPayLinkBodySchema.parse({})).toEqual({});
+    expect(sendOrderPayLinkBodySchema.safeParse({ channels: ["sms", "sms"] }).success).toBe(false);
+    expect(sendOrderPayLinkBodySchema.safeParse({ extendMinutes: 1441 }).success).toBe(false);
+    expect(SETTING_DEFINITIONS["payments.payLinkChannels"].defaultValue).toEqual([
+      "whatsapp",
+      "sms",
+    ]);
   });
 });

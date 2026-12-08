@@ -19,7 +19,12 @@ import {
 } from "./schemas/integrations";
 import { DELIVERY_PROOF_MODES } from "./schemas/orders";
 import { CREDIT_ACCOUNT_TYPES } from "./schemas/customers";
-import { banglaQrMerchantSchema, type BanglaQrMerchant } from "./schemas/online-payments";
+import {
+  banglaQrMerchantSchema,
+  payLinkChannelsSchema,
+  type BanglaQrMerchant,
+  type PayLinkChannel,
+} from "./schemas/online-payments";
 import { repaymentBankAccountSchema, type RepaymentBankAccount } from "./schemas/credit-repayments";
 import { railLimitsSchema } from "./schemas/payment-batches";
 import { matchToleranceSchema } from "./schemas/supplier-bills";
@@ -1431,6 +1436,15 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(5).max(1440),
     defaultValue: 30,
+  }),
+  "payments.payLinkChannels": define({
+    label: "Payment link channels",
+    description:
+      "PAY-12 (D-204): how an order's pay link reaches the payer, tried in this order until one sends: when a phone or agent order is placed to be paid online, and when staff send it again.",
+    group: "payments",
+    branchOverride: true,
+    schema: payLinkChannelsSchema,
+    defaultValue: ["whatsapp", "sms"] as PayLinkChannel[],
   }),
   "payments.gatewaySettlementDays": define({
     label: "Gateway settlement days",

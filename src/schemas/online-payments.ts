@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import {
+  bdMobileSchema,
   dateRangeQueryShape,
   idSchema,
   isOrderedDateRange,
@@ -207,6 +208,46 @@ export const banglaQrCallbackSchema = z.object({
 export const startOrderPaymentBodySchema = z.strictObject({
   gateway: z.enum(PAYMENT_GATEWAYS),
 });
+
+// Payment links by SMS or WhatsApp (PAY-12, D-204) ------------------------------------------------
+
+/** How a pay link reaches the payer: tried in order until one sends. */
+export const PAY_LINK_CHANNELS = ["whatsapp", "sms"] as const;
+export type PayLinkChannel = (typeof PAY_LINK_CHANNELS)[number];
+/** The most a pay-by time can be pushed out at once. */
+export const MAX_PAY_LINK_EXTEND_MINUTES = 1440;
+
+export const payLinkChannelsSchema = z
+  .array(z.enum(PAY_LINK_CHANNELS))
+  .min(1)
+  .max(PAY_LINK_CHANNELS.length)
+  .refine((channels) => new Set(channels).size === channels.length, {
+    error: "Name each channel once",
+  });
+
+/**
+ * Staff send (or send again) an order's pay link: phone and agent orders. The payer may be
+ * someone other than the order's contact (an agent's customer, a relative abroad).
+ */
+export const sendOrderPayLinkBodySchema = z.strictObject({
+  /** The branch's `payments.payLinkChannels` when left out. */
+  channels: payLinkChannelsSchema.optional(),
+  /** Another payer's mobile number; else the order's contact number. */
+  phone: bdMobileSchema.optional(),
+  /** Gives the payer more time: the pay-by time becomes at least now + this. */
+  extendMinutes: z.int().min(1).max(MAX_PAY_LINK_EXTEND_MINUTES).optional(),
+});
+
+export interface OrderPayLinkSentDto {
+  readonly orderId: string;
+  readonly payUrl: string;
+  readonly payBy: string | null;
+  /** The channel that sent it; null when none did. */
+  readonly channel: PayLinkChannel | null;
+  /** The masked number it went to. */
+  readonly to: string;
+  readonly attempts: readonly { readonly channel: PayLinkChannel; readonly status: string }[];
+}
 
 export const refundPaymentIntentBodySchema = z.strictObject({
   /** Client id (UUIDv7) of the refund: a retried request is not sent twice. */

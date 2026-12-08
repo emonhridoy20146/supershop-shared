@@ -168,6 +168,8 @@ export const BUSINESS_RULES = {
   CREDIT_MONTH_INVOICE_INVALID: "CREDIT_MONTH_INVOICE_INVALID",
   /** CRD-19 (D-201): remote repayment is off, nothing is owed, or the amount is outside the limits. */
   CREDIT_REPAYMENT_INVALID: "CREDIT_REPAYMENT_INVALID",
+  /** CRD-20 (D-202): auto-debit is off or not offered, or the agreement cannot change now. */
+  CREDIT_AUTO_DEBIT_INVALID: "CREDIT_AUTO_DEBIT_INVALID",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

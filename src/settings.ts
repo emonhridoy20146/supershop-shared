@@ -35,6 +35,8 @@ import {
 
 /** ৳100,000: the highest "least repayment" that can be set. */
 const MAX_REPAYMENT_MIN_PAISA = 10_000_000;
+/** A failed auto-debit is tried on at most this many later days of the month. */
+const MAX_AUTO_DEBIT_RETRIES = 10;
 export type SettingGroup =
   | "sales"
   | "credit"
@@ -479,6 +481,24 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(1).max(MAX_REPAYMENT_MIN_PAISA),
     defaultValue: 10_000,
+  }),
+  "credit.autoDebit": define({
+    label: "Customers can set up bKash auto-debit",
+    description:
+      "Credit customers can let the shop charge their dues each month through a bKash agreement, up to the cap they choose (CRD-20).",
+    group: "credit",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "credit.autoDebitRetries": define({
+    label: "Auto-debit tries after a failure",
+    description:
+      "How many more days a failed monthly auto-debit charge is tried again (CRD-20). 0: once a month only.",
+    group: "credit",
+    branchOverride: false,
+    schema: z.int().min(0).max(MAX_AUTO_DEBIT_RETRIES),
+    defaultValue: 3,
   }),
   "credit.repaymentBankAccount": define({
     label: "Bank account for dues transfers",

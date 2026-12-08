@@ -36,6 +36,7 @@ export * from "./schemas/privacy";
 export * from "./schemas/credit-review";
 export * from "./schemas/credit-month-invoices";
 export * from "./schemas/credit-repayments";
+export * from "./schemas/credit-mandates";
 export * from "./schemas/suppliers";
 export * from "./schemas/purchasing";
 export * from "./schemas/receiving";

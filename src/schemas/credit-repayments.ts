@@ -20,6 +20,7 @@ import {
 } from "./common";
 import type { PaymentIntentProvider } from "./online-payments";
 import { PAYMENT_INTENT_PROVIDERS } from "./online-payments";
+import type { OwnCreditMandateDto } from "./credit-mandates";
 import type { PaymentIntentStatus } from "./integrations";
 
 const MAX_BANK_NAME = 80;
@@ -145,4 +146,9 @@ export interface CreditRepaymentPageDto {
   readonly bankAccount: RepaymentBankAccount | null;
   readonly attempts: readonly CreditRepaymentAttemptDto[];
   readonly claims: readonly Omit<CreditTransferClaimDto, "customer" | "decidedBy">[];
+  /** CRD-20 (D-202): bKash auto-debit — whether it can be set up, and the latest agreement. */
+  readonly autoDebit: {
+    readonly offered: boolean;
+    readonly mandate: OwnCreditMandateDto | null;
+  };
 }

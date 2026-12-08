@@ -16,6 +16,8 @@ export const PAYMENT_GATEWAY_LABELS: Readonly<Record<PaymentGateway, string>> = 
 export const PAYMENT_INTENT_STATUSES = [
   "created",
   "pending",
+  /** ONL-23 (D-206): the amount is held on the customer's account, not yet taken. */
+  "authorized",
   "paid",
   "failed",
   "cancelled",
@@ -27,6 +29,7 @@ export type PaymentIntentStatus = (typeof PAYMENT_INTENT_STATUSES)[number];
 export const PAYMENT_INTENT_STATUS_LABELS: Readonly<Record<PaymentIntentStatus, string>> = {
   created: "Created",
   pending: "Waiting for the customer",
+  authorized: "Amount held",
   paid: "Paid",
   failed: "Failed",
   cancelled: "Cancelled",

@@ -319,6 +319,13 @@ export interface PaymentIntentDto {
   readonly appliedPaisa: number;
   /** Refunded or being refunded through the gateway. */
   readonly refundedPaisa: number;
+  /**
+   * ONL-23 (D-206): a pre-authorisation — the amount held, when it was held and when what was
+   * not taken was released. `amountPaisa` is what was taken (the hold until then).
+   */
+  readonly authorizedPaisa: number | null;
+  readonly authorizedAt: string | null;
+  readonly voidedAt: string | null;
   readonly status: PaymentIntentStatus;
   /** The reference printed in the QR or sent to the gateway (unique per intent). */
   readonly reference: string;
@@ -339,12 +346,20 @@ export interface PaymentIntentDto {
 }
 
 /** Where an order paid online stands (ONL-14). */
-export const ORDER_ONLINE_PAYMENT_STATUSES = ["awaiting", "paid", "expired", "cancelled"] as const;
+/** `held`: ONL-23 (D-206) — the gateway holds the amount; what is picked is taken at packing. */
+export const ORDER_ONLINE_PAYMENT_STATUSES = [
+  "awaiting",
+  "held",
+  "paid",
+  "expired",
+  "cancelled",
+] as const;
 export type OrderOnlinePaymentStatus = (typeof ORDER_ONLINE_PAYMENT_STATUSES)[number];
 export const ORDER_ONLINE_PAYMENT_STATUS_LABELS: Readonly<
   Record<OrderOnlinePaymentStatus, string>
 > = {
   awaiting: "Waiting for payment",
+  held: "Amount held",
   paid: "Paid online",
   expired: "Not paid in time",
   cancelled: "Cancelled",
@@ -356,6 +371,8 @@ export interface OrderOnlinePaymentDto {
   /** What the customer is asked to pay at checkout (the order's total). */
   readonly amountPaisa: number;
   readonly paidPaisa: number;
+  /** ONL-23 (D-206): held on the customer's account, to be taken at packing. */
+  readonly heldPaisa: number;
   /** Used by the order's sale at packing. */
   readonly appliedPaisa: number;
   /** Sent back, or being sent back, through the gateway. */
@@ -374,6 +391,8 @@ export interface PublicOrderPaymentDto {
   readonly status: OrderOnlinePaymentStatus;
   readonly amountPaisa: number;
   readonly paidPaisa: number;
+  /** ONL-23 (D-206): held on the customer's account; what is picked is taken at packing. */
+  readonly heldPaisa: number;
   readonly payBy: string | null;
   /** Gateways the customer may choose. */
   readonly gateways: readonly PaymentGateway[];

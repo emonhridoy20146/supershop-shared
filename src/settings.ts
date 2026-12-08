@@ -1455,6 +1455,33 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(5).max(1440),
     defaultValue: 30,
   }),
+  "payments.preAuthorise": define({
+    label: "Hold, then take what is picked",
+    description:
+      "ONL-23 (D-206): with a gateway that can hold money (bKash), an online order's payment is held when the customer pays and only what was picked is taken at packing; the rest is released. Off, or with other gateways: the order is paid in full and any difference refunded.",
+    group: "payments",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "payments.preAuthMarginBp": define({
+    label: "Hold margin on weighed items (basis points)",
+    description:
+      "ONL-23 (D-206): weighed items are held for this much more than their estimate, so a heavier pick is still covered (1000 = 10%). Anything over the hold is cash on delivery.",
+    group: "payments",
+    branchOverride: true,
+    schema: z.int().min(0).max(5000),
+    defaultValue: 1000,
+  }),
+  "payments.authorizationHoldHours": define({
+    label: "Release held payments after (hours)",
+    description:
+      "ONL-23 (D-206): a hold not taken by then is released and the order waits for its payment again. Keep it inside the gateway's own hold period.",
+    group: "payments",
+    branchOverride: false,
+    schema: z.int().min(1).max(168),
+    defaultValue: 72,
+  }),
   "payments.payLinkChannels": define({
     label: "Payment link channels",
     description:

@@ -128,11 +128,11 @@ export function measureLoyaltyDay(input: LoyaltyDayInput): LoyaltyDayResult {
   let points = input.openingPoints + m.earnedWithSales + m.granted + m.changeIn + m.restored;
   /** Releases `count` points at the pool's value per point (× `gross` basis points), capped. */
   const release = (count: number, gross = BASIS_POINTS): number => {
-    if (count <= 0 || points <= 0 || liability <= 0) return 0;
-    const amount = Math.min(
-      liability,
-      mulDiv(mulDiv(liability, count, points), gross, BASIS_POINTS),
-    );
+    if (count <= 0) return 0;
+    const amount =
+      points > 0 && liability > 0
+        ? Math.min(liability, mulDiv(mulDiv(liability, count, points), gross, BASIS_POINTS))
+        : 0;
     liability -= amount;
     points -= count;
     return amount;

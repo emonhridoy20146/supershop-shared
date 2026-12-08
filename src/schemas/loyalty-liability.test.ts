@@ -103,4 +103,11 @@ describe("IFRS 15 loyalty measurement (FIN-15, D-205)", () => {
       closingLiabilityPaisa: 35_700,
     });
   });
+
+  it("still counts points off when nothing is carried for them", () => {
+    const off = measureLoyaltyDay(
+      day({ openingPoints: 40, movements: { ...none, removed: 10, earnedWithSales: 0 } }),
+    );
+    expect(off).toMatchObject({ closingPoints: 30, removedPaisa: 0, closingLiabilityPaisa: 0 });
+  });
 });

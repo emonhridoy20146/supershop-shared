@@ -1092,6 +1092,11 @@ export const PERMISSION_GROUPS = [
         requires: ["sms.view"],
       },
       { key: "sms.template.manage", label: "Edit SMS templates", requires: ["sms.view"] },
+      {
+        key: "sms.dnc.manage",
+        label: "Keep the do-not-call list: add, import and remove numbers (NTF-06)",
+        requires: ["sms.view"],
+      },
     ],
   },
   // Phase 7 (task 7.1, D-163).
@@ -2023,6 +2028,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "segment.manage",
     "campaign.view",
     "campaign.manage",
+    "sms.dnc.manage",
     "campaign.send",
     "referral.manage",
     "feedback.view",

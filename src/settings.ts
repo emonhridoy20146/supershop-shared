@@ -34,6 +34,7 @@ import { coldMonitoringConfigSchema, dispatchCheckConfigSchema } from "./schemas
 import { DEFAULT_TICKET_SLA, ticketSlaSchema } from "./schemas/service";
 import { DEFAULT_DARK_STORE_SLA, darkStoreSlaSchema } from "./schemas/dark-store";
 import { RIDER_TRIP_MAX_STOPS } from "./schemas/rider-trips";
+import { DEFAULT_PROMO_SEND_WINDOW, sendWindowSchema } from "./schemas/send-window";
 import { productionPlanningConfigSchema } from "./schemas/production";
 import {
   assortmentRulesSchema,
@@ -543,6 +544,24 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(0).max(10_000),
     defaultValue: 25,
+  }),
+  "sms.promoSendWindow": define({
+    label: "Promotional send window",
+    description:
+      "Campaign and automation messages go out only between these times (Asia/Dhaka), on every channel; outside it they wait (NTF-06). At most one goes to a customer a day.",
+    group: "sms",
+    branchOverride: false,
+    schema: sendWindowSchema,
+    defaultValue: DEFAULT_PROMO_SEND_WINDOW,
+  }),
+  "sms.whatsappFirst": define({
+    label: "WhatsApp first for receipts and order updates",
+    description:
+      "Receipt links and order updates go as a WhatsApp utility message first and by SMS when the customer has no WhatsApp, or WhatsApp is not set up for that message (NTF-07).",
+    group: "sms",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
   }),
   "sms.ownerDailySummary": define({
     label: "Send the owner a daily summary by SMS",

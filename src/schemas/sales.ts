@@ -832,8 +832,15 @@ export interface ReceiptLinkDto {
   /** The web path that shows the receipt (`/r/<token>`). */
   readonly path: string;
   readonly expiresAt: string;
-  /** When `smsTo` was given: the SMS and its status (`sent`, `failed`, `skipped`). */
-  readonly sms?: { readonly id: string; readonly status: string } | null;
+  /**
+   * When `smsTo` was given: the message and its status (`sent`, `failed`, `skipped`). NTF-07
+   * (D-212): it may have gone by WhatsApp first; `channel` says which.
+   */
+  readonly sms?: {
+    readonly id: string;
+    readonly status: string;
+    readonly channel?: "whatsapp" | "sms";
+  } | null;
 }
 
 /** Everything a receipt prints, in the Mushak-6.3 layout when the business is VAT-registered. */

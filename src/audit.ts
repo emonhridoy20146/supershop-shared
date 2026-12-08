@@ -404,6 +404,9 @@ export const AUDIT_ACTIONS = {
   "vat_note.created": "Issued a VAT credit or debit note",
   "vat_adjustment.posted": "Posted a VAT adjustment",
   "sms_template.updated": "Changed an SMS template",
+  "do_not_call.added": "Put a number on the do-not-call list",
+  "do_not_call.imported": "Imported numbers into the do-not-call list",
+  "do_not_call.removed": "Took a number off the do-not-call list",
   "order.placed": "Placed an online order",
   "order.payment_link_sent": "Sent an order's payment link",
   "order.confirmed": "Confirmed an online order",
@@ -876,6 +879,7 @@ export const AUDIT_ENTITY_TYPES = {
   esl_feed: "Shelf label feed",
   fiscal_device: "Fiscal device",
   fiscal_receipt: "Fiscal receipt",
+  do_not_call: "Do-not-call entry",
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_TYPES;

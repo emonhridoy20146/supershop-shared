@@ -130,6 +130,8 @@ export const CAMPAIGN_SKIP_REASONS = [
   "not_set_up",
   "inactive_customer",
   "cancelled",
+  /** NTF-06 (D-212): the number is on the do-not-call list. */
+  "do_not_call",
 ] as const;
 export type CampaignSkipReason = (typeof CAMPAIGN_SKIP_REASONS)[number];
 export const CAMPAIGN_SKIP_REASON_LABELS: Readonly<Record<CampaignSkipReason, string>> = {
@@ -138,6 +140,7 @@ export const CAMPAIGN_SKIP_REASON_LABELS: Readonly<Record<CampaignSkipReason, st
   not_set_up: "Channel not set up",
   inactive_customer: "Customer deactivated",
   cancelled: "Campaign cancelled",
+  do_not_call: "Number on the do-not-call list",
 };
 
 export interface CampaignStatsDto {

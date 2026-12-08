@@ -15,6 +15,15 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
+import {
+  type ConfirmedDates,
+  type EventOccurrence,
+  type ForecastEventRule,
+  type StandardForecastEventKey,
+  forecastEventRuleShape,
+  forecastUpliftSchema,
+  ruleProblems,
+} from "./event-calendar";
 import { yearMonthSchema } from "./finance";
 import type { MessageChannel } from "./integrations";
 import type { PromotionType } from "./promotions";
@@ -542,10 +551,22 @@ export const forecastEventBodySchema = z
     id: idSchema,
     name: textSchema(80),
     kind: z.enum(FORECAST_EVENT_KINDS),
-    startsOn: businessDateSchema,
-    endsOn: businessDateSchema,
+    /** BIZ-11 (D-214): how the event recurs; `once` keeps the dates below. */
+    recurrence: forecastEventRuleShape.recurrence.default("once"),
+    startsOn: forecastEventRuleShape.startsOn.default(null),
+    endsOn: forecastEventRuleShape.endsOn.default(null),
+    hijriMonth: forecastEventRuleShape.hijriMonth.default(null),
+    hijriDay: forecastEventRuleShape.hijriDay.default(null),
+    month: forecastEventRuleShape.month.default(null),
+    dayOfMonth: forecastEventRuleShape.dayOfMonth.default(null),
+    lengthDays: forecastEventRuleShape.lengthDays.default(null),
     /** Change in demand on the event's days: +3000 = 30 % more, −5000 = half. */
-    upliftBp: z.int().min(-9000).max(50_000),
+    upliftBp: forecastUpliftSchema,
+    /** BIZ-12: the build-up before and the wind-down after. */
+    rampUpDays: forecastEventRuleShape.rampUpDays.default(0),
+    rampUpBp: forecastEventRuleShape.rampUpBp.default(0),
+    rampDownDays: forecastEventRuleShape.rampDownDays.default(0),
+    rampDownBp: forecastEventRuleShape.rampDownBp.default(0),
     /** Null: every branch. */
     branchIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().default(null),
     /** Null: every product; a category takes in the categories below it. */
@@ -553,18 +574,30 @@ export const forecastEventBodySchema = z
     note: nullableTextSchema(500).default(null),
     isActive: z.boolean().default(true),
   })
-  .refine((event) => event.endsOn >= event.startsOn, {
-    error: "The event ends before it starts",
-    path: ["endsOn"],
+  .superRefine((event, ctx) => {
+    ruleProblems(event).forEach((problem) => {
+      ctx.addIssue({ code: "custom", message: problem.message, path: [problem.path] });
+    });
   });
 
+/** Changes; the event's rule as a whole is checked again after they apply. */
 export const updateForecastEventBodySchema = z
   .strictObject({
     name: textSchema(80).optional(),
     kind: z.enum(FORECAST_EVENT_KINDS).optional(),
-    startsOn: businessDateSchema.optional(),
-    endsOn: businessDateSchema.optional(),
-    upliftBp: z.int().min(-9000).max(50_000).optional(),
+    recurrence: forecastEventRuleShape.recurrence.optional(),
+    startsOn: forecastEventRuleShape.startsOn.optional(),
+    endsOn: forecastEventRuleShape.endsOn.optional(),
+    hijriMonth: forecastEventRuleShape.hijriMonth.optional(),
+    hijriDay: forecastEventRuleShape.hijriDay.optional(),
+    month: forecastEventRuleShape.month.optional(),
+    dayOfMonth: forecastEventRuleShape.dayOfMonth.optional(),
+    lengthDays: forecastEventRuleShape.lengthDays.optional(),
+    upliftBp: forecastUpliftSchema.optional(),
+    rampUpDays: forecastEventRuleShape.rampUpDays.optional(),
+    rampUpBp: forecastEventRuleShape.rampUpBp.optional(),
+    rampDownDays: forecastEventRuleShape.rampDownDays.optional(),
+    rampDownBp: forecastEventRuleShape.rampDownBp.optional(),
     branchIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().optional(),
     categoryIds: z.array(idSchema).min(1).max(MAX_FILTER_IDS).nullable().optional(),
     note: nullableTextSchema(500).optional(),
@@ -591,13 +624,16 @@ export const FORECAST_EVENT_KIND_LABELS: Readonly<Record<ForecastEventKind, stri
   other: "Other",
 };
 
-export interface ForecastEventDto {
+export interface ForecastEventDto extends ForecastEventRule {
   readonly id: string;
   readonly name: string;
   readonly kind: ForecastEventKind;
-  readonly startsOn: string;
-  readonly endsOn: string;
-  readonly upliftBp: number;
+  /** Set for events added from the standard calendar. */
+  readonly standardKey: StandardForecastEventKey | null;
+  /** The next occurrence from today (computed or confirmed), if any within a year. */
+  readonly next: EventOccurrence | null;
+  /** Dates confirmed per cycle (moon sighting, this year's Puja). */
+  readonly confirmedDates: readonly (ConfirmedDates & { readonly note: string | null })[];
   readonly branches: readonly { readonly id: string; readonly name: string }[] | null;
   readonly categories: readonly { readonly id: string; readonly name: string }[] | null;
   readonly note: string | null;
@@ -753,6 +789,13 @@ export const forecastingConfigSchema = z.strictObject({
   promotionUpliftBp: z.int().min(0).max(50_000),
   /** Reorder and replenishment suggestions use the forecast when there is one. */
   feedReorder: z.boolean(),
+  /**
+   * BIZ-11 (D-214): days added to the tabular Hijri date before the moon sighting is confirmed
+   * (Bangladesh often starts a month a day after the computed date).
+   */
+  hijriAdjustDays: z.int().min(-2).max(2).default(0),
+  /** BIZ-12: a day above this many times the median selling day is a one-off spike (2–10). */
+  spikeFactor: z.int().min(2).max(10).default(3),
 });
 export type ForecastingConfig = z.infer<typeof forecastingConfigSchema>;
 

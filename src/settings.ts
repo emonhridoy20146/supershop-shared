@@ -1229,7 +1229,14 @@ export const SETTING_DEFINITIONS = {
     group: "inventory",
     branchOverride: true,
     schema: forecastingConfigSchema,
-    defaultValue: { lookbackWeeks: 8, horizonDays: 28, promotionUpliftBp: 3000, feedReorder: true },
+    defaultValue: {
+      lookbackWeeks: 8,
+      horizonDays: 28,
+      promotionUpliftBp: 3000,
+      feedReorder: true,
+      hijriAdjustDays: 0,
+      spikeFactor: 3,
+    },
   }),
   "inventory.assortmentRules": define({
     label: "ABC / XYZ classes",

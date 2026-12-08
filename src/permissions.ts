@@ -1443,6 +1443,12 @@ export const PERMISSION_GROUPS = [
         requires: ["supplier_portal.access"],
       },
       {
+        key: "supplier_portal.insights",
+        label:
+          "See sell-through, near-expiry stock, promotion results, the scorecard and the shared forecast (SUP-11, 12, 15, 18)",
+        requires: ["supplier_portal.access"],
+      },
+      {
         key: "supplier_portal.users",
         label: "Add and manage the supplier's own portal users (AUTH-12)",
         sensitive: true,
@@ -1985,6 +1991,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "supplier_portal.asn",
     "supplier_portal.documents",
     "supplier_portal.finance",
+    "supplier_portal.insights",
     "supplier_portal.users",
   ],
   supplier_sales: [
@@ -1992,6 +1999,7 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "supplier_portal.respond",
     "supplier_portal.asn",
     "supplier_portal.documents",
+    "supplier_portal.insights",
   ],
   supplier_accounts: [
     "supplier_portal.access",

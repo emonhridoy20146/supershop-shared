@@ -120,6 +120,8 @@ export const createSupplierBodySchema = z
     paymentTermsDays: z.int().min(0).max(365).default(0),
     notes: nullableTextSchema(2000).default(null),
     portalShowStock: z.boolean().default(false),
+    /** SUP-18 (D-211): the supplier sees the demand forecast and open order plan of its products. */
+    portalShareForecast: z.boolean().default(false),
     /** SRM-09: supplies on consignment (needs `consignment.manage`). */
     isConsignment: z.boolean().default(false),
     /** D-159 (Q-SRM2): the consignment agreement's shrinkage terms (needs `consignment.manage`). */
@@ -169,6 +171,7 @@ export const updateSupplierBodySchema = z
     paymentTermsDays: z.int().min(0).max(365).optional(),
     notes: nullableTextSchema(2000).optional(),
     portalShowStock: z.boolean().optional(),
+    portalShareForecast: z.boolean().optional(),
     /** SRM-09: needs `consignment.manage`; cannot be turned off while its goods are held. */
     isConsignment: z.boolean().optional(),
     /** D-159 (Q-SRM2): needs `consignment.manage`. */
@@ -306,6 +309,8 @@ export interface SupplierDto extends SupplierListItemDto {
   readonly tradeLicenceNo: string | null;
   readonly notes: string | null;
   readonly portalShowStock: boolean;
+  /** SUP-18 (D-211). Always set by the API. */
+  readonly portalShareForecast?: boolean;
   readonly accounts: readonly SupplierAccountDto[];
   readonly createdAt: string;
 }

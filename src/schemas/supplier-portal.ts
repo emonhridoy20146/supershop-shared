@@ -156,6 +156,8 @@ export interface PortalSupplierDto {
   readonly paymentTermsDays: number;
   /** SUP-06: the owner lets this supplier see stock and sales of its products. */
   readonly showStock: boolean;
+  /** SUP-18 (D-211): the owner shares the forecast and order plan. Always set by the API. */
+  readonly shareForecast?: boolean;
   /** SRM-09: supplies on consignment (the portal shows its settlements). Always set by the API. */
   readonly isConsignment?: boolean;
 }

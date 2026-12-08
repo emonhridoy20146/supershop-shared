@@ -62,6 +62,7 @@ export const JOB_NAMES = [
   "edi-deliver",
   "address-geocode",
   "esl-refresh",
+  "label-scale-check",
   "fiscal-submit",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];

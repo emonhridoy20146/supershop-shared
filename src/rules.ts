@@ -85,6 +85,8 @@ export const BUSINESS_RULES = {
   PLANOGRAM_CAPACITY_REQUIRED: "PLANOGRAM_CAPACITY_REQUIRED",
   /** INT-06 (D-186): the branch has no shelf label feed (`display.eslEnabled` is off). */
   ESL_DISABLED: "ESL_DISABLED",
+  /** INT-12 (D-217): the scale is inactive, unverified, or has more PLUs than it holds. */
+  LABEL_SCALE_BLOCKED: "LABEL_SCALE_BLOCKED",
   /** AUTH-16 (D-188): the person who made a change cannot approve it. */
   MAKER_CHECKER: "MAKER_CHECKER",
   /** AUTH-16 (D-189): a VAT-rate change goes through a jointly approved request. */

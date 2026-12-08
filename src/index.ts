@@ -109,4 +109,5 @@ export * from "./schemas/geocoding";
 export * from "./schemas/service";
 export * from "./schemas/platform";
 export * from "./schemas/shelf";
+export * from "./schemas/label-scales";
 export * from "./schemas/fiscal";

@@ -1433,6 +1433,16 @@ export const PERMISSION_GROUPS = [
         key: "fiscal_device.report",
         label: "Report fiscal signing results (a counter's SDC or a device bridge, VAT-18)",
       },
+      {
+        key: "label_scale.manage",
+        label: "Register label-printing scales and set their PLU details (INT-12)",
+        requires: ["product.view"],
+      },
+      {
+        key: "label_scale.sync",
+        label: "Pull scale PLU lists and report loads (a scale bridge, INT-12)",
+        requires: ["product.view"],
+      },
     ],
   },
   {
@@ -2098,6 +2108,9 @@ const BASE_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
  * exactly the manager's additions so both keep the same defaults.
  */
 const MANAGER_PHASE7: readonly Permission[] = [
+  // INT-12 (D-217)
+  "label_scale.manage",
+  "label_scale.sync",
   // CRD-19 (D-201)
   "credit.transfer.verify",
   "customer.loyalty_enrol",
@@ -2184,12 +2197,13 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "kpi.view",
     "planogram.manage",
     "esl.manage",
+    "label_scale.manage",
     "recall.manage",
   ],
   call_centre_agent: ["ticket.view", "ticket.manage", "message.view", "feedback.view"],
   vat_officer: ["business_customer.view", "vat_rate.approve_vat"],
   compliance_officer: ["approval.view"],
-  system_admin: ["api_key.manage", "webhook.manage", "feature_flag.manage"],
+  system_admin: ["api_key.manage", "webhook.manage", "feature_flag.manage", "label_scale.sync"],
   warehouse: ["task.view", "courier.view", "courier.book"],
   purchaser: ["approval.view", "task.view", "forecast.view", "kpi.view"],
   hr: ["task.view", "kpi.view", "commission.view"],

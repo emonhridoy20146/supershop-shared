@@ -755,6 +755,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.enum(["weight", "price"]),
     defaultValue: "weight" as "weight" | "price",
   }),
+  "pos.labelScaleStaleMinutes": define({
+    label: "Scale price alert after",
+    description:
+      "Minutes a label-printing scale may print an out-of-date PLU list before managers are told (INT-12).",
+    group: "pos",
+    branchOverride: true,
+    schema: z.int().min(5).max(1440),
+    defaultValue: 30,
+  }),
+  "pos.labelScaleRequireVerification": define({
+    label: "Scales need legal verification",
+    description:
+      "Label-printing scales get PLUs only when linked to a weighing scale with an unexpired verification (CMP-03).",
+    group: "pos",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
   "purchasing.costChangeWarnBp": define({
     label: "Cost change warning",
     description:

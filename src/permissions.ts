@@ -1399,6 +1399,12 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["investor.view"],
       },
+      {
+        key: "investor.settle",
+        label: "Draft, approve, cancel and pay investor profit-share settlements (FRN-03)",
+        sensitive: true,
+        requires: ["investor.view"],
+      },
     ],
   },
   {
@@ -2250,6 +2256,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     // FRN-01…04 (D-220): accounts keep the investor stores' books.
     "investor.view",
     "investor.charge",
+    "investor.settle",
   ],
   category_manager: [
     "task.view",

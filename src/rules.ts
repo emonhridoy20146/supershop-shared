@@ -98,6 +98,9 @@ export const BUSINESS_RULES = {
   /** FRN-04 (D-220): a charge falls inside its agreement's dates; a settled charge stays. */
   INVESTOR_CHARGE_OUTSIDE_AGREEMENT: "INVESTOR_CHARGE_OUTSIDE_AGREEMENT",
   INVESTOR_CHARGE_SETTLED: "INVESTOR_CHARGE_SETTLED",
+  /** FRN-03 (D-221): settlements run in order over past days, one open at a time. */
+  INVESTOR_SETTLEMENT_ORDER: "INVESTOR_SETTLEMENT_ORDER",
+  INVESTOR_SETTLEMENT_STATE: "INVESTOR_SETTLEMENT_STATE",
   /** SVC-06 (D-219): an online complaint cannot be resolved before the customer has a reply. */
   TICKET_REPLY_REQUIRED: "TICKET_REPLY_REQUIRED",
   /** SVC-08 (D-219): a recall closes only once the authority and public notices are recorded. */

@@ -20,6 +20,7 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
+import type { CashAccountType } from "./accounting";
 import { emailSchema } from "./users";
 
 const MAX_CODE_LENGTH = 20;
@@ -362,4 +363,126 @@ export interface InvestorLedgerDto {
   readonly openingPaisa: number;
   readonly entries: readonly InvestorLedgerEntryDto[];
   readonly closingPaisa: number;
+}
+
+// Settlements (FRN-03) ------------------------------------------------------------------------
+
+/** `draft` → `approved` (share posted) → `paid` (net paid or received); drafts and unpaid ones may be cancelled. */
+export const INVESTOR_SETTLEMENT_STATUSES = ["draft", "approved", "paid", "cancelled"] as const;
+export type InvestorSettlementStatus = (typeof INVESTOR_SETTLEMENT_STATUSES)[number];
+export const INVESTOR_SETTLEMENT_STATUS_LABELS: Readonly<Record<InvestorSettlementStatus, string>> =
+  {
+    draft: "Draft",
+    approved: "Approved, to pay",
+    paid: "Settled",
+    cancelled: "Cancelled",
+  };
+
+/** Settlements are paid by bank, mobile wallet or from the safe — never from a till drawer. */
+export const INVESTOR_PAYMENT_METHODS = ["bank", "mfs", "cash"] as const;
+export type InvestorPaymentMethod = (typeof INVESTOR_PAYMENT_METHODS)[number];
+export const INVESTOR_PAYMENT_METHOD_LABELS: Readonly<Record<InvestorPaymentMethod, string>> = {
+  bank: "Bank transfer",
+  mfs: "Mobile wallet",
+  cash: "Cash from the safe",
+};
+export const INVESTOR_PAYMENT_ACCOUNT_TYPES: Readonly<
+  Record<InvestorPaymentMethod, CashAccountType>
+> = {
+  bank: "bank",
+  mfs: "mfs",
+  cash: "safe",
+};
+
+export const createInvestorSettlementBodySchema = z.strictObject({
+  id: idSchema,
+  investorStoreId: idSchema,
+  /** The period runs from the day after the last settlement (or the agreement's start). */
+  periodTo: businessDateSchema,
+  note: nullableTextSchema(MAX_NOTE_LENGTH).default(null),
+});
+export type CreateInvestorSettlementBody = z.output<typeof createInvestorSettlementBodySchema>;
+
+export const approveInvestorSettlementBodySchema = z.strictObject({
+  note: nullableTextSchema(MAX_NOTE_LENGTH).default(null),
+});
+
+export const cancelInvestorSettlementBodySchema = z.strictObject({
+  reason: textSchema(MAX_NOTE_LENGTH),
+});
+
+export const payInvestorSettlementBodySchema = z.strictObject({
+  id: idSchema,
+  paidOn: businessDateSchema,
+  method: z.enum(INVESTOR_PAYMENT_METHODS),
+  cashAccountId: idSchema,
+  reference: textSchema(MAX_REFERENCE_LENGTH),
+  note: nullableTextSchema(MAX_NOTE_LENGTH).default(null),
+});
+export type PayInvestorSettlementBody = z.output<typeof payInvestorSettlementBodySchema>;
+
+export const investorSettlementListQuerySchema = listQuerySchema({
+  sort: ["periodTo", "createdAt"],
+  defaultSort: "-periodTo",
+  filters: {
+    investorId: idSchema.optional(),
+    investorStoreId: idSchema.optional(),
+    status: z.enum(INVESTOR_SETTLEMENT_STATUSES).optional(),
+  },
+});
+
+export interface InvestorSettlementPaymentDto {
+  readonly id: string;
+  /** `to_investor`: the business paid; `from_investor`: the investor paid the business. */
+  readonly direction: "to_investor" | "from_investor";
+  readonly paidOn: string;
+  readonly method: InvestorPaymentMethod;
+  readonly cashAccount: Named;
+  readonly amountPaisa: number;
+  readonly reference: string;
+  readonly note: string | null;
+  readonly paidBy: Named;
+}
+
+export interface InvestorSettlementDto {
+  readonly id: string;
+  readonly number: string;
+  readonly investorStore: {
+    readonly id: string;
+    readonly investor: Named & { readonly code: string };
+    readonly branch: Named;
+  };
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly status: InvestorSettlementStatus;
+  /** Gross margin of the period (figures fixed at approval). */
+  readonly figures: Omit<StorePnlFiguresDto, "chargesPaisa" | "investorSharePaisa">;
+  /**
+   * Gross margin posted late into periods already settled (journal now − figures fixed then);
+   * either sign, so nothing posted after a settlement is lost (D-221).
+   */
+  readonly priorAdjustmentPaisa: number;
+  /** A loss of earlier periods set against this one (zero or negative). */
+  readonly lossBroughtForwardPaisa: number;
+  readonly profitForSharePaisa: number;
+  readonly profitShareBp: number;
+  readonly sharePaisa: number;
+  /** A loss left to set against the next period (zero or negative). */
+  readonly lossCarriedPaisa: number;
+  readonly chargesPaisa: number;
+  /** Share − charges: positive, paid to the investor; negative, the investor pays. */
+  readonly netPaisa: number;
+  readonly note: string | null;
+  readonly createdBy: Named;
+  readonly createdAt: string;
+  readonly approvedBy: Named | null;
+  readonly approvedAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly cancelReason: string | null;
+  readonly payment: InvestorSettlementPaymentDto | null;
+}
+
+export interface InvestorSettlementDetailDto extends InvestorSettlementDto {
+  /** The charges this settlement takes into account. */
+  readonly charges: readonly InvestorChargeDto[];
 }

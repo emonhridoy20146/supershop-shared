@@ -30,6 +30,7 @@ export * from "./schemas/promotion-funders";
 export * from "./schemas/funder-claims";
 export * from "./schemas/order-proposals";
 export * from "./schemas/open-to-buy";
+export * from "./schemas/e-receipts";
 export * from "./schemas/suppliers";
 export * from "./schemas/purchasing";
 export * from "./schemas/receiving";

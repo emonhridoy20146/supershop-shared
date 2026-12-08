@@ -59,6 +59,8 @@ export const POINTS_ENTRY_TYPES = [
   "restore",
   "expire",
   "adjust",
+  // POS-27 (D-195): change credited as points, taken back if the sale is voided
+  "change",
 ] as const;
 export type PointsEntryType = (typeof POINTS_ENTRY_TYPES)[number];
 export const POINTS_ENTRY_TYPE_LABELS: Readonly<Record<PointsEntryType, string>> = {
@@ -68,6 +70,7 @@ export const POINTS_ENTRY_TYPE_LABELS: Readonly<Record<PointsEntryType, string>>
   restore: "Given back on a return or void",
   expire: "Expired",
   adjust: "Adjusted by hand",
+  change: "Change kept as points",
 };
 
 /** CRD-01: `hold` stops new credit sales but keeps collections; `blocked` closes the account. */
@@ -613,6 +616,8 @@ export const STORE_CREDIT_ENTRY_TYPES = [
   "cashback",
   // SVC-03 (D-182)
   "goodwill",
+  // POS-27 (D-195): change credited to the wallet, taken back if the sale is voided
+  "change",
 ] as const;
 export type StoreCreditEntryType = (typeof STORE_CREDIT_ENTRY_TYPES)[number];
 export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryType, string>> = {
@@ -624,6 +629,7 @@ export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryTyp
   withdraw: "Paid out of the wallet",
   cashback: "Cashback",
   goodwill: "Goodwill from customer service",
+  change: "Change kept in the wallet",
 };
 
 // ---------------------------------------------------------------------------------------------

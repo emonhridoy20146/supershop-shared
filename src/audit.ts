@@ -370,6 +370,7 @@ export const AUDIT_ACTIONS = {
   "sale.returned": "Took back goods from a sale",
   "sale.reprinted": "Reprinted a receipt",
   "sale.receipt_shared": "Created a receipt link",
+  "sale.e_receipt_sent": "Sent an e-receipt",
   "cost.changed": "Average cost changed by a receipt",
   "supplier.created": "Created a supplier",
   "supplier_payment.created": "Paid a supplier",

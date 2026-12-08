@@ -476,6 +476,23 @@ export const saleBuyerSchema = z.strictObject({
 });
 export type SaleBuyer = z.output<typeof saleBuyerSchema>;
 
+/**
+ * POS-27 (D-195): change the counter cannot give back in coins, credited to the customer's wallet
+ * or as loyalty points instead.
+ */
+export const CHANGE_CREDIT_TARGETS = ["wallet", "points"] as const;
+export type ChangeCreditTarget = (typeof CHANGE_CREDIT_TARGETS)[number];
+export const CHANGE_CREDIT_TARGET_LABELS: Readonly<Record<ChangeCreditTarget, string>> = {
+  wallet: "Wallet",
+  points: "Loyalty points",
+};
+
+export const changeCreditSchema = z.strictObject({
+  to: z.enum(CHANGE_CREDIT_TARGETS),
+  /** Part of the change kept for the customer; the rest is handed back in cash. */
+  amountPaisa: positivePaisaSchema,
+});
+
 /** The sale body's fields without the cross-field checks (held carts reuse them). */
 export const saleBodyObjectSchema = z.strictObject({
   /** The sale's id: also the idempotency key (POS-18). */
@@ -498,6 +515,8 @@ export const saleBodyObjectSchema = z.strictObject({
   buyer: saleBuyerSchema.nullable().default(null),
   /** 7.X1: the recorded prescription that covers the bill's prescription-only medicines. */
   prescriptionId: idSchema.nullable().default(null),
+  /** POS-27 (D-195): small change kept for the customer instead of handed back. */
+  changeCredit: changeCreditSchema.nullable().default(null),
 });
 
 export const createSaleBodySchema = saleBodyObjectSchema
@@ -623,6 +642,16 @@ export interface SaleDto {
     readonly redeemed: number;
     readonly redeemedValuePaisa: number;
   };
+  /**
+   * POS-27 (D-195): change kept for the customer (`totals.changePaisa` is all the change; the
+   * cash handed back is that less this). Always set by the API.
+   */
+  readonly changeCredit?: {
+    readonly to: ChangeCreditTarget;
+    readonly amountPaisa: number;
+    /** Points credited (to `points` only). */
+    readonly points: number | null;
+  } | null;
   readonly vatRegistered: boolean;
   readonly bin: string | null;
   readonly pricingHash: string;

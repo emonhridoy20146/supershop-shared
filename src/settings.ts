@@ -1083,6 +1083,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(7).max(365),
     defaultValue: 30,
   }),
+  "pos.changeCreditEnabled": define({
+    label: "Keep small change for the customer",
+    description:
+      "Change the counter cannot give back may be credited to the customer's wallet or as points (POS-27).",
+    group: "pos",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "pos.changeCreditMaxPaisa": define({
+    label: "Most change kept per bill",
+    description:
+      "The most change one bill may credit to the wallet or as points; more is handed back in cash (POS-27).",
+    group: "pos",
+    branchOverride: true,
+    schema: z.int().min(1).max(100_000),
+    defaultValue: 2000,
+  }),
   "pos.signalVoidsPerDay": define({
     label: "Alert: voids per cashier per day",
     description: "More voided bills than this by one cashier in a day raises a signal to managers.",
@@ -1171,6 +1189,27 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.boolean(),
     defaultValue: true,
+  }),
+  "receipt.eReceiptChannels": define({
+    label: "E-receipt channels",
+    description:
+      "How the receipt link is sent when the counter does not choose: tried in this order until one sends (POS-33).",
+    group: "receipt",
+    branchOverride: true,
+    schema: z
+      .array(z.enum(["whatsapp", "email", "sms"]))
+      .min(1)
+      .max(3),
+    defaultValue: ["whatsapp", "email", "sms"],
+  }),
+  "receipt.captureMinutes": define({
+    label: "Customer display receipt QR: minutes open",
+    description:
+      "How long the QR code on the customer display takes a number or e-mail for the e-receipt (POS-33).",
+    group: "receipt",
+    branchOverride: true,
+    schema: z.int().min(1).max(60),
+    defaultValue: 10,
   }),
   "receipt.showReceiptLinkQr": define({
     label: "Print a QR code to the online receipt",

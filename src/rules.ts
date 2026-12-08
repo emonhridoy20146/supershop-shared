@@ -158,6 +158,10 @@ export const BUSINESS_RULES = {
   OTB_EXCEEDED: "OTB_EXCEEDED",
   /** PUR-15 (D-194): the warehouse does not hold what the allocation plan sends out. */
   ALLOCATION_SHORT: "ALLOCATION_SHORT",
+  /** POS-27 (D-195): change cannot be kept this way (off, no customer, too much, no programme). */
+  CHANGE_CREDIT_INVALID: "CHANGE_CREDIT_INVALID",
+  /** POS-33 (D-195): no number or address to send the e-receipt to. */
+  E_RECEIPT_NO_ADDRESS: "E_RECEIPT_NO_ADDRESS",
   /** A quantity tier must be cheaper than the SKU's price and within its MRP (PRC-08). */
   PRICE_TIER_NOT_LOWER: "PRICE_TIER_NOT_LOWER",
   /** A SKU with stock on hand cannot become a bundle (CAT-09). */

@@ -88,6 +88,7 @@ export * from "./schemas/feedback";
 export * from "./schemas/stored-value";
 export * from "./schemas/online-payments";
 export * from "./schemas/payment-disputes";
+export * from "./schemas/loyalty-liability";
 export * from "./schemas/couriers";
 export * from "./schemas/order-schedules";
 export * from "./schemas/integrations";

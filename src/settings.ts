@@ -657,6 +657,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(1).max(100_000),
     defaultValue: 10,
   }),
+  "loyalty.deferRevenue": define({
+    label: "Defer loyalty revenue (IFRS 15)",
+    description:
+      "FIN-15 (D-205): each day's points are measured as a contract liability — revenue deferred when points are earned, recognised on redemption and as breakage on expiry. Off: points stay an expense when redeemed (not IFRS 15).",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
+  "loyalty.expectedRedemptionBp": define({
+    label: "Expected points redemption (basis points)",
+    description:
+      "FIN-15 (D-205): the share of points expected to be redeemed, from history (10000 = all). Lower values defer less and recognise expected breakage as points are redeemed. Keep 10000 until the shop has a reliable history.",
+    group: "loyalty",
+    branchOverride: false,
+    schema: z.int().min(1000).max(10_000),
+    defaultValue: 10_000,
+  }),
   "loyalty.expiryMonths": define({
     label: "Points expire after (months)",
     description:

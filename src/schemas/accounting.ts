@@ -133,6 +133,9 @@ export const SYSTEM_ACCOUNT_KEYS = [
   // MKT-05 gift cards (D-169)
   "gift_card_liability",
   "gift_card_breakage",
+  // FIN-15 (D-205): IFRS 15 loyalty points
+  "loyalty_liability",
+  "loyalty_breakage",
   // INT-01, PAY-07, ONL-14 online payments (D-170)
   "gateway_clearing",
   "order_prepayments",
@@ -254,6 +257,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     systemKey: "gift_card_liability",
   },
   {
+    code: "2330",
+    name: "Loyalty points deferred revenue",
+    type: "liability",
+    systemKey: "loyalty_liability",
+  },
+  {
     code: "2320",
     name: "Online order prepayments",
     type: "liability",
@@ -319,6 +328,12 @@ export const DEFAULT_CHART_OF_ACCOUNTS: readonly ChartAccount[] = [
     name: "Gift card breakage (expired balances)",
     type: "income",
     systemKey: "gift_card_breakage",
+  },
+  {
+    code: "4940",
+    name: "Loyalty points breakage (expired points)",
+    type: "income",
+    systemKey: "loyalty_breakage",
   },
   { code: "5100", name: "Cost of goods sold", type: "expense", systemKey: "cogs" },
   {
@@ -1389,6 +1404,8 @@ export const CASH_FLOW_CLASS: Readonly<Record<SystemAccountKey, CashFlowActivity
   income_tax_payable: "operating",
   gift_card_liability: "operating",
   gift_card_breakage: "operating",
+  loyalty_liability: "operating",
+  loyalty_breakage: "operating",
   order_prepayments: "operating",
   gateway_fees: "operating",
   courier_charges: "operating",

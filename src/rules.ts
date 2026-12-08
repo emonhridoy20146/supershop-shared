@@ -613,6 +613,8 @@ export const BUSINESS_RULES = {
   B2B_CREDIT_REQUIRED: "B2B_CREDIT_REQUIRED",
   /** B2B-03: an order sheet line names a product the portal cannot sell. */
   B2B_UNKNOWN_PRODUCT: "B2B_UNKNOWN_PRODUCT",
+  /** ADS-02: an ad bill would be for nothing (fee billed, or nothing delivered since the last). */
+  NOTHING_TO_BILL: "NOTHING_TO_BILL",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

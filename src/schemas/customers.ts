@@ -199,6 +199,8 @@ export const createCustomerBodySchema = z
     email: emailSchema.nullable().default(null),
     groupId: idSchema.nullable().default(null),
     marketingConsent: z.boolean().default(false),
+    /** CUS-07 (D-197): joins the loyalty programme (a consent record; points need it). */
+    loyaltyConsent: z.boolean().default(false),
     notes: nullableTextSchema(1000).default(null),
     /** MKT-04: for the birthday automation (YYYY-MM-DD; the year may be a guess). */
     birthDate: birthDateSchema.nullable().default(null),
@@ -217,6 +219,7 @@ export const updateCustomerBodySchema = z
     email: emailSchema.nullable().optional(),
     groupId: idSchema.nullable().optional(),
     marketingConsent: z.boolean().optional(),
+    loyaltyConsent: z.boolean().optional(),
     notes: nullableTextSchema(1000).optional(),
     birthDate: birthDateSchema.nullable().optional(),
     ifUnmodifiedSince: ifUnmodifiedSinceSchema,
@@ -274,6 +277,8 @@ export interface CustomerDto {
     readonly validUntil: string;
   } | null;
   readonly marketingConsent: boolean;
+  /** CUS-07 (D-197): has said yes to the loyalty programme (as it counts now, CUS-13). */
+  readonly loyaltyConsent?: boolean;
   readonly notes: string | null;
   /** MKT-04 (task 7.6); hidden when the customer is shown masked. */
   readonly birthDate?: string | null;

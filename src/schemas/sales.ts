@@ -904,6 +904,7 @@ export const heldCartSchema = saleBodyObjectSchema
     notes: true,
     origin: true,
     soldAt: true,
+    changeCredit: true,
   })
   .extend({ payments: z.array(salePaymentInputSchema).max(10).default([]) });
 

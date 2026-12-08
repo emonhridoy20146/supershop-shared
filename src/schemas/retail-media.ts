@@ -24,6 +24,7 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
+import { divRoundHalfUp, paisa, type Paisa } from "../money";
 import type { FileRefDto } from "./org";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
 import type { StoreProductCardDto } from "./store";
@@ -44,6 +45,34 @@ const MAX_CLICKS = 100;
 const MAX_REASON = 500;
 /** Plays or views promised: at most a billion. */
 const MAX_UNITS = 1_000_000_000;
+
+/** Per-thousand pricing is a rate for 1,000 plays or views. */
+const UNITS_PER_RATE = 1000n;
+
+/** How many plays or views a per-thousand budget pays for (the rest of a thousand is not sold). */
+export function adUnitsWithinBudget(budgetPaisa: Paisa, ratePerThousandPaisa: Paisa): number {
+  return Number((BigInt(budgetPaisa) * UNITS_PER_RATE) / BigInt(ratePerThousandPaisa));
+}
+
+/**
+ * What a booking costs: a fixed fee as booked; per thousand, the plays or views at the rate
+ * (half a paisa rounds up), never more than the budget.
+ */
+export function adChargePaisa(
+  booking: {
+    readonly pricing: AdPricing;
+    readonly amountPaisa: Paisa;
+    readonly ratePerThousandPaisa: Paisa | null;
+  },
+  units: number,
+): Paisa {
+  if (booking.pricing === "flat" || booking.ratePerThousandPaisa === null) {
+    return booking.amountPaisa;
+  }
+  const used = divRoundHalfUp(BigInt(units) * BigInt(booking.ratePerThousandPaisa), UNITS_PER_RATE);
+  const budget = BigInt(booking.amountPaisa);
+  return paisa(Number(used < budget ? used : budget));
+}
 
 export const AD_PLACEMENTS = ["customer_display", "in_store_screen", "sponsored_product"] as const;
 export type AdPlacement = (typeof AD_PLACEMENTS)[number];

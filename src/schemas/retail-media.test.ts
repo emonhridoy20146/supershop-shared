@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { paisa } from "../money";
 import {
   adBookingIssues,
+  adChargePaisa,
+  adUnitsWithinBudget,
   createAdBookingBodySchema,
   recordAdClicksBodySchema,
   updateAdBookingBodySchema,
@@ -119,5 +122,30 @@ describe("recordAdClicksBodySchema", () => {
 
   it("rejects a view tapped twice in one batch", () => {
     expect(recordAdClicksBodySchema.safeParse({ clicks: [click, click] }).success).toBe(false);
+  });
+});
+
+describe("ad budget arithmetic", () => {
+  it("counts the views a budget pays for", () => {
+    expect(adUnitsWithinBudget(paisa(1_000_000), paisa(20_000))).toBe(50_000);
+    expect(adUnitsWithinBudget(paisa(1_000), paisa(300))).toBe(3_333);
+  });
+
+  it("charges per thousand, rounding half a paisa up, capped at the budget", () => {
+    const booking = {
+      pricing: "per_thousand" as const,
+      amountPaisa: paisa(1_000),
+      ratePerThousandPaisa: paisa(300),
+    };
+    expect(adChargePaisa(booking, 0)).toBe(0);
+    expect(adChargePaisa(booking, 1_005)).toBe(302);
+    expect(adChargePaisa(booking, 1_001)).toBe(300);
+    expect(adChargePaisa(booking, 9_999)).toBe(1_000);
+  });
+
+  it("charges a fixed fee whatever was shown", () => {
+    expect(
+      adChargePaisa({ pricing: "flat", amountPaisa: paisa(5_000), ratePerThousandPaisa: null }, 7),
+    ).toBe(5_000);
   });
 });

@@ -2546,30 +2546,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission
   investor: completeDefaults("investor"),
 };
 
-/** A user's granted permissions, as delivered by the API (`/auth/me`) or loaded per request. */
-export type PermissionGrants = ReadonlySet<string> | readonly string[];
-
-function holds(granted: PermissionGrants, permission: Permission): boolean {
-  return "has" in granted ? granted.has(permission) : granted.includes(permission);
-}
-
-/** True when every one of `required` is granted. With no grants at all, nothing is allowed. */
-export function can(
-  granted: PermissionGrants | null | undefined,
-  ...required: readonly Permission[]
-): boolean {
-  if (!granted || required.length === 0) return false;
-  return required.every((permission) => holds(granted, permission));
-}
-
-/** True when at least one of `required` is granted. */
-export function canAny(
-  granted: PermissionGrants | null | undefined,
-  ...required: readonly Permission[]
-): boolean {
-  if (!granted) return false;
-  return required.some((permission) => holds(granted, permission));
-}
+/**
+ * Permission checks live in the leaf `permission-check.ts` (8.5): a client that only checks grants
+ * does not load the catalogue above. Re-exported here so existing imports keep working.
+ */
+export { can, canAny, type PermissionGrants } from "./permission-check";
 
 /**
  * Effective permissions of a user from their roles. The owner role always holds every staff

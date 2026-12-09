@@ -258,16 +258,43 @@ export interface PosTerminalDto {
   readonly type: "web" | "desktop";
 }
 
-export const createOverrideBodySchema = z.strictObject({
-  id: idSchema,
-  type: z.enum(OVERRIDE_TYPES),
-  /** The manager approving at the counter. */
-  approverId: idSchema,
-  pin: z.string().regex(/^\d{4,6}$/, { error: "Enter the 4–6 digit PIN" }),
-  reason: textSchema(300),
-  /** What is approved (amounts, lines), checked again by the action that uses it. */
-  details: z.record(z.string(), z.unknown()).default({}),
-});
+/**
+ * AUTH-17: what a supervisor card's reader types — a magnetic stripe's track (`;1234…?`, `%B…?`)
+ * or a proximity card's number — with the sentinels and spaces taken off.
+ */
+export function normalizeSupervisorCard(raw: string): string {
+  return raw.trim().replace(/^[%;]/, "").replace(/\?.?$/, "").replace(/\s+/g, "").toUpperCase();
+}
+
+export const supervisorCardSchema = z
+  .string()
+  .max(120)
+  .transform(normalizeSupervisorCard)
+  .pipe(z.string().regex(/^[A-Z0-9=^/-]{6,100}$/, { error: "Swipe the supervisor card again" }));
+
+export const createOverrideBodySchema = z
+  .strictObject({
+    id: idSchema,
+    type: z.enum(OVERRIDE_TYPES),
+    /** The manager approving at the counter (with their PIN). */
+    approverId: idSchema.optional(),
+    pin: z
+      .string()
+      .regex(/^\d{4,6}$/, { error: "Enter the 4–6 digit PIN" })
+      .optional(),
+    /** AUTH-17: or their supervisor card, swiped (it says who they are). */
+    cardCode: supervisorCardSchema.optional(),
+    reason: textSchema(300),
+    /** What is approved (amounts, lines), checked again by the action that uses it. */
+    details: z.record(z.string(), z.unknown()).default({}),
+  })
+  .refine(
+    (body) =>
+      body.cardCode !== undefined
+        ? body.pin === undefined
+        : body.approverId !== undefined && body.pin !== undefined,
+    { error: "Choose who approves and enter their PIN, or swipe their card" },
+  );
 export type CreateOverrideBody = z.input<typeof createOverrideBodySchema>;
 
 export const overrideApproversQuerySchema = z.strictObject({ type: z.enum(OVERRIDE_TYPES) });
@@ -275,6 +302,8 @@ export const overrideApproversQuerySchema = z.strictObject({ type: z.enum(OVERRI
 export interface OverrideDto {
   readonly id: string;
   readonly type: OverrideType;
+  /** AUTH-17: how the approver proved who they were. Always set by the API. */
+  readonly method?: "pin" | "card";
   readonly requestedBy: { readonly id: string; readonly name: string };
   readonly approvedBy: { readonly id: string; readonly name: string };
   readonly reason: string;

@@ -299,6 +299,8 @@ export const AUDIT_ACTIONS = {
   "user.activated": "Reactivated a user",
   "user.password_reset": "Reset a user's password",
   "user.pin_reset": "Set a user's PIN",
+  "user.supervisor_card_set": "Enrolled a supervisor card",
+  "user.supervisor_card_removed": "Removed a supervisor card",
   "user.roles_changed": "Changed a user's roles",
   "user.branches_changed": "Changed a user's branches",
   "user.scopes_changed": "Changed a user's regions and legal entities",

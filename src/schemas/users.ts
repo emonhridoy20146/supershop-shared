@@ -19,6 +19,7 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
+import { supervisorCardSchema } from "./sales";
 
 const roleIdsSchema = z
   .array(idSchema)
@@ -88,6 +89,8 @@ export type SetUserScopesBody = z.input<typeof setUserScopesBodySchema>;
 export const deactivateUserBodySchema = z.strictObject({ reason: textSchema(500) });
 export const resetPasswordBodySchema = z.strictObject({ password: passwordSchema.optional() });
 export const setPinBodySchema = z.strictObject({ pin: pinSchema });
+/** AUTH-17: a supervisor card for approvals at the counter (swiped on the enrolling screen). */
+export const setSupervisorCardBodySchema = z.strictObject({ cardCode: supervisorCardSchema });
 export const setOwnPinBodySchema = z.strictObject({
   currentPassword: passwordInputSchema,
   pin: pinSchema,
@@ -150,6 +153,8 @@ export interface UserListItemDto {
 
 export interface UserDto extends UserListItemDto {
   readonly hasPin: boolean;
+  /** AUTH-17: a supervisor card is enrolled. Always set by the API. */
+  readonly hasSupervisorCard?: boolean;
   readonly mustChangePassword: boolean;
   readonly passwordChangedAt: string | null;
   readonly pinChangedAt: string | null;

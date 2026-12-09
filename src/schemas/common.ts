@@ -5,7 +5,31 @@
 import { z } from "zod";
 import { isBusinessDate } from "../dates";
 import { milliQty, paisa } from "../money";
+import {
+  ACTIVE_FILTERS,
+  DEFAULT_PAGE_SIZE,
+  hasNoControlCharacters,
+  MAX_AMOUNT_PAISA,
+  MAX_PAGE_SIZE,
+  MAX_QTY_MILLI,
+  type SortSpec,
+  type SortValue,
+} from "../limits";
 import { isBdMobile, normalizeBdPhone } from "../phone";
+
+export {
+  ACTIVE_FILTERS,
+  DEFAULT_PAGE_SIZE,
+  hasNoControlCharacters,
+  isOrderedDateRange,
+  MAX_AMOUNT_PAISA,
+  MAX_PAGE_SIZE,
+  MAX_QTY_MILLI,
+  ORDERED_RANGE_ERROR,
+  type ActiveFilter,
+  type SortSpec,
+  type SortValue,
+} from "../limits";
 
 // ---------------------------------------------------------------------------------------------
 // Ids
@@ -17,11 +41,6 @@ export type IdParam = z.infer<typeof idParamSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Money, quantity, rates — always integers (docs/07-business-rules.md §1–§2)
-
-/** ৳1 trillion. No single amount field may exceed it; keeps sums far below 2^53. */
-export const MAX_AMOUNT_PAISA = 100_000_000_000_000;
-/** One billion units. */
-export const MAX_QTY_MILLI = 1_000_000_000_000;
 
 /** Signed paisa (adjustments, balances). */
 export const paisaSchema = z
@@ -67,11 +86,7 @@ export const basisPointsSchema = z
 // Text
 
 /** Required single-line text, trimmed. */
-/** Control characters other than tab and line breaks: nothing a person types, and PostgreSQL cannot store NUL. */
-// eslint-disable-next-line no-control-regex -- the pattern exists to match control characters
-const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const NO_CONTROL_CHARACTERS = { error: "Remove the invisible control characters" };
-export const hasNoControlCharacters = (value: string): boolean => !CONTROL_CHARACTERS.test(value);
 
 export function textSchema(max: number, min = 1) {
   return z
@@ -150,9 +165,6 @@ export const ifUnmodifiedSinceSchema = instantSchema.optional();
 // ---------------------------------------------------------------------------------------------
 // Lists: pagination, sorting, search, date ranges (§5)
 
-export const DEFAULT_PAGE_SIZE = 25;
-export const MAX_PAGE_SIZE = 100;
-
 export const pageQuerySchema = z.coerce.number().int().min(1).max(1_000_000).default(1);
 export const pageSizeQuerySchema = z.coerce
   .number()
@@ -171,12 +183,6 @@ export const searchQuerySchema = z
 
 /** `true`/`false` in a query string. */
 export const booleanQuerySchema = z.enum(["true", "false"]).transform((value) => value === "true");
-
-export type SortValue<F extends string> = F | `-${F}`;
-export interface SortSpec<F extends string> {
-  readonly field: F;
-  readonly direction: "asc" | "desc";
-}
 
 /** `sort=name` or `sort=-createdAt`, restricted to whitelisted fields. */
 export function sortQuerySchema<const F extends readonly [string, ...string[]]>(
@@ -217,19 +223,8 @@ export const dateRangeQueryShape = {
   to: businessDateSchema.optional(),
 };
 
-/** Rejects a range whose `from` is after its `to`. */
-export function isOrderedDateRange(range: { from?: string | undefined; to?: string | undefined }) {
-  return range.from === undefined || range.to === undefined || range.from <= range.to;
-}
-
-export const ORDERED_RANGE_ERROR: { error: string; path: string[] } = {
-  error: "The start date must be on or before the end date",
-  path: ["to"],
-};
-
 /** Active/inactive filter for master data (default: active only). */
-export const activeFilterSchema = z.enum(["active", "inactive", "all"]).default("active");
-export type ActiveFilter = z.infer<typeof activeFilterSchema>;
+export const activeFilterSchema = z.enum(ACTIVE_FILTERS).default("active");
 
 /**
  * WMS-11 / CAT-15: a unit's serial number or IMEI as printed or scanned: 3–64 capitals, digits,

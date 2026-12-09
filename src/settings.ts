@@ -64,7 +64,8 @@ export type SettingGroup =
   | "sms"
   | "online"
   | "hr"
-  | "pharmacy";
+  | "pharmacy"
+  | "assistant";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -1786,6 +1787,32 @@ export const SETTING_DEFINITIONS = {
     branchOverride: true,
     schema: z.int().min(0).max(10),
     defaultValue: 2,
+  }),
+  "assistant.enabled": define({
+    label: "Staff AI assistant",
+    description:
+      "Let staff ask the AI assistant about SOPs, products, tasks and reports (AIA-01, 02). Questions and the records the assistant looks up are sent to Anthropic's Claude API, so it is off until the owner turns it on.",
+    group: "assistant",
+    branchOverride: true,
+    schema: z.boolean(),
+    defaultValue: false,
+  }),
+  "assistant.dailyQuestionsPerUser": define({
+    label: "Assistant questions per person per day",
+    description: "The most questions one staff member may ask the assistant in a business day.",
+    group: "assistant",
+    branchOverride: false,
+    schema: z.int().min(1).max(500),
+    defaultValue: 40,
+  }),
+  "assistant.reportRows": define({
+    label: "Report rows the assistant reads",
+    description:
+      "The most rows of a report answer passed to the assistant and kept with the answer (AIA-02); the asker can open the full answer in the analytics workspace.",
+    group: "assistant",
+    branchOverride: false,
+    schema: z.int().min(10).max(500),
+    defaultValue: 100,
   }),
   "display.idleImageSeconds": define({
     label: "Seconds per picture",

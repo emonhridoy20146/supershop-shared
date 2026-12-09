@@ -1157,6 +1157,22 @@ export const PERMISSION_GROUPS = [
         label: "Create, assign and close tasks and checklists",
         requires: ["task.view"],
       },
+      {
+        key: "assistant.use",
+        label:
+          "Ask the staff AI assistant about SOPs, products, tasks and reports, within your own access (AIA-01, 02)",
+      },
+      {
+        key: "assistant.review",
+        label: "Read other staff members' assistant conversations (AIA-01)",
+        sensitive: true,
+        requires: ["assistant.use"],
+      },
+      {
+        key: "sop.manage",
+        label: "Write, publish and archive the SOP documents the assistant answers from (AIA-01)",
+        requires: ["assistant.use"],
+      },
     ],
   },
   {
@@ -2453,11 +2469,47 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
  * Default permissions of each seeded system role (docs/01-requirements.md §3). Every staff role
  * has employee self-service (`hr.self`); every set is closed under `requires`.
  */
+/**
+ * AIA-01, 02 (D-226): staff who may ask the assistant; it only looks up what each of them may
+ * open anyway (the fixed delivery and picker roles stay as they are). Managers and HR keep the
+ * SOPs; auditors and compliance, both read-only roles, review use.
+ */
+const ASSISTANT_ROLES: readonly Role[] = [
+  "manager",
+  "area_manager",
+  "cashier",
+  "supervisor",
+  "inventory",
+  "accountant",
+  "marketing",
+  "category_manager",
+  "call_centre_agent",
+  "support",
+  "sales_rep",
+  "warehouse",
+  "purchaser",
+  "hr",
+  "vat_officer",
+  "compliance_officer",
+  "auditor",
+];
+const SOP_KEEPERS: readonly Role[] = ["manager", "area_manager", "hr"];
+const ASSISTANT_REVIEWERS: readonly Role[] = ["compliance_officer", "auditor"];
+
+function assistantAdditions(role: Role): Permission[] {
+  return [
+    ...(ASSISTANT_ROLES.includes(role) ? (["assistant.use"] as const) : []),
+    ...(SOP_KEEPERS.includes(role) ? (["sop.manage"] as const) : []),
+    ...(ASSISTANT_REVIEWERS.includes(role) ? (["assistant.review"] as const) : []),
+  ];
+}
+
 function completeDefaults(role: Role): readonly Permission[] {
   const base = [
     ...BASE_ROLE_PERMISSIONS[role],
     ...(PHASE6_ADDITIONS[role] ?? []),
     ...(PHASE7_ADDITIONS[role] ?? []),
+    ...assistantAdditions(role),
   ];
   if (role === OWNER_ROLE) return base;
   const staff = systemRoleDefinition(role).audience === "staff";

@@ -615,6 +615,14 @@ export const BUSINESS_RULES = {
   B2B_UNKNOWN_PRODUCT: "B2B_UNKNOWN_PRODUCT",
   /** ADS-02: an ad bill would be for nothing (fee billed, or nothing delivered since the last). */
   NOTHING_TO_BILL: "NOTHING_TO_BILL",
+  /** AIA-01: the assistant is switched off, or the server has no AI provider. */
+  ASSISTANT_UNAVAILABLE: "ASSISTANT_UNAVAILABLE",
+  /** AIA-01: the asker used today's questions (`assistant.dailyQuestionsPerUser`). */
+  ASSISTANT_DAILY_LIMIT: "ASSISTANT_DAILY_LIMIT",
+  /** AIA-01: the conversation holds its most questions; start a new one. */
+  ASSISTANT_CONVERSATION_FULL: "ASSISTANT_CONVERSATION_FULL",
+  /** AIA-01: only a draft or published SOP document can change. */
+  SOP_ARCHIVED: "SOP_ARCHIVED",
 } as const;
 
 export type BusinessRule = (typeof BUSINESS_RULES)[keyof typeof BUSINESS_RULES];

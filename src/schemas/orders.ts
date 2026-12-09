@@ -485,3 +485,46 @@ export interface OrderRiderDto {
   /** Orders out for delivery with this person now. */
   readonly outForDelivery: number;
 }
+
+// APP-11 (D-265): substitutes proposed while picking, answered by the customer in the app -----
+
+export const SUBSTITUTION_PROPOSAL_STATUSES = [
+  "pending",
+  "approved",
+  "declined",
+  "expired",
+] as const;
+export type SubstitutionProposalStatus = (typeof SUBSTITUTION_PROPOSAL_STATUSES)[number];
+
+/** The picker proposes a substitute for a line (`order.pick`). */
+export const proposeSubstitutionBodySchema = z.strictObject({
+  id: idSchema,
+  itemId: idSchema,
+  variantId: idSchema,
+  qtyMilli: positiveMilliQtySchema,
+});
+
+export interface SubstitutionProposalDto {
+  readonly id: string;
+  readonly orderId: string;
+  readonly itemId: string;
+  readonly lineNo: number;
+  readonly original: {
+    readonly variantId: string;
+    readonly name: string;
+    readonly imageUrl: string | null;
+    readonly unitPricePaisa: number;
+    readonly qtyMilli: number;
+  };
+  readonly proposed: {
+    readonly variantId: string;
+    readonly name: string;
+    readonly imageUrl: string | null;
+    /** Its shelf price at the branch now, per base unit. */
+    readonly unitPricePaisa: number;
+  };
+  readonly qtyMilli: number;
+  readonly status: SubstitutionProposalStatus;
+  readonly expiresAt: string;
+  readonly answeredAt: string | null;
+}

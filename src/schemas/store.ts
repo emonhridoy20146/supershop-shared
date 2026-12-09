@@ -504,6 +504,32 @@ export const storeOrderListQuerySchema = z.strictObject({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+/**
+ * APP-08 (D-264): what changed in a branch's online catalogue since the app's cursor — prices,
+ * MRP, stock state, online visibility — so a cached catalogue stays fresh on little data.
+ */
+export const storeCatalogChangesQuerySchema = z.strictObject({
+  branchId: idSchema,
+  /** The `nextCursor` of the last answer; 0 = the app has nothing cached. */
+  since: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  limit: z.coerce.number().int().min(1).max(1000).default(500),
+});
+
+export interface StoreCatalogChangesDto {
+  /** Throw the cache away and load the catalogue again (no cursor, or a catalogue-wide change). */
+  readonly fullResync: boolean;
+  /** Variants whose card changed, with their product. */
+  readonly variants: readonly { readonly productId: string; readonly variant: StoreVariantDto }[];
+  /** Variants no longer sold online at the branch: drop them. */
+  readonly removed: readonly string[];
+  readonly nextCursor: number;
+  /** More changes wait: ask again at once with `nextCursor`. */
+  readonly hasMore: boolean;
+}
+
+/** APP-01 (D-263): the customer names themselves (OTP sign-up gives "Customer 0945"). */
+export const updateStoreAccountBodySchema = z.strictObject({ name: textSchema(80) });
+
 /** APP-05 (D-261): the customer's own points history, newest first. */
 export const storePointsQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),

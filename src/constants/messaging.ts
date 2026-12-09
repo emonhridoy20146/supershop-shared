@@ -99,6 +99,7 @@ export const EMAIL_SUBJECTS: Readonly<Record<SmsTemplateKey, string>> = {
   credit_payment: "{shop}: payment received",
   credit_statement: "{shop}: statement for {month}",
   order_delayed: "{shop}: order {order} is running late",
+  order_substitution: "{shop}: a substitute for order {order}",
   marketing_message: "{shop}: news for you",
   order_payment_link: "{shop}: pay for order {order}",
   order_shipped: "{shop}: order {order} sent by courier",

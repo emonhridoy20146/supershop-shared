@@ -521,6 +521,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.boolean(),
     defaultValue: true,
   }),
+  "online.substitutionReplyMinutes": define({
+    label: "Minutes to answer a substitute",
+    description:
+      "How long a customer has to accept or decline a substitute in the app (APP-11). Unanswered, the order's own choice applies (call, send similar, or leave out).",
+    group: "online",
+    branchOverride: true,
+    schema: z.int().min(2).max(60),
+    defaultValue: 10,
+  }),
   "online.weighedOverPickBp": define({
     label: "Weighed items: allowed over-weight",
     description:

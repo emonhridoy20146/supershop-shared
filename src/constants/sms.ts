@@ -37,6 +37,8 @@ export const SMS_TEMPLATE_KEYS = [
   "credit_payment",
   "credit_statement",
   "order_delayed",
+  // APP-11 (D-265): a substitute proposed while picking, answered in the app
+  "order_substitution",
   "marketing_message",
   "order_payment_link",
   "order_shipped",
@@ -121,6 +123,14 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
     placeholders: ["shop", "name", "order", "eta"],
     defaultBody:
       "{shop}: Sorry {name}, your order {order} is running late. We now expect it by {eta}.",
+  },
+  /** APP-11 (D-265): sent by push to the app only; without the app the picker calls. */
+  order_substitution: {
+    label: "Substitute proposed",
+    purpose: "transactional",
+    placeholders: ["shop", "name", "order", "item", "substitute", "minutes"],
+    defaultBody:
+      "{shop}: {item} is out for order {order}. We suggest {substitute}. Open the app to say yes or no within {minutes} minutes.",
   },
   /** ONL-14 (D-170): an order keyed by staff, to be paid online. */
   order_payment_link: {

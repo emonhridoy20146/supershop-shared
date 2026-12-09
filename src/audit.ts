@@ -465,6 +465,8 @@ export const AUDIT_ACTIONS = {
   "order.confirmed": "Confirmed an online order",
   "order.picking": "Started picking an online order",
   "order.picked": "Recorded what was picked for an online order",
+  "order.substitute_proposed": "Proposed a substitute to the customer",
+  "order.substitute_answered": "Answered a proposed substitute",
   "order.packed": "Packed an online order (it became a sale)",
   "order.assigned": "Assigned an online order for delivery",
   "order.dispatched": "Sent an online order out for delivery",

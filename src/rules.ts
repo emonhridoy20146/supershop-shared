@@ -573,6 +573,8 @@ export const BUSINESS_RULES = {
   GIFT_CARD_INSUFFICIENT: "GIFT_CARD_INSUFFICIENT",
   /** MKT-05: a card's load outside `payments.giftCardMinPaisa`…`payments.giftCardMaxPaisa`. */
   GIFT_CARD_AMOUNT: "GIFT_CARD_AMOUNT",
+  /** APP-11 (D-265): the substitute was already answered, or its time ran out. */
+  SUBSTITUTION_PROPOSAL_CLOSED: "SUBSTITUTION_PROPOSAL_CLOSED",
   /** D-254: a desktop counter's gift card or wallet hold is unknown, used, given back or different. */
   STORED_VALUE_HOLD_INVALID: "STORED_VALUE_HOLD_INVALID",
   /** MKT-06: a top-up would take the wallet above `payments.walletMaxBalancePaisa`. */

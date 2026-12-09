@@ -7,6 +7,7 @@
  * branch. Keys are never renamed; add new ones in the task that needs them.
  */
 import { z } from "zod";
+import { ROLES } from "./roles";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { COURIER_ALLOWABLE_REASONS } from "./schemas/catalog";
@@ -65,7 +66,8 @@ export type SettingGroup =
   | "online"
   | "hr"
   | "pharmacy"
-  | "assistant";
+  | "assistant"
+  | "security";
 
 /** Methods that take an account the customer pays into: merchant number, bank or card terminal. */
 export const PAYMENT_ACCOUNT_METHODS = [
@@ -711,6 +713,19 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.boolean(),
     defaultValue: true,
+  }),
+  "credit.dueReminders": define({
+    label: "Due reminders by SMS",
+    description:
+      "CRD-08 (D-228): credit customers get an SMS with the amount due, the due date and their balance — the set number of days before the earliest open invoice falls due, on the first day it is overdue, and again every so many days while it stays overdue (0: once). Staff can also send one at any time.",
+    group: "credit",
+    branchOverride: false,
+    schema: z.strictObject({
+      enabled: z.boolean(),
+      daysBefore: z.int().min(0).max(30),
+      overdueEveryDays: z.int().min(0).max(30),
+    }),
+    defaultValue: { enabled: true, daysBefore: 2, overdueEveryDays: 7 },
   }),
   "credit.statementLinkDays": define({
     label: "Statement link valid for (days)",
@@ -1796,6 +1811,27 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(1).max(1440),
     defaultValue: 60,
+  }),
+  "security.staffSecondFactorRoles": define({
+    label: "Roles that confirm sign-in with an SMS code",
+    description:
+      "AUTH-03 (D-228): staff with any of these roles get a 6-digit code by SMS to their own mobile after the password, unless the device was remembered. An account of these roles without a mobile number cannot sign in until one is added.",
+    group: "security",
+    branchOverride: false,
+    schema: z
+      .array(z.enum(ROLES))
+      .max(ROLES.length)
+      .refine((roles) => new Set(roles).size === roles.length, { error: "List each role once" }),
+    defaultValue: ["owner", "manager", "area_manager", "system_admin"],
+  }),
+  "security.trustedDeviceDays": define({
+    label: "Remember a confirmed device for (days)",
+    description:
+      'AUTH-03: after the SMS code, staff may tick "remember this device" and skip the code there for this many days (0: never remember). A password change or "sign out everywhere" forgets every device.',
+    group: "security",
+    branchOverride: false,
+    schema: z.int().min(0).max(30),
+    defaultValue: 30,
   }),
   "assistant.enabled": define({
     label: "Staff AI assistant",

@@ -99,8 +99,9 @@ export const SMS_TEMPLATES: Readonly<Record<SmsTemplateKey, SmsTemplateDefinitio
   due_reminder: {
     label: "Credit due reminder",
     purpose: "transactional",
-    placeholders: ["shop", "name", "amount", "due_date"],
-    defaultBody: "{shop}: Dear {name}, {amount} on your account is due on {due_date}. Thank you.",
+    placeholders: ["shop", "name", "amount", "due_date", "balance"],
+    defaultBody:
+      "{shop}: Dear {name}, {amount} on your account is due on {due_date}. Balance {balance}. Thank you.",
   },
   receipt_link: {
     label: "Receipt link",

@@ -615,6 +615,10 @@ export const BUSINESS_RULES = {
   B2B_UNKNOWN_PRODUCT: "B2B_UNKNOWN_PRODUCT",
   /** ADS-02: an ad bill would be for nothing (fee billed, or nothing delivered since the last). */
   NOTHING_TO_BILL: "NOTHING_TO_BILL",
+  /** CRD-08: a due reminder needs an open amount on the account. */
+  NOTHING_DUE: "NOTHING_DUE",
+  /** CRD-08: the customer has no mobile number to text. */
+  CUSTOMER_NO_PHONE: "CUSTOMER_NO_PHONE",
   /** AIA-01: the assistant is switched off, or the server has no AI provider. */
   ASSISTANT_UNAVAILABLE: "ASSISTANT_UNAVAILABLE",
   /** AIA-01: the asker used today's questions (`assistant.dailyQuestionsPerUser`). */

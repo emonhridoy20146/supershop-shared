@@ -179,3 +179,15 @@ export interface StatementLinkSentDto {
   /** The SMS: masked number and how the provider took it. */
   readonly sms: { readonly to: string; readonly status: string };
 }
+
+/** CRD-08 (D-228): a due reminder sent by staff now. */
+export interface DueReminderSentDto {
+  /** Open invoices due on or before `dueDate` (overdue ones included). */
+  readonly amountPaisa: number;
+  /** The earliest due date of an open invoice. */
+  readonly dueDate: string;
+  readonly overdue: boolean;
+  /** The whole account balance. */
+  readonly balancePaisa: number;
+  readonly sms: { readonly to: string; readonly status: string };
+}

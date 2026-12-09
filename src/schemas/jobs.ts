@@ -24,6 +24,7 @@ export const JOB_NAMES = [
   "credit-activity-sms",
   "credit-monthly-statements",
   "credit-month-invoices",
+  "credit-due-reminders",
   // CRD-20 (D-202)
   "credit-auto-debit",
   // FIN-15 (D-205)

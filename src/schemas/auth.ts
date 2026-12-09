@@ -124,6 +124,10 @@ export const pinSchema = z
 export const SESSION_CLIENTS = ["web", "desktop", "mobile"] as const;
 export type SessionClient = (typeof SESSION_CLIENTS)[number];
 
+/** AUTH-03: a remembered-device token is 43 base64url characters (32 random bytes). */
+const TRUSTED_DEVICE_TOKEN_MIN = 32;
+const TRUSTED_DEVICE_TOKEN_MAX = 128;
+
 /** Staff sign-in with a phone number or a username (AUTH-01). */
 export const loginBodySchema = z.strictObject({
   identifier: z
@@ -139,6 +143,11 @@ export const loginBodySchema = z.strictObject({
    * phone or username. A phone may belong to a staff member and a supplier user at once (D-027).
    */
   audience: z.enum(["staff", "supplier", "investor"]).default("staff"),
+  /**
+   * AUTH-03 (D-228): the remembered-device token the desktop or mobile app was given after an SMS
+   * code; the browser sends it as an httpOnly cookie instead.
+   */
+  deviceToken: z.string().min(TRUSTED_DEVICE_TOKEN_MIN).max(TRUSTED_DEVICE_TOKEN_MAX).optional(),
 });
 export type LoginBody = z.input<typeof loginBodySchema>;
 
@@ -152,6 +161,8 @@ export interface SecondStepRequiredDto {
   readonly phoneHint: string;
   readonly expiresAt: string;
   readonly resendAfterSeconds: number;
+  /** AUTH-03: days the device may be remembered after the code (0: the option is off). */
+  readonly rememberDeviceDays: number;
 }
 
 /** AUTH-13: the second step — the same identifier and the code from the SMS. */
@@ -159,9 +170,19 @@ export const loginVerifyBodySchema = z.strictObject({
   identifier: z.string().trim().min(1).max(100),
   code: z.string().regex(/^\d{6}$/, { error: "Enter the 6-digit code" }),
   client: z.enum(SESSION_CLIENTS).default("web"),
-  /** The portal the first step was for (FRN-05 investors sign in like suppliers). */
-  audience: z.enum(["supplier", "investor"]).default("supplier"),
+  /** The sign-in the first step was for (FRN-05 investors, AUTH-03 staff). */
+  audience: z.enum(["supplier", "investor", "staff"]).default("supplier"),
+  /** AUTH-03: skip the code on this device next time (staff only; off when the days are 0). */
+  rememberDevice: z.boolean().default(false),
 });
+
+/** AUTH-03: a device the caller confirmed with a code and asked to be remembered. */
+export interface TrustedDeviceDto {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+  readonly expiresAt: string;
+}
 export type LoginVerifyBody = z.input<typeof loginVerifyBodySchema>;
 
 /** AUTH-04: a customer asks for a sign-in code by SMS. */

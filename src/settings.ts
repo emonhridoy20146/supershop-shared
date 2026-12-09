@@ -1884,6 +1884,15 @@ export const SETTING_DEFINITIONS = {
       archiveAfterMonths: 24,
     },
   }),
+  "security.legalHoldTwoPersonRelease": define({
+    label: "A legal hold is released by someone else",
+    description:
+      "VAT-21 (D-241): the person who placed a legal hold cannot release it; another person with the legal-hold permission must. Turn off only when one person runs compliance alone.",
+    group: "security",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
   "security.totpRequiredRoles": define({
     label: "Roles that must use an authenticator app",
     description:

@@ -734,6 +734,8 @@ export const AUDIT_ACTIONS = {
   "system.backup_recorded": "Recorded a backup or restore test",
   "system.retention_applied": "Applied the data retention policies",
   "system.partitions_archived": "Moved old monthly partitions to the archive tablespace",
+  "legal_hold.placed": "Placed a legal hold",
+  "legal_hold.released": "Released a legal hold",
   "audit.verified": "Verified the audit log",
   "system.seeded": "Seeded base data",
 } as const;
@@ -747,6 +749,7 @@ export const AUDIT_ENTITY_TYPES = {
   session: "Session",
   business: "Business profile",
   branch: "Branch",
+  legal_hold: "Legal hold",
   region: "Region",
   terminal: "Terminal",
   setting: "Setting",

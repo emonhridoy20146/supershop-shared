@@ -168,11 +168,15 @@ export interface PartitionArchiveDto {
   readonly archived: number;
   /** Partitions old enough that the next run moves them (0 when no tablespace is set up). */
   readonly waiting: number;
+  /** Partitions old enough to move that stay because a legal hold covers their month (VAT-21). */
+  readonly held: number;
 }
 
 export interface RetentionOverviewDto {
   readonly policies: readonly RetentionPolicyDto[];
   readonly archive: PartitionArchiveDto;
+  /** Active legal holds: their records are skipped by every policy (VAT-21, D-241). */
+  readonly activeLegalHolds: number;
   /** The latest `data-retention` run: when, and rows removed or blanked per policy. */
   readonly lastRun: {
     readonly at: string;

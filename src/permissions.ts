@@ -688,6 +688,13 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["compliance.view"],
       },
+      { key: "legal_hold.view", label: "View legal holds (VAT-21)" },
+      {
+        key: "legal_hold.manage",
+        label: "Place and release legal holds that stop deletion and archiving (VAT-21)",
+        sensitive: true,
+        requires: ["legal_hold.view"],
+      },
     ],
   },
   {
@@ -2457,11 +2464,17 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "compliance.manage",
     "production.view",
   ],
-  vat_officer: ["withholding.view", "compliance.view"],
-  compliance_officer: ["employee.view", "compliance.view", "cold_chain.view", "pharmacy.view"],
+  vat_officer: ["withholding.view", "compliance.view", "legal_hold.view"],
+  compliance_officer: [
+    "employee.view",
+    "compliance.view",
+    "cold_chain.view",
+    "pharmacy.view",
+    "legal_hold.view",
+  ],
   supervisor: ["cold_chain.view", "cold_chain.log"],
   warehouse: ["cold_chain.view", "cold_chain.log"],
-  auditor: ["cold_chain.view", "production.view", "pharmacy.view"],
+  auditor: ["cold_chain.view", "production.view", "pharmacy.view", "legal_hold.view"],
   category_manager: ["production.view", "production.manage"],
 };
 

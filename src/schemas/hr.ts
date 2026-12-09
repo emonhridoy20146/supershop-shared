@@ -3,8 +3,7 @@
  * Request and response schemas come with tasks 6.15–6.17. Stored values: add, never rename.
  */
 import { z } from "zod";
-import { addBusinessDays } from "../dates";
-import { addPaisa, paisa, subtractPaisa, type Paisa } from "../money";
+
 import {
   bdPhoneSchema,
   businessDateSchema,
@@ -18,61 +17,50 @@ import {
 import { tinSchema } from "./org";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
 import { emailSchema } from "./credentials";
-
-/** HRM-01 */
-export const EMPLOYEE_STATUSES = ["active", "on_leave", "suspended", "separated"] as const;
+import {
+  ATTENDANCE_STATUSES,
+  EMPLOYEE_GENDERS,
+  EMPLOYEE_STATUSES,
+  LEAVE_REQUEST_STATUSES,
+  SALARY_COMPONENTS,
+  SALARY_PAYMENT_METHODS,
+  type ATTENDANCE_SOURCES,
+  type HR_CASE_STATUSES,
+  type PAYROLL_RUN_STATUSES,
+  type SEPARATION_TYPES,
+} from "../constants/hr";
+export {
+  ATTENDANCE_SOURCES,
+  ATTENDANCE_STATUSES,
+  EMPLOYEE_GENDERS,
+  EMPLOYEE_STATUSES,
+  HR_CASE_STATUSES,
+  LEAVE_REQUEST_STATUSES,
+  PAYROLL_RUN_STATUSES,
+  ROSTER_MAX_DAY_MINUTES,
+  ROSTER_MAX_WEEK_MINUTES,
+  SALARY_COMPONENTS,
+  SALARY_PAYMENT_METHODS,
+  SEPARATION_TYPES,
+  distanceMeters,
+  leaveDays,
+  maskTail,
+  minutesOf,
+  punchesToDays,
+  rosterWeekProblems,
+  salaryTotals,
+  shiftMinutes,
+  structureOn,
+} from "../constants/hr";
 export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number];
-export const EMPLOYEE_GENDERS = ["female", "male", "other"] as const;
 export type EmployeeGender = (typeof EMPLOYEE_GENDERS)[number];
-
-/** HRM-02 */
-export const SALARY_COMPONENTS = [
-  "basic",
-  "house_rent",
-  "medical",
-  "conveyance",
-  "other",
-  "deduction",
-] as const;
 export type SalaryComponent = (typeof SALARY_COMPONENTS)[number];
-
-/** HRM-04 */
-export const ATTENDANCE_SOURCES = ["pos", "phone", "device", "manual"] as const;
 export type AttendanceSource = (typeof ATTENDANCE_SOURCES)[number];
-export const ATTENDANCE_STATUSES = [
-  "present",
-  "late",
-  "absent",
-  "on_leave",
-  "holiday",
-  "pending",
-] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
-
-/** HRM-05 */
-export const LEAVE_REQUEST_STATUSES = ["requested", "approved", "rejected", "cancelled"] as const;
 export type LeaveRequestStatus = (typeof LEAVE_REQUEST_STATUSES)[number];
-
-/** HRM-07 */
-export const PAYROLL_RUN_STATUSES = ["draft", "approved", "paid", "cancelled"] as const;
 export type PayrollRunStatus = (typeof PAYROLL_RUN_STATUSES)[number];
-
-/** HRM-08 / HRM-18 */
-export const SALARY_PAYMENT_METHODS = ["cash", "bank", "mfs"] as const;
 export type SalaryPaymentMethod = (typeof SALARY_PAYMENT_METHODS)[number];
-
-/** HRM-10 */
-export const SEPARATION_TYPES = [
-  "resignation",
-  "termination",
-  "dismissal",
-  "retirement",
-  "death",
-] as const;
 export type SeparationType = (typeof SEPARATION_TYPES)[number];
-
-/** HRM-19 */
-export const HR_CASE_STATUSES = ["received", "investigating", "resolved", "dismissed"] as const;
 export type HrCaseStatus = (typeof HR_CASE_STATUSES)[number];
 
 // ---------------------------------------------------------------------------------------------
@@ -295,12 +283,6 @@ export interface EmployeeDto extends EmployeeListItemDto {
   readonly updatedAt: string;
 }
 
-/** Shows only the last four characters: `••••6789`. */
-export function maskTail(value: string | null): string | null {
-  if (value === null) return null;
-  return value.length <= 4 ? "••••" : `••••${value.slice(-4)}`;
-}
-
 export const addEmployeeDocumentBodySchema = z.strictObject({
   id: idSchema,
   title: textSchema(120),
@@ -364,43 +346,6 @@ export interface SalaryStructureDto {
   readonly createdBy: UserRefDto | null;
 }
 
-/** HRM-02: gross (every allowance), fixed deductions, and net of a salary structure. */
-export function salaryTotals(
-  components: readonly { readonly component: SalaryComponent; readonly amountPaisa: number }[],
-): { grossPaisa: Paisa; deductionsPaisa: Paisa; netPaisa: Paisa } {
-  const gross = addPaisa(
-    paisa(0),
-    ...components
-      .filter((line) => line.component !== "deduction")
-      .map((line) => paisa(line.amountPaisa)),
-  );
-  const deductions = addPaisa(
-    paisa(0),
-    ...components
-      .filter((line) => line.component === "deduction")
-      .map((line) => paisa(line.amountPaisa)),
-  );
-  return {
-    grossPaisa: gross,
-    deductionsPaisa: deductions,
-    netPaisa: subtractPaisa(gross, deductions),
-  };
-}
-
-/** The structure in force on a day: the latest effective on or before it. */
-export function structureOn<T extends { readonly effectiveFrom: string }>(
-  structures: readonly T[],
-  day: string,
-): T | null {
-  let best: T | null = null;
-  for (const structure of structures) {
-    if (structure.effectiveFrom <= day && (!best || structure.effectiveFrom > best.effectiveFrom)) {
-      best = structure;
-    }
-  }
-  return best;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Task 6.16: rosters (HRM-03, HRM-13), attendance (HRM-04, INT-07), leave and holidays (HRM-05)
 
@@ -409,55 +354,10 @@ export const clockTimeSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: "Use a time like 09:30" });
 
-/** Minutes from midnight of `HH:MM` (or `HH:MM:SS`). */
-export function minutesOf(time: string): number {
-  const [hours, minutes] = time.split(":").map(Number) as [number, number];
-  return hours * 60 + minutes;
-}
-
-/** A shift's length in minutes; an end at or before the start runs past midnight. */
-export function shiftMinutes(start: string, end: string): number {
-  const from = minutesOf(start);
-  const to = minutesOf(end);
-  return to > from ? to - from : to + 24 * 60 - from;
-}
-
-export const ROSTER_MAX_DAY_MINUTES = 10 * 60;
-export const ROSTER_MAX_WEEK_MINUTES = 60 * 60;
-
 export interface RosterDay {
   readonly workDate: string;
   readonly isDayOff: boolean;
   readonly minutes: number;
-}
-
-/**
- * HRM-13 for one employee's week (seven consecutive days from `weekStart`): at most 10 hours a
- * day and 60 a week, and at least one day off. Days missing from the roster count as off.
- */
-export function rosterWeekProblems(
-  weekStart: string,
-  days: readonly RosterDay[],
-): ("day_over_10h" | "week_over_60h" | "no_day_off")[] {
-  const week = Array.from({ length: 7 }, (_, index) => addBusinessDays(weekStart, index));
-  const byDate = new Map(days.map((day) => [day.workDate, day]));
-  const problems: ("day_over_10h" | "week_over_60h" | "no_day_off")[] = [];
-  let total = 0;
-  let off = 0;
-  for (const date of week) {
-    const day = byDate.get(date);
-    if (!day || day.isDayOff) {
-      off += 1;
-      continue;
-    }
-    if (day.minutes > ROSTER_MAX_DAY_MINUTES && !problems.includes("day_over_10h")) {
-      problems.push("day_over_10h");
-    }
-    total += day.minutes;
-  }
-  if (total > ROSTER_MAX_WEEK_MINUTES) problems.push("week_over_60h");
-  if (off === 0) problems.push("no_day_off");
-  return problems;
 }
 
 export const setRosterBodySchema = z.strictObject({
@@ -513,20 +413,6 @@ export interface RosterEntryDto {
   readonly shiftEnd: string | null;
   readonly endsNextDay: boolean;
   readonly minutes: number;
-}
-
-/** Straight-line distance between two points in metres (haversine). */
-export function distanceMeters(
-  a: { readonly lat: number; readonly lng: number },
-  b: { readonly lat: number; readonly lng: number },
-): number {
-  const radians = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = radians(b.lat - a.lat);
-  const dLng = radians(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(2 * 6_371_000 * Math.asin(Math.sqrt(h)));
 }
 
 export const clockBodySchema = z.strictObject({
@@ -591,27 +477,6 @@ export interface AttendanceImportResultDto {
 export interface DevicePunch {
   readonly code: string;
   readonly at: string;
-}
-
-/**
- * INT-07: a day's punches per person from a device export — the first punch is the clock-in,
- * the last (when later) the clock-out. Keys are `code|YYYY-MM-DD` in the business day.
- */
-export function punchesToDays(
-  punches: readonly { readonly code: string; readonly day: string; readonly time: string }[],
-): Map<string, { code: string; day: string; first: string; last: string }> {
-  const days = new Map<string, { code: string; day: string; first: string; last: string }>();
-  for (const punch of punches) {
-    const key = `${punch.code}|${punch.day}`;
-    const entry = days.get(key);
-    if (!entry)
-      days.set(key, { code: punch.code, day: punch.day, first: punch.time, last: punch.time });
-    else {
-      if (punch.time < entry.first) entry.first = punch.time;
-      if (punch.time > entry.last) entry.last = punch.time;
-    }
-  }
-  return days;
 }
 
 export const createLeaveTypeBodySchema = z.strictObject({
@@ -714,21 +579,6 @@ export interface LeaveRequestDto {
   readonly decidedAt: string | null;
   readonly decidedBy: UserRefDto | null;
   readonly decisionNote: string | null;
-}
-
-/** HRM-05: leave days between two dates, holidays left out; a half day is 0.5. */
-export function leaveDays(
-  fromDate: string,
-  toDate: string,
-  holidays: ReadonlySet<string>,
-  halfDay = false,
-): number {
-  if (halfDay) return holidays.has(fromDate) ? 0 : 0.5;
-  let days = 0;
-  for (let day = fromDate; day <= toDate; day = addBusinessDays(day, 1)) {
-    if (!holidays.has(day)) days += 1;
-  }
-  return days;
 }
 
 export const createHolidayBodySchema = z.strictObject({

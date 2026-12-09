@@ -22,6 +22,20 @@ import {
   type CourierBookingStatus,
   type CourierProvider,
 } from "./integrations";
+import {
+  COURIER_REMITTANCE_STATUSES,
+  type MAP_PROVIDERS,
+  type REMITTANCE_LINE_MATCHES,
+} from "../constants/couriers";
+export {
+  COURIER_BOOKING_STATUS_LABELS,
+  COURIER_FINAL_STATUSES,
+  COURIER_REMITTANCE_STATUSES,
+  COURIER_REMITTANCE_STATUS_LABELS,
+  MAP_PROVIDERS,
+  REMITTANCE_LINE_MATCHES,
+  REMITTANCE_LINE_MATCH_LABELS,
+} from "../constants/couriers";
 
 const NOTE_MAX = 500;
 const REASON_MAX = 200;
@@ -35,25 +49,6 @@ const QUERY_MAX = 100;
 const LAT_LIMIT = 90;
 const LNG_LIMIT = 180;
 const PLACE_ID_MAX = 300;
-
-export const COURIER_BOOKING_STATUS_LABELS: Readonly<Record<CourierBookingStatus, string>> = {
-  requested: "Being booked",
-  booked: "Booked, waiting for pickup",
-  picked_up: "Picked up by the courier",
-  in_transit: "On the way",
-  delivered: "Delivered",
-  returned: "Returned to us",
-  cancelled: "Cancelled",
-  failed: "Booking failed",
-};
-
-/** Statuses after which nothing more happens to a parcel. */
-export const COURIER_FINAL_STATUSES: readonly CourierBookingStatus[] = [
-  "delivered",
-  "returned",
-  "cancelled",
-  "failed",
-];
 
 export const createCourierBookingBodySchema = z.strictObject({
   id: idSchema,
@@ -131,32 +126,8 @@ export interface CourierBookingDto {
   readonly returnedAt: string | null;
   readonly cancelledAt: string | null;
 }
-
-// COD remittance (INT-03) ------------------------------------------------------------------------
-
-export const COURIER_REMITTANCE_STATUSES = ["draft", "posted", "cancelled"] as const;
 export type CourierRemittanceStatus = (typeof COURIER_REMITTANCE_STATUSES)[number];
-export const COURIER_REMITTANCE_STATUS_LABELS: Readonly<Record<CourierRemittanceStatus, string>> = {
-  draft: "Draft",
-  posted: "Posted",
-  cancelled: "Cancelled",
-};
-
-export const REMITTANCE_LINE_MATCHES = [
-  "matched",
-  "unmatched",
-  "amount_mismatch",
-  "not_delivered",
-  "duplicate",
-] as const;
 export type RemittanceLineMatch = (typeof REMITTANCE_LINE_MATCHES)[number];
-export const REMITTANCE_LINE_MATCH_LABELS: Readonly<Record<RemittanceLineMatch, string>> = {
-  matched: "Matched",
-  unmatched: "Not one of our parcels",
-  amount_mismatch: "Cash differs from the order",
-  not_delivered: "Not delivered in our records",
-  duplicate: "Already remitted",
-};
 
 export const courierRemittanceLineInputSchema = z.strictObject({
   /** The courier's consignment id (or tracking code) of the parcel. */
@@ -242,10 +213,6 @@ export interface CourierRemittanceDto {
   readonly postedAt: string | null;
   readonly lines: readonly CourierRemittanceLineDto[];
 }
-
-// Maps (INT-11) ----------------------------------------------------------------------------------
-
-export const MAP_PROVIDERS = ["google", "barikoi"] as const;
 export type MapProvider = (typeof MAP_PROVIDERS)[number];
 
 export const mapAutocompleteQuerySchema = z

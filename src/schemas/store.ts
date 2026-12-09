@@ -26,11 +26,22 @@ import {
   type OrderPaymentMethod,
   type OrderStatus,
 } from "./orders";
-
-export const STORE_STOCK_STATES = ["in_stock", "low", "out"] as const;
+import {
+  STAFF_ORDER_SOURCES,
+  STORE_PRODUCT_SORTS,
+  type CHECKOUT_PROBLEMS,
+  type STORE_HOME_SECTIONS,
+  type STORE_STOCK_STATES,
+} from "../constants/store";
+export {
+  CHECKOUT_PROBLEMS,
+  STAFF_ORDER_SOURCES,
+  STORE_HOME_SECTIONS,
+  STORE_HOME_SECTION_TITLES,
+  STORE_PRODUCT_SORTS,
+  STORE_STOCK_STATES,
+} from "../constants/store";
 export type StoreStockState = (typeof STORE_STOCK_STATES)[number];
-
-export const STORE_PRODUCT_SORTS = ["name", "price", "-price", "newest"] as const;
 
 export const storeBranchQuerySchema = z.strictObject({ branchId: idSchema });
 
@@ -305,30 +316,6 @@ export interface StoreCartDto {
   readonly subtotalPaisa: number;
   readonly updatedAt: string | null;
 }
-
-/** Why an order cannot be placed as it is. Stored values. */
-export const CHECKOUT_PROBLEMS = [
-  "branch_offline",
-  "empty_cart",
-  "unavailable",
-  "out_of_stock",
-  "zone_not_served",
-  "below_minimum",
-  "pickup_unavailable",
-  "slot_required",
-  "slot_closed",
-  "slot_full",
-  "credit_not_allowed",
-  "pricing",
-  /** ONL-21: the zone does not offer that speed. */
-  "speed_unavailable",
-  /** ONL-14: the branch takes no online payment (no gateway set up). */
-  "online_payment_unavailable",
-  /** ONL-18: no courier ships for this branch, or the address is inside a delivery zone. */
-  "courier_unavailable",
-  /** CAT-23 (D-190): an item may not be shipped by courier (liquid, glass, chilled, frozen). */
-  "courier_unsafe",
-] as const;
 export type CheckoutProblem = (typeof CHECKOUT_PROBLEMS)[number];
 
 export interface StoreQuoteLineDto {
@@ -436,11 +423,6 @@ export interface StoreOrderDto {
   readonly deliveredAt?: string | null;
 }
 
-// ---------------------------------------------------------------------------------------------
-// ONL-12: orders keyed by staff (phone, WhatsApp, Facebook); ONL-09: the customer's orders
-
-export const STAFF_ORDER_SOURCES = ["phone", "whatsapp", "facebook"] as const;
-
 export const createStaffOrderBodySchema = z
   .strictObject({
     id: idSchema,
@@ -493,15 +475,7 @@ export const storeRecommendationQuerySchema = z.strictObject({
   /** "Frequently bought together" for this product. */
   productId: idSchema,
 });
-
-export const STORE_HOME_SECTIONS = ["buy_again", "for_you", "popular", "featured"] as const;
 export type StoreHomeSectionKey = (typeof STORE_HOME_SECTIONS)[number];
-export const STORE_HOME_SECTION_TITLES: Readonly<Record<StoreHomeSectionKey, string>> = {
-  buy_again: "Buy again",
-  for_you: "Picked for you",
-  popular: "Popular at this shop",
-  featured: "Featured",
-};
 
 export interface StoreHomeSectionDto {
   readonly key: StoreHomeSectionKey;

@@ -20,38 +20,26 @@ import {
   type SubstitutionPreference,
 } from "./orders";
 import { storeAddressSchema, type StoreAddress } from "./store";
+import {
+  ORDER_SCHEDULE_FREQUENCIES,
+  ORDER_SCHEDULE_STATUSES,
+  type ORDER_SCHEDULE_RUN_OUTCOMES,
+} from "../constants/order-schedules";
+export {
+  ORDER_SCHEDULE_FREQUENCIES,
+  ORDER_SCHEDULE_FREQUENCY_LABELS,
+  ORDER_SCHEDULE_RUN_OUTCOMES,
+  ORDER_SCHEDULE_RUN_OUTCOME_LABELS,
+  ORDER_SCHEDULE_STATUSES,
+  ORDER_SCHEDULE_STATUS_LABELS,
+} from "../constants/order-schedules";
 
 const NAME_MAX = 60;
 const NOTE_MAX = 300;
 const MAX_LINES = 50;
-
-export const ORDER_SCHEDULE_FREQUENCIES = ["once", "weekly", "fortnightly", "monthly"] as const;
 export type OrderScheduleFrequency = (typeof ORDER_SCHEDULE_FREQUENCIES)[number];
-export const ORDER_SCHEDULE_FREQUENCY_LABELS: Readonly<Record<OrderScheduleFrequency, string>> = {
-  once: "Once",
-  weekly: "Every week",
-  fortnightly: "Every two weeks",
-  monthly: "Every month",
-};
-
-export const ORDER_SCHEDULE_STATUSES = ["active", "paused", "ended", "cancelled"] as const;
 export type OrderScheduleStatus = (typeof ORDER_SCHEDULE_STATUSES)[number];
-export const ORDER_SCHEDULE_STATUS_LABELS: Readonly<Record<OrderScheduleStatus, string>> = {
-  active: "Active",
-  paused: "Paused",
-  ended: "Ended",
-  cancelled: "Cancelled",
-};
-
-export const ORDER_SCHEDULE_RUN_OUTCOMES = ["placed", "partial", "failed", "skipped"] as const;
 export type OrderScheduleRunOutcome = (typeof ORDER_SCHEDULE_RUN_OUTCOMES)[number];
-export const ORDER_SCHEDULE_RUN_OUTCOME_LABELS: Readonly<Record<OrderScheduleRunOutcome, string>> =
-  {
-    placed: "Order placed",
-    partial: "Placed without some products",
-    failed: "Could not be placed",
-    skipped: "Skipped",
-  };
 
 const scheduleLinesSchema = z
   .array(

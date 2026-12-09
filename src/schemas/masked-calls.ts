@@ -7,43 +7,17 @@
  */
 import { z } from "zod";
 import { idSchema } from "./common";
-
-export const MASKED_CALL_DIRECTIONS = ["to_customer", "from_customer"] as const;
+import { MASKED_CALL_STATUSES, type MASKED_CALL_DIRECTIONS } from "../constants/masked-calls";
+export {
+  MASKED_CALLS_PER_HOUR,
+  MASKED_CALL_DIRECTIONS,
+  MASKED_CALL_DIRECTION_LABELS,
+  MASKED_CALL_FINAL_STATUSES,
+  MASKED_CALL_STATUSES,
+  MASKED_CALL_STATUS_LABELS,
+} from "../constants/masked-calls";
 export type MaskedCallDirection = (typeof MASKED_CALL_DIRECTIONS)[number];
-export const MASKED_CALL_DIRECTION_LABELS: Readonly<Record<MaskedCallDirection, string>> = {
-  to_customer: "Called the customer",
-  from_customer: "The customer called",
-};
-
-export const MASKED_CALL_STATUSES = [
-  "requested",
-  "ringing",
-  "connected",
-  "completed",
-  "no_answer",
-  "busy",
-  "failed",
-] as const;
 export type MaskedCallStatus = (typeof MASKED_CALL_STATUSES)[number];
-export const MASKED_CALL_STATUS_LABELS: Readonly<Record<MaskedCallStatus, string>> = {
-  requested: "Requested",
-  ringing: "Ringing",
-  connected: "Connected",
-  completed: "Completed",
-  no_answer: "No answer",
-  busy: "Busy",
-  failed: "Failed",
-};
-/** Statuses after which nothing more happens to a call. */
-export const MASKED_CALL_FINAL_STATUSES: readonly MaskedCallStatus[] = [
-  "completed",
-  "no_answer",
-  "busy",
-  "failed",
-];
-
-/** Calls one person may start for one order in an hour. */
-export const MASKED_CALLS_PER_HOUR = 6;
 const MAX_CALL_SECONDS = 7_200;
 const REFERENCE_MAX = 100;
 const PHONE_MAX = 20;

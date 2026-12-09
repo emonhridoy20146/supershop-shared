@@ -20,36 +20,21 @@ import {
   ORDERED_RANGE_ERROR,
   textSchema,
 } from "./common";
-
-export const SHELF_FINDING_KINDS = [
-  "gap",
-  "low_facings",
-  "misplaced",
-  "unknown_item",
-  "label_missing",
-  "price_mismatch",
-] as const;
+import {
+  MAX_CAPTURE_SLOTS,
+  SHELF_FINDING_KINDS,
+  SHELF_FINDING_STATUSES,
+} from "../constants/shelf-cameras";
+export {
+  MAX_CAPTURE_SLOTS,
+  SHELF_FINDING_KINDS,
+  SHELF_FINDING_KIND_LABELS,
+  SHELF_FINDING_STATUSES,
+  SHELF_FINDING_STATUS_LABELS,
+  emptyFindingCounts,
+} from "../constants/shelf-cameras";
 export type ShelfFindingKind = (typeof SHELF_FINDING_KINDS)[number];
-
-export const SHELF_FINDING_KIND_LABELS: Readonly<Record<ShelfFindingKind, string>> = {
-  gap: "Empty slot",
-  low_facings: "Fewer facings than planned",
-  misplaced: "Wrong item in the slot",
-  unknown_item: "Item not in the catalog",
-  label_missing: "No shelf label",
-  price_mismatch: "Label price differs from the till",
-};
-
-/** `cleared`: a later picture showed the slot right. */
-export const SHELF_FINDING_STATUSES = ["open", "fixed", "cleared", "dismissed"] as const;
 export type ShelfFindingStatus = (typeof SHELF_FINDING_STATUSES)[number];
-
-export const SHELF_FINDING_STATUS_LABELS: Readonly<Record<ShelfFindingStatus, string>> = {
-  open: "Open",
-  fixed: "Fixed",
-  cleared: "Cleared by a later picture",
-  dismissed: "Dismissed",
-};
 
 const MAX_NAME = 80;
 const MAX_VENDOR = 60;
@@ -59,7 +44,6 @@ const MAX_BAYS = 50;
 const MAX_SLOT_NUMBER = 999;
 const MAX_FACINGS = 99;
 const MAX_BP = 10_000;
-export const MAX_CAPTURE_SLOTS = 1000;
 const MAX_BARCODE = 64;
 const MAX_SKU = 64;
 
@@ -311,14 +295,6 @@ export interface ShelfCameraReportDto {
   readonly medianMinutesToFix: number | null;
   /** Label prices that differed from the till (each is a customer-facing price risk). */
   readonly priceMismatches: number;
-}
-
-/** No finding of each kind. */
-export function emptyFindingCounts(): Record<ShelfFindingKind, number> {
-  return Object.fromEntries(SHELF_FINDING_KINDS.map((kind) => [kind, 0])) as Record<
-    ShelfFindingKind,
-    number
-  >;
 }
 
 /** On-shelf availability in basis points, half up; null when nothing was checked. */

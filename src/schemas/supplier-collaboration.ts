@@ -15,6 +15,16 @@ import {
 } from "./common";
 import { clockTimeSchema, minutesOf } from "./hr";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
+import {
+  DOCK_APPOINTMENT_STATUSES,
+  PRODUCT_PROPOSAL_STATUSES,
+} from "../constants/supplier-collaboration";
+export {
+  DOCK_APPOINTMENT_STATUSES,
+  PRODUCT_PROPOSAL_STATUSES,
+  dockSlots,
+  weekdayOf,
+} from "../constants/supplier-collaboration";
 
 // SUP-17: cost-change proposals (a supplier-made price list, SRM-11) ---------------------------
 
@@ -72,14 +82,6 @@ export const dockConfigSchema = z
     path: ["closesAt"],
   });
 export type DockConfig = z.infer<typeof dockConfigSchema>;
-
-export const DOCK_APPOINTMENT_STATUSES = [
-  "booked",
-  "arrived",
-  "completed",
-  "no_show",
-  "cancelled",
-] as const;
 export type DockAppointmentStatus = (typeof DOCK_APPOINTMENT_STATUSES)[number];
 
 export interface DockSlot {
@@ -88,43 +90,6 @@ export interface DockSlot {
   readonly capacity: number;
   readonly booked: number;
   readonly free: number;
-}
-
-function clock(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-/** The weekday (0 = Sunday) of a date. */
-export function weekdayOf(date: string): number {
-  return new Date(`${date}T00:00:00Z`).getUTCDay();
-}
-
-/** The day's slots and how many docks each still has free. */
-export function dockSlots(
-  config: DockConfig,
-  date: string,
-  bookings: readonly { readonly startTime: string; readonly endTime: string }[],
-): DockSlot[] {
-  if (!config.enabled || config.closedWeekdays.includes(weekdayOf(date))) return [];
-  const slots: DockSlot[] = [];
-  for (
-    let start = minutesOf(config.opensAt);
-    start + config.slotMinutes <= minutesOf(config.closesAt);
-    start += config.slotMinutes
-  ) {
-    const end = start + config.slotMinutes;
-    const booked = bookings.filter(
-      (booking) => minutesOf(booking.startTime) < end && minutesOf(booking.endTime) > start,
-    ).length;
-    slots.push({
-      startTime: clock(start),
-      endTime: clock(end),
-      capacity: config.docks,
-      booked,
-      free: Math.max(0, config.docks - booked),
-    });
-  }
-  return slots;
 }
 
 export const dockSlotsQuerySchema = z.strictObject({
@@ -185,15 +150,6 @@ export interface DockAppointmentDto {
   readonly cancelReason: string | null;
   readonly createdAt: string;
 }
-
-// SUP-13: new-product proposals ---------------------------------------------------------------
-
-export const PRODUCT_PROPOSAL_STATUSES = [
-  "submitted",
-  "approved",
-  "rejected",
-  "withdrawn",
-] as const;
 export type ProductProposalStatus = (typeof PRODUCT_PROPOSAL_STATUSES)[number];
 
 export const createProductProposalBodySchema = z.strictObject({

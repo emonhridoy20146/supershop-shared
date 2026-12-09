@@ -35,6 +35,18 @@ import {
 } from "./procurement";
 import type { SupplierLedgerType } from "./suppliers";
 import { emailSchema } from "./credentials";
+import {
+  PORTAL_PURCHASE_ORDER_STATUSES,
+  PORTAL_STATEMENT_FORMATS,
+  PORTAL_USER_ROLES,
+  SUPPLIER_DOCUMENT_STATES,
+} from "../constants/supplier-portal";
+export {
+  PORTAL_PURCHASE_ORDER_STATUSES,
+  PORTAL_STATEMENT_FORMATS,
+  PORTAL_USER_ROLES,
+  SUPPLIER_DOCUMENT_STATES,
+} from "../constants/supplier-portal";
 
 // ---------------------------------------------------------------------------------------------
 // Staff: a supplier's portal users (AUTH-05)
@@ -94,15 +106,6 @@ export const portalListQuerySchema = z.strictObject({
   pageSize: pageSizeQuerySchema,
 });
 
-/** Orders the supplier sees: never drafts (they were never sent). */
-export const PORTAL_PURCHASE_ORDER_STATUSES = [
-  "approved",
-  "partial",
-  "received",
-  "closed",
-  "cancelled",
-] as const satisfies readonly PurchaseOrderStatus[];
-
 export const portalPurchaseOrderListQuerySchema = z
   .strictObject({
     page: pageQuerySchema,
@@ -119,8 +122,6 @@ export const portalDateListQuerySchema = z
     ...dateRangeQueryShape,
   })
   .refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
-
-export const PORTAL_STATEMENT_FORMATS = ["pdf", "csv"] as const;
 
 export const portalLedgerQuerySchema = z
   .strictObject({
@@ -485,8 +486,6 @@ export const createSupplierDocumentBodySchema = z
     { error: "Expires before it was issued", path: ["expiresOn"] },
   );
 export type CreateSupplierDocumentBody = z.input<typeof createSupplierDocumentBodySchema>;
-
-export const SUPPLIER_DOCUMENT_STATES = ["valid", "expiring", "expired", "no_expiry"] as const;
 export type SupplierDocumentState = (typeof SUPPLIER_DOCUMENT_STATES)[number];
 
 export interface SupplierDocumentDto {
@@ -510,11 +509,6 @@ export const supplierDocumentListQuerySchema = z.strictObject({
   state: z.enum(SUPPLIER_DOCUMENT_STATES).optional(),
   status: z.enum(["active", "inactive", "all"]).default("active"),
 });
-
-// ---------------------------------------------------------------------------------------------
-// AUTH-12 (D-147): a supplier's main portal user manages the supplier's own sub-users.
-
-export const PORTAL_USER_ROLES = ["supplier", "supplier_sales", "supplier_accounts"] as const;
 export type PortalUserRole = (typeof PORTAL_USER_ROLES)[number];
 
 export const createPortalUserBodySchema = z.strictObject({

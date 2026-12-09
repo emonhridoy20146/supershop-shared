@@ -13,13 +13,13 @@ import {
   textSchema,
 } from "./common";
 import { emailSchema } from "./credentials";
-
-export const PROMOTION_FUNDER_KINDS = ["bank", "mfs"] as const;
+import { PROMOTION_FUNDER_KINDS } from "../constants/promotion-funders";
+export {
+  PROMOTION_FUNDER_KINDS,
+  PROMOTION_FUNDER_KIND_LABELS,
+  funderForCardBin,
+} from "../constants/promotion-funders";
 export type PromotionFunderKind = (typeof PROMOTION_FUNDER_KINDS)[number];
-export const PROMOTION_FUNDER_KIND_LABELS: Record<PromotionFunderKind, string> = {
-  bank: "Bank",
-  mfs: "Mobile financial service",
-};
 
 const MAX_BINS = 500;
 const MAX_NAME = 120;
@@ -128,19 +128,4 @@ export interface PromotionFunderDto {
   readonly isActive: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
-}
-
-/** The bank whose BIN prefix is the longest match for a card's first digits; null if none. */
-export function funderForCardBin<
-  F extends { readonly kind: PromotionFunderKind; readonly cardBinPrefixes: readonly string[] },
->(funders: readonly F[], cardBin: string): F | null {
-  const matches = funders
-    .filter((funder) => funder.kind === "bank")
-    .flatMap((funder) =>
-      funder.cardBinPrefixes
-        .filter((prefix) => cardBin.startsWith(prefix) || prefix.startsWith(cardBin))
-        .map((prefix) => ({ funder, length: Math.min(prefix.length, cardBin.length) })),
-    )
-    .sort((a, b) => b.length - a.length);
-  return matches[0]?.funder ?? null;
 }

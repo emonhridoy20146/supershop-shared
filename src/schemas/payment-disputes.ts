@@ -20,43 +20,26 @@ import {
   textSchema,
 } from "./common";
 import { PAYMENT_INTENT_PROVIDERS, type PaymentIntentProvider } from "./online-payments";
+import {
+  MAX_DISPUTE_EVIDENCE_FILES,
+  PAYMENT_DISPUTE_OUTCOMES,
+  PAYMENT_DISPUTE_REASONS,
+  PAYMENT_DISPUTE_STATUSES,
+} from "../constants/payment-disputes";
+export {
+  LIVE_DISPUTE_STATUSES,
+  MAX_DISPUTE_EVIDENCE_FILES,
+  PAYMENT_DISPUTE_OUTCOMES,
+  PAYMENT_DISPUTE_REASONS,
+  PAYMENT_DISPUTE_REASON_LABELS,
+  PAYMENT_DISPUTE_STATUSES,
+  PAYMENT_DISPUTE_STATUS_LABELS,
+} from "../constants/payment-disputes";
 
 const CASE_REFERENCE_MAX = 60;
 const NOTE_MAX = 1000;
-/** Evidence files sent with one answer. */
-export const MAX_DISPUTE_EVIDENCE_FILES = 10;
-
-export const PAYMENT_DISPUTE_STATUSES = ["open", "responded", "won", "lost"] as const;
 export type PaymentDisputeStatus = (typeof PAYMENT_DISPUTE_STATUSES)[number];
-export const PAYMENT_DISPUTE_STATUS_LABELS: Readonly<Record<PaymentDisputeStatus, string>> = {
-  open: "Open",
-  responded: "Answered, waiting for the acquirer",
-  won: "Won",
-  lost: "Lost",
-};
-
-/** Disputes that still need an answer or an outcome. */
-export const LIVE_DISPUTE_STATUSES = ["open", "responded"] as const;
-
-export const PAYMENT_DISPUTE_REASONS = [
-  "not_authorised",
-  "not_received",
-  "duplicate",
-  "amount_differs",
-  "refund_not_processed",
-  "other",
-] as const;
 export type PaymentDisputeReason = (typeof PAYMENT_DISPUTE_REASONS)[number];
-export const PAYMENT_DISPUTE_REASON_LABELS: Readonly<Record<PaymentDisputeReason, string>> = {
-  not_authorised: "Payer says they did not make it",
-  not_received: "Goods not received",
-  duplicate: "Paid twice",
-  amount_differs: "Charged a different amount",
-  refund_not_processed: "Refund promised but not received",
-  other: "Other",
-};
-
-export const PAYMENT_DISPUTE_OUTCOMES = ["won", "lost"] as const;
 
 export const openPaymentDisputeBodySchema = z
   .strictObject({

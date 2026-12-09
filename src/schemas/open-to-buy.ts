@@ -13,6 +13,8 @@ import type { SaleType } from "./catalog";
 import { idSchema, ifUnmodifiedSinceSchema, listQuerySchema, nullableTextSchema } from "./common";
 import { yearMonthSchema } from "./finance";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
+import { ALLOCATION_PLAN_STATUSES } from "../constants/open-to-buy";
+export { ALLOCATION_PLAN_STATUSES } from "../constants/open-to-buy";
 
 const MAX_NOTE = 500;
 const MAX_LINES = 2000;
@@ -72,8 +74,6 @@ export interface OtbBreachDto {
   readonly spentPaisa: number;
   readonly orderPaisa: number;
 }
-
-export const ALLOCATION_PLAN_STATUSES = ["draft", "released", "cancelled"] as const;
 export type AllocationPlanStatus = (typeof ALLOCATION_PLAN_STATUSES)[number];
 
 const allocationLineSchema = z.strictObject({

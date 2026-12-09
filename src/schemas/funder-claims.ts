@@ -15,33 +15,21 @@ import {
 } from "./common";
 import type { PromotionFundingSource } from "./promotions";
 import type { BranchRefDto, SupplierRefDto, UserRefDto } from "./purchasing";
-
-/** Who pays: every funding source except the shop itself. */
-export const FUNDER_CLAIM_SOURCES = ["supplier", "brand", "bank", "mfs"] as const;
+import {
+  FUNDER_CLAIM_SOURCES,
+  FUNDER_CLAIM_STATUSES,
+  type FUNDER_CLAIM_LINE_SOURCES,
+} from "../constants/funder-claims";
+export {
+  FUNDER_CLAIM_LINE_SOURCES,
+  FUNDER_CLAIM_LINE_SOURCE_LABELS,
+  FUNDER_CLAIM_SOURCES,
+  FUNDER_CLAIM_STATUSES,
+  FUNDER_CLAIM_STATUS_LABELS,
+} from "../constants/funder-claims";
 export type FunderClaimSource = (typeof FUNDER_CLAIM_SOURCES)[number] & PromotionFundingSource;
-
-export const FUNDER_CLAIM_STATUSES = ["open", "settled", "closed"] as const;
 export type FunderClaimStatus = (typeof FUNDER_CLAIM_STATUSES)[number];
-export const FUNDER_CLAIM_STATUS_LABELS: Record<FunderClaimStatus, string> = {
-  open: "Open",
-  settled: "Settled",
-  closed: "Closed",
-};
-
-/** What a claim line comes from; returns and refunds are negative. */
-export const FUNDER_CLAIM_LINE_SOURCES = [
-  "sale_promotion",
-  "return_promotion",
-  "bank_points",
-  "bank_points_refund",
-] as const;
 export type FunderClaimLineSource = (typeof FUNDER_CLAIM_LINE_SOURCES)[number];
-export const FUNDER_CLAIM_LINE_SOURCE_LABELS: Record<FunderClaimLineSource, string> = {
-  sale_promotion: "Funded discount",
-  return_promotion: "Returned: funded discount given back",
-  bank_points: "Reward points redeemed",
-  bank_points_refund: "Returned: reward points given back",
-};
 
 const MAX_NOTE = 500;
 const MAX_REFERENCE = 80;

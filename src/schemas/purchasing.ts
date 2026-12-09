@@ -22,40 +22,25 @@ import {
   serialNoSchema,
   textSchema,
 } from "./common";
-
-export const PURCHASE_ORDER_STATUSES = [
-  "draft",
-  "approved",
-  "partial",
-  "received",
-  "closed",
-  "cancelled",
-] as const;
+import {
+  GOODS_RECEIPT_STATUSES,
+  PURCHASE_ORDER_STATUSES,
+  PURCHASE_RETURN_REASONS,
+  PURCHASE_RETURN_STATUSES,
+  type SUPPLIER_BIN_STATUSES,
+} from "../constants/purchasing";
+export {
+  GOODS_RECEIPT_STATUSES,
+  PURCHASE_ORDER_STATUSES,
+  PURCHASE_RETURN_REASONS,
+  PURCHASE_RETURN_REASON_LABELS,
+  PURCHASE_RETURN_STATUSES,
+  SUPPLIER_BIN_STATUSES,
+} from "../constants/purchasing";
 export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
-
-export const GOODS_RECEIPT_STATUSES = ["draft", "posted"] as const;
 export type GoodsReceiptStatus = (typeof GOODS_RECEIPT_STATUSES)[number];
-
-export const PURCHASE_RETURN_STATUSES = ["draft", "posted"] as const;
 export type PurchaseReturnStatus = (typeof PURCHASE_RETURN_STATUSES)[number];
-
-export const PURCHASE_RETURN_REASONS = [
-  "damaged",
-  "expired",
-  "wrong_item",
-  "excess",
-  "quality",
-  "other",
-] as const;
 export type PurchaseReturnReason = (typeof PURCHASE_RETURN_REASONS)[number];
-export const PURCHASE_RETURN_REASON_LABELS: Readonly<Record<PurchaseReturnReason, string>> = {
-  damaged: "Damaged",
-  expired: "Expired or near expiry",
-  wrong_item: "Wrong item delivered",
-  excess: "Delivered in excess",
-  quality: "Quality problem",
-  other: "Other",
-};
 
 /**
  * A line's cost: the unit cost (per whole base unit) or the line total exactly as it stands on the
@@ -495,9 +480,6 @@ export interface GoodsReceiptWarningDto {
   readonly mushakVatPaisa?: number;
   readonly linesVatPaisa?: number;
 }
-
-/** `valid`: a BIN is on record (format checked); `missing`; `mismatch`: Mushak BIN ≠ supplier's. */
-export const SUPPLIER_BIN_STATUSES = ["valid", "missing", "mismatch"] as const;
 export type SupplierBinStatus = (typeof SUPPLIER_BIN_STATUSES)[number];
 
 export interface GoodsReceiptLineDto {

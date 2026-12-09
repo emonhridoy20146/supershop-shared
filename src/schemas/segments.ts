@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { paisa } from "../money";
-import { CREDIT_ACCOUNT_STATUSES } from "./customers";
+
 import {
   activeFilterSchema,
   idSchema,
@@ -15,9 +15,12 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
-
-/** Credit status a segment can pick: no account, an account by its status, or overdue. */
-export const SEGMENT_CREDIT_STATES = ["none", ...CREDIT_ACCOUNT_STATUSES, "overdue"] as const;
+import { SEGMENT_CREDIT_STATES } from "../constants/segments";
+export {
+  RFM_PRESETS,
+  SEGMENT_CONDITION_LABELS,
+  SEGMENT_CREDIT_STATES,
+} from "../constants/segments";
 export type SegmentCreditState = (typeof SEGMENT_CREDIT_STATES)[number];
 
 const days = z.int().min(1).max(3650);
@@ -100,21 +103,6 @@ export const segmentConditionSchema = z.discriminatedUnion("type", [
 export type SegmentCondition = z.output<typeof segmentConditionSchema>;
 export type SegmentConditionType = SegmentCondition["type"];
 
-export const SEGMENT_CONDITION_LABELS: Readonly<Record<SegmentConditionType, string>> = {
-  last_visit: "Last visit",
-  frequency: "Number of bills",
-  spend: "Spend",
-  rfm: "RFM score",
-  category_affinity: "Bought from categories",
-  area: "Area",
-  credit_status: "Credit status",
-  tier: "Membership tier",
-  customer_group: "Customer group",
-  home_branch: "Home branch",
-  points_balance: "Points balance",
-  joined_within: "New customers",
-};
-
 export const segmentRulesSchema = z.strictObject({
   /** `all`: every condition must hold; `any`: one is enough. */
   match: z.enum(["all", "any"]).default("all"),
@@ -123,23 +111,6 @@ export const segmentRulesSchema = z.strictObject({
   marketingConsentOnly: z.boolean().default(false),
 });
 export type SegmentRules = z.output<typeof segmentRulesSchema>;
-
-/** Common RFM groups, to fill an `rfm` condition. */
-export const RFM_PRESETS = {
-  champions: { label: "Champions", recency: [4, 5], frequency: [4, 5], monetary: [4, 5] },
-  loyal: { label: "Loyal", recency: [3, 5], frequency: [4, 5], monetary: [3, 5] },
-  promising: { label: "New and promising", recency: [4, 5], frequency: [1, 2], monetary: [1, 5] },
-  at_risk: { label: "At risk", recency: [1, 2], frequency: [3, 5], monetary: [3, 5] },
-  hibernating: { label: "Hibernating", recency: [1, 2], frequency: [1, 2], monetary: [1, 5] },
-} as const satisfies Record<
-  string,
-  {
-    label: string;
-    recency: readonly [number, number];
-    frequency: readonly [number, number];
-    monetary: readonly [number, number];
-  }
->;
 
 const segmentShape = {
   name: textSchema(80),

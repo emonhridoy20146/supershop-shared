@@ -13,18 +13,14 @@ import {
   ORDERED_RANGE_ERROR,
   textSchema,
 } from "./common";
-
-export const VAT_RATE_CHANGE_STATUSES = ["pending", "applied", "rejected", "cancelled"] as const;
+import { VAT_APPROVAL_SLOTS, VAT_RATE_CHANGE_STATUSES } from "../constants/vat-rate-changes";
+export {
+  VAT_APPROVAL_SLOTS,
+  VAT_APPROVAL_SLOT_LABELS,
+  VAT_RATE_CHANGE_STATUSES,
+} from "../constants/vat-rate-changes";
 export type VatRateChangeStatus = (typeof VAT_RATE_CHANGE_STATUSES)[number];
-
-/** The two approvals a change needs: the VAT officer's and the finance head's. */
-export const VAT_APPROVAL_SLOTS = ["vat", "finance"] as const;
 export type VatApprovalSlot = (typeof VAT_APPROVAL_SLOTS)[number];
-
-export const VAT_APPROVAL_SLOT_LABELS: Record<VatApprovalSlot, string> = {
-  vat: "VAT officer",
-  finance: "Finance head",
-};
 
 const MAX_REASON = 300;
 

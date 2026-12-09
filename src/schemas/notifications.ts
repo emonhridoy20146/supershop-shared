@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { idSchema, listQuerySchema, textSchema } from "./common";
+import { APPROVAL_KINDS } from "../constants/notifications";
+export { APPROVAL_KINDS, APPROVAL_KIND_LABELS } from "../constants/notifications";
 
 /**
  * NTF-03 notification centre, ADM-02 approval inbox, CUS-06 duplicate customers (phase 4).
@@ -33,27 +35,7 @@ export const markNotificationsReadBodySchema = z.strictObject({
   /** These notifications, or every one the user can see when left out. */
   ids: z.array(idSchema).min(1).max(500).optional(),
 });
-
-// ADM-02 ----------------------------------------------------------------------------------------
-
-export const APPROVAL_KINDS = [
-  "adjustment",
-  "destruction",
-  "stock_count",
-  "purchase_order",
-  "transfer",
-  "sale_review",
-] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
-
-export const APPROVAL_KIND_LABELS: Readonly<Record<ApprovalKind, string>> = {
-  adjustment: "Stock adjustment",
-  destruction: "Destruction of goods",
-  stock_count: "Stock count to post",
-  purchase_order: "Purchase order",
-  transfer: "Transfer to dispatch",
-  sale_review: "Offline bill to review",
-};
 
 export const approvalInboxQuerySchema = z.strictObject({
   branchId: idSchema.optional(),

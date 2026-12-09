@@ -17,50 +17,27 @@ import {
   ORDERED_RANGE_ERROR,
   textSchema,
 } from "./common";
-
-export const FISCAL_DEVICE_MODES = ["sdc", "efd", "pki", "simulator"] as const;
+import {
+  FISCAL_DEVICE_MODES,
+  FISCAL_DEVICE_STATUSES,
+  FISCAL_DOC_TYPES,
+  FISCAL_RECEIPT_STATUSES,
+} from "../constants/fiscal";
+export {
+  FISCAL_DEVICE_MODES,
+  FISCAL_DEVICE_MODE_LABELS,
+  FISCAL_DEVICE_STATUSES,
+  FISCAL_DOC_TYPES,
+  FISCAL_MAX_ATTEMPTS,
+  FISCAL_RECEIPT_STATUSES,
+  FISCAL_RECEIPT_STATUS_LABELS,
+  FISCAL_RETRY_MINUTES,
+  SERVER_SIGNED_MODES,
+} from "../constants/fiscal";
 export type FiscalDeviceMode = (typeof FISCAL_DEVICE_MODES)[number];
-
-export const FISCAL_DEVICE_MODE_LABELS: Readonly<Record<FiscalDeviceMode, string>> = {
-  sdc: "Sales data controller (per counter)",
-  efd: "Electronic fiscal device (per branch)",
-  pki: "Signed invoice (PKI certificate)",
-  simulator: "Simulator (training only)",
-};
-
-/** Modes the server signs itself, inside the sale's transaction. */
-export const SERVER_SIGNED_MODES = [
-  "pki",
-  "simulator",
-] as const satisfies readonly FiscalDeviceMode[];
-
-export const FISCAL_DEVICE_STATUSES = ["active", "retired"] as const;
 export type FiscalDeviceStatus = (typeof FISCAL_DEVICE_STATUSES)[number];
-
-export const FISCAL_RECEIPT_STATUSES = ["queued", "signed", "failed"] as const;
 export type FiscalReceiptStatus = (typeof FISCAL_RECEIPT_STATUSES)[number];
-
-export const FISCAL_RECEIPT_STATUS_LABELS: Readonly<Record<FiscalReceiptStatus, string>> = {
-  queued: "Waiting for the device",
-  signed: "Fiscalised",
-  failed: "Failed — needs attention",
-};
-
-/** A void is a same-day cancellation of a signed sale: it gets its own signed document. */
-export const FISCAL_DOC_TYPES = ["sale", "return", "void"] as const;
 export type FiscalDocType = (typeof FISCAL_DOC_TYPES)[number];
-
-/** Minutes before the next try after each failed attempt; after the last, the receipt fails. */
-const FISCAL_RETRY_STEPS = {
-  oneMinute: 1,
-  fiveMinutes: 5,
-  quarterHour: 15,
-  oneHour: 60,
-  threeHours: 180,
-  halfDay: 720,
-} as const;
-export const FISCAL_RETRY_MINUTES: readonly number[] = Object.values(FISCAL_RETRY_STEPS);
-export const FISCAL_MAX_ATTEMPTS = FISCAL_RETRY_MINUTES.length + 1;
 
 const MAX_NAME = 80;
 const MAX_SERIAL = 60;

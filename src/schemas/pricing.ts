@@ -16,16 +16,8 @@ import {
   ORDERED_RANGE_ERROR,
   textSchema,
 } from "./common";
-
-/** `pending_approval` / `rejected`: AUTH-16 maker-checker (D-188). */
-export const PRICE_CHANGE_STATUSES = [
-  "scheduled",
-  "applied",
-  "cancelled",
-  "failed",
-  "pending_approval",
-  "rejected",
-] as const;
+import { PRICE_CHANGE_STATUSES } from "../constants/pricing";
+export { PRICE_CHANGE_STATUSES } from "../constants/pricing";
 export type PriceChangeStatus = (typeof PRICE_CHANGE_STATUSES)[number];
 
 const priceChangeLineShape = {

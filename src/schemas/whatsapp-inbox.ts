@@ -7,54 +7,25 @@
  */
 import { z } from "zod";
 import { idSchema, listQuerySchema, textSchema } from "./common";
-
-export const WHATSAPP_CONVERSATION_STATUSES = ["open", "closed"] as const;
+import {
+  WHATSAPP_CONVERSATION_STATUSES,
+  WHATSAPP_TEXT_MAX,
+  type WHATSAPP_MESSAGE_DIRECTIONS,
+  type WHATSAPP_MESSAGE_TYPES,
+} from "../constants/whatsapp-inbox";
+export {
+  WHATSAPP_CONVERSATION_STATUSES,
+  WHATSAPP_CONVERSATION_STATUS_LABELS,
+  WHATSAPP_MESSAGE_DIRECTIONS,
+  WHATSAPP_MESSAGE_TYPES,
+  WHATSAPP_MESSAGE_TYPE_LABELS,
+  WHATSAPP_REPLY_WINDOW_HOURS,
+  WHATSAPP_TEXT_MAX,
+  WHATSAPP_THREAD_LIMIT,
+} from "../constants/whatsapp-inbox";
 export type WhatsappConversationStatus = (typeof WHATSAPP_CONVERSATION_STATUSES)[number];
-export const WHATSAPP_CONVERSATION_STATUS_LABELS: Readonly<
-  Record<WhatsappConversationStatus, string>
-> = {
-  open: "Open",
-  closed: "Closed",
-};
-
-export const WHATSAPP_MESSAGE_DIRECTIONS = ["in", "out"] as const;
 export type WhatsappMessageDirection = (typeof WHATSAPP_MESSAGE_DIRECTIONS)[number];
-
-/** Stored values: add new ones, never rename one. */
-export const WHATSAPP_MESSAGE_TYPES = [
-  "text",
-  "image",
-  "document",
-  "audio",
-  "video",
-  "sticker",
-  "location",
-  "interactive",
-  "contacts",
-  "template",
-  "other",
-] as const;
 export type WhatsappMessageType = (typeof WHATSAPP_MESSAGE_TYPES)[number];
-export const WHATSAPP_MESSAGE_TYPE_LABELS: Readonly<Record<WhatsappMessageType, string>> = {
-  text: "Text",
-  image: "Photo",
-  document: "Document",
-  audio: "Voice note",
-  video: "Video",
-  sticker: "Sticker",
-  location: "Location",
-  interactive: "Button reply",
-  contacts: "Contact card",
-  template: "Template message",
-  other: "Unsupported message",
-};
-
-/** WhatsApp allows free text only this long after the customer's last message. */
-export const WHATSAPP_REPLY_WINDOW_HOURS = 24;
-/** WhatsApp's limit for one text message. */
-export const WHATSAPP_TEXT_MAX = 4096;
-/** Messages shown with one conversation (newest). */
-export const WHATSAPP_THREAD_LIMIT = 200;
 const NOTE_MAX = 300;
 
 export const whatsappConversationListQuerySchema = listQuerySchema({

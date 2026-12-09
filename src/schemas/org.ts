@@ -17,6 +17,27 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
+import {
+  BRANCH_FORMATS,
+  BRANCH_SIZE_CLASSES,
+  TERMINAL_TYPES,
+  VAT_REGISTRATION_TYPES,
+  branchLegalIssues,
+} from "../constants/org";
+export {
+  BRANCH_FORMATS,
+  BRANCH_FORMAT_LABELS,
+  BRANCH_SIZE_CLASSES,
+  BRANCH_SIZE_CLASS_LABELS,
+  MAX_REGION_DEPTH,
+  SHOP_CLOSING_TIME,
+  TERMINAL_TYPES,
+  TERMINAL_TYPE_VALUES,
+  VAT_REGISTRATION_TYPES,
+  VAT_REGISTRATION_TYPE_LABELS,
+  branchLegalIssues,
+  closingRuleStatus,
+} from "../constants/org";
 
 function digitsOnly(value: string): string {
   return value.replace(/[\s-]/g, "");
@@ -132,33 +153,8 @@ export const branchCodeSchema = z
   .trim()
   .toUpperCase()
   .regex(/^[A-Z0-9]{2,4}$/, { error: "Use 2 to 4 letters or digits" });
-
-// Branch profile (ORG-10) ---------------------------------------------------------------------
-
-export const BRANCH_FORMATS = [
-  "hypermarket",
-  "supermarket",
-  "mini_market",
-  "express",
-  "cash_and_carry",
-] as const;
 export type BranchFormat = (typeof BRANCH_FORMATS)[number];
-export const BRANCH_FORMAT_LABELS: Readonly<Record<BranchFormat, string>> = {
-  hypermarket: "Hypermarket",
-  supermarket: "Supermarket",
-  mini_market: "Mini market",
-  express: "Express / convenience",
-  cash_and_carry: "Cash and carry",
-};
-
-export const BRANCH_SIZE_CLASSES = ["small", "medium", "large", "extra_large"] as const;
 export type BranchSizeClass = (typeof BRANCH_SIZE_CLASSES)[number];
-export const BRANCH_SIZE_CLASS_LABELS: Readonly<Record<BranchSizeClass, string>> = {
-  small: "Small",
-  medium: "Medium",
-  large: "Large",
-  extra_large: "Extra large",
-};
 
 /** Planned staff per position for one branch (used by rosters in phase 6). */
 export const staffingTemplateSchema = z
@@ -173,19 +169,7 @@ export const staffingTemplateSchema = z
     error: "A position is listed twice",
   });
 export type StaffingTemplate = z.output<typeof staffingTemplateSchema>;
-
-// Branch VAT fields (ORG-12) ------------------------------------------------------------------
-
-/**
- * `central`: the branch is a unit under the business BIN (13-digit BIN = central BIN + unit
- * suffix). `unit`: the branch is registered on its own BIN.
- */
-export const VAT_REGISTRATION_TYPES = ["central", "unit"] as const;
 export type VatRegistrationType = (typeof VAT_REGISTRATION_TYPES)[number];
-export const VAT_REGISTRATION_TYPE_LABELS: Readonly<Record<VatRegistrationType, string>> = {
-  central: "Central registration (unit of the business BIN)",
-  unit: "Unit registration (own BIN)",
-};
 
 /** Prefix of the branch's invoice numbers (Mushak-6.3 serial); applied to its counters' series. */
 export const invoicePrefixSchema = z
@@ -194,32 +178,12 @@ export const invoicePrefixSchema = z
   .toUpperCase()
   .regex(SERIES_PREFIX_PATTERN, { error: "Use up to 6 letters or digits" });
 
-// Shop closing hour (ORG-15) ------------------------------------------------------------------
-
-/**
- * Shops close by 8 pm (Bangladesh Labour Act 2006 s. 114) unless the government exempts them by
- * gazette notification. Opening hours past this time without a valid exemption are a breach.
- */
-export const SHOP_CLOSING_TIME = "20:00";
-
 export type ClosingRuleStatus = "compliant" | "exempt" | "breach";
 
 export interface ClosingRuleInput {
   readonly openingHours: readonly { closed: boolean; closes: string | null }[];
   readonly closingRuleExempt: boolean;
   readonly closingRuleExemptUntil: string | null;
-}
-
-/** Whether a branch keeps the closing-hour rule on `today` (a business date). */
-export function closingRuleStatus(branch: ClosingRuleInput, today: string): ClosingRuleStatus {
-  const exemptionValid =
-    branch.closingRuleExempt &&
-    (branch.closingRuleExemptUntil === null || branch.closingRuleExemptUntil >= today);
-  if (exemptionValid) return "exempt";
-  const lateDay = branch.openingHours.some(
-    (day) => !day.closed && day.closes !== null && day.closes > SHOP_CLOSING_TIME,
-  );
-  return lateDay ? "breach" : "compliant";
 }
 
 const branchProfileShape = {
@@ -247,20 +211,6 @@ export interface BranchLegalFields {
   readonly vatRegistrationType: VatRegistrationType | null;
   readonly closingRuleExempt: boolean;
   readonly closingRuleExemptionRef: string | null;
-}
-
-export function branchLegalIssues(branch: BranchLegalFields): { path: string; message: string }[] {
-  const issues: { path: string; message: string }[] = [];
-  if (branch.vatRegistrationType === "unit" && branch.bin === null) {
-    issues.push({ path: "bin", message: "A branch with its own VAT registration needs its BIN" });
-  }
-  if (branch.closingRuleExempt && branch.closingRuleExemptionRef === null) {
-    issues.push({
-      path: "closingRuleExemptionRef",
-      message: "Give the gazette notification that exempts this branch",
-    });
-  }
-  return issues;
 }
 
 export const createBranchBodySchema = z
@@ -403,11 +353,6 @@ export interface BranchDto {
   readonly updatedAt: string;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Regions (ORG-11): a tree of areas that groups branches for price groups, reports and access.
-
-export const MAX_REGION_DEPTH = 3;
-
 export const regionCodeSchema = z
   .string()
   .trim()
@@ -462,18 +407,7 @@ export interface RegionDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Terminals
-
-export const TERMINAL_TYPES = ["web", "desktop"] as const;
 export type TerminalType = (typeof TERMINAL_TYPES)[number];
-/**
- * Every terminal type stored. `online`: the one virtual counter per branch whose invoice series
- * and hash chain online orders are billed in when packed (D-122); made by the API, never listed
- * among the counters or chosen by a client.
- */
-export const TERMINAL_TYPE_VALUES = [...TERMINAL_TYPES, "online"] as const;
 
 export const terminalCodeSchema = z
   .string()

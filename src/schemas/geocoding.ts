@@ -7,8 +7,8 @@
 import { z } from "zod";
 import type { BdDivision } from "../bd-address";
 import type { GeoPoint } from "../geo";
-
-export const GEOCODERS = ["barikoi", "fake"] as const;
+import { type GEOCODERS } from "../constants/geocoding";
+export { GEOCODERS } from "../constants/geocoding";
 export type Geocoder = (typeof GEOCODERS)[number];
 
 const ADDRESS_MIN = 5;

@@ -14,23 +14,8 @@ import {
 } from "./common";
 import { WITHHOLDING_TYPES, type WithholdingType } from "./finance";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
-
-/** The months of a fiscal-year quarter: fiscal years start in July (Q1 = July–September). */
-export function fiscalQuarterRange(
-  fiscalYearStart: number,
-  quarter: 1 | 2 | 3 | 4,
-): { from: string; to: string } {
-  const firstMonth = 7 + (quarter - 1) * 3; // 7, 10, 13, 16
-  const year = fiscalYearStart + Math.floor((firstMonth - 1) / 12);
-  const month = ((firstMonth - 1) % 12) + 1;
-  const lastMonth = month + 2;
-  const lastDay = new Date(Date.UTC(year, lastMonth, 0)).getUTCDate();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return {
-    from: `${year}-${pad(month)}-01`,
-    to: `${year}-${pad(lastMonth)}-${pad(lastDay)}`,
-  };
-}
+import { ADVANCE_TAX_KINDS } from "../constants/tax-compliance";
+export { ADVANCE_TAX_KINDS, fiscalQuarterRange } from "../constants/tax-compliance";
 
 export const withholdingReturnQuerySchema = z.strictObject({
   type: z.enum(WITHHOLDING_TYPES),
@@ -71,10 +56,6 @@ export interface WithholdingReturnDto {
     readonly lateCount: number;
   };
 }
-
-// Advance tax (FIN-20) ---------------------------------------------------------------------------
-
-export const ADVANCE_TAX_KINDS = ["collected", "adjusted"] as const;
 export type AdvanceTaxKind = (typeof ADVANCE_TAX_KINDS)[number];
 
 /** Advance tax a supplier collected on its invoice: owed to it with the goods, ours to adjust. */

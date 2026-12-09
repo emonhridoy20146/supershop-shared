@@ -15,7 +15,7 @@
  * key is a source of the answer (`AssistantSourceDto`).
  */
 import { z } from "zod";
-import type { Permission } from "../permissions";
+
 import type { AnalyticsQuery, AnalyticsResultDto } from "./analytics";
 import {
   idSchema,
@@ -24,23 +24,31 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
-
-// SOP documents ------------------------------------------------------------------------------------
-
-export const SOP_STATUSES = ["draft", "published", "archived"] as const;
+import {
+  SOP_BODY_MAX,
+  SOP_STATUSES,
+  type ASSISTANT_ANSWER_STATUSES,
+  type ASSISTANT_SOURCE_TYPES,
+  type ASSISTANT_TOOLS,
+} from "../constants/assistant";
+export {
+  ASSISTANT_ANSWER_STATUSES,
+  ASSISTANT_ANSWER_STATUS_LABELS,
+  ASSISTANT_MAX_QUESTIONS_PER_CONVERSATION,
+  ASSISTANT_SOURCE_TYPES,
+  ASSISTANT_TOOLS,
+  ASSISTANT_TOOL_INFO,
+  SOP_BODY_MAX,
+  SOP_STATUSES,
+  SOP_STATUS_LABELS,
+  assistantToolsFor,
+  citedSourceKeys,
+} from "../constants/assistant";
 export type SopStatus = (typeof SOP_STATUSES)[number];
-export const SOP_STATUS_LABELS: Readonly<Record<SopStatus, string>> = {
-  draft: "Draft",
-  published: "Published",
-  archived: "Archived",
-};
 
 const SOP_TITLE_MAX = 200;
 const SOP_TITLE_MIN = 3;
-const CITATION_OPEN = "[S";
 const SOP_CATEGORY_MAX = 60;
-/** About 30 printed pages. */
-export const SOP_BODY_MAX = 100_000;
 const SOP_MAX_ROLES = 30;
 
 const sopFields = {
@@ -100,44 +108,9 @@ export interface SopDocumentDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-// The assistant -------------------------------------------------------------------------------------
-
-/** The tools the assistant may use, each only for an asker holding its permission. */
-export const ASSISTANT_TOOLS = [
-  "search_sops",
-  "find_products",
-  "product_stock",
-  "my_tasks",
-  "find_report_filters",
-  "run_report",
-] as const;
 export type AssistantTool = (typeof ASSISTANT_TOOLS)[number];
-
-export const ASSISTANT_TOOL_INFO: Readonly<
-  Record<AssistantTool, { readonly label: string; readonly permission: Permission }>
-> = {
-  search_sops: { label: "SOP documents", permission: "assistant.use" },
-  find_products: { label: "Product information and prices", permission: "product.view" },
-  product_stock: { label: "Stock by branch", permission: "stock.view" },
-  my_tasks: { label: "Your task list", permission: "task.view" },
-  find_report_filters: { label: "Branches, categories and brands", permission: "analytics.view" },
-  run_report: { label: "Report questions (reporting store)", permission: "analytics.view" },
-};
-
-export const ASSISTANT_SOURCE_TYPES = ["sop", "product", "task", "report"] as const;
 export type AssistantSourceType = (typeof ASSISTANT_SOURCE_TYPES)[number];
-
-export const ASSISTANT_ANSWER_STATUSES = ["answered", "refused", "incomplete"] as const;
 export type AssistantAnswerStatus = (typeof ASSISTANT_ANSWER_STATUSES)[number];
-export const ASSISTANT_ANSWER_STATUS_LABELS: Readonly<Record<AssistantAnswerStatus, string>> = {
-  answered: "Answered",
-  refused: "Declined",
-  incomplete: "Incomplete",
-};
-
-/** A conversation holds at most this many questions; then the asker starts a new one. */
-export const ASSISTANT_MAX_QUESTIONS_PER_CONVERSATION = 30;
 const QUESTION_MAX = 2000;
 
 export const askAssistantBodySchema = z.strictObject({
@@ -238,26 +211,4 @@ export interface AssistantStatusDto {
   readonly dailyLimit: number;
   /** What this asker's assistant can look up. */
   readonly tools: readonly { readonly name: AssistantTool; readonly label: string }[];
-}
-
-/** The tools an actor with these permissions gets. */
-export function assistantToolsFor(permissions: ReadonlySet<string>): AssistantTool[] {
-  return ASSISTANT_TOOLS.filter((tool) => permissions.has(ASSISTANT_TOOL_INFO[tool].permission));
-}
-
-/**
- * The source keys an answer cites, in order of first mention, e.g. "Open at 8 [S1], close at 10
- * [S1][S2]" gives S1, S2.
- */
-export function citedSourceKeys(text: string): string[] {
-  const keys = text
-    .split(CITATION_OPEN)
-    .slice(1)
-    .filter((part) => part.includes("]"))
-    .map((part) => part.slice(0, part.indexOf("]")))
-    .filter(
-      (digits) => digits.length > 0 && [...digits].every((char) => char >= "0" && char <= "9"),
-    )
-    .map((digits) => `S${digits}`);
-  return [...new Set(keys)];
 }

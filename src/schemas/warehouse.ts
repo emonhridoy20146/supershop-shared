@@ -20,76 +20,52 @@ import {
 } from "./common";
 import type { BatchRefDto, LocationRefDto, TransferStatus } from "./inventory";
 import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
-
-/** WMS-01: a warehouse (DC) holds stock but has no tills. */
-export const BRANCH_TYPES = ["store", "warehouse"] as const;
+import {
+  ABC_CLASSES,
+  MAX_GENERATED_BINS,
+  PICK_LIST_STATUSES,
+  PUTAWAY_STATUSES,
+  QUALITY_RESULTS,
+  QUARANTINE_RELEASE_TO,
+  REPLENISHMENT_SOURCES,
+  REPLENISHMENT_STATUSES,
+  SERIAL_STATUSES,
+  SHIPMENT_STATUSES,
+  VEHICLE_TYPES,
+  type BRANCH_TYPES,
+  type PICK_LIST_REF_TYPES,
+  type PUTAWAY_SUGGESTION_REASONS,
+  type SERIAL_EVENTS,
+} from "../constants/warehouse";
+export {
+  ABC_CLASSES,
+  BRANCH_TYPES,
+  BRANCH_TYPE_LABELS,
+  MAX_GENERATED_BINS,
+  PICK_LIST_REF_TYPES,
+  PICK_LIST_STATUSES,
+  PUTAWAY_STATUSES,
+  PUTAWAY_SUGGESTION_REASONS,
+  QUALITY_RESULTS,
+  QUARANTINE_RELEASE_TO,
+  REPLENISHMENT_SOURCES,
+  REPLENISHMENT_STATUSES,
+  SERIAL_EVENTS,
+  SERIAL_STATUSES,
+  SHIPMENT_STATUSES,
+  VEHICLE_TYPES,
+  generatedBinCode,
+} from "../constants/warehouse";
 export type BranchType = (typeof BRANCH_TYPES)[number];
-export const BRANCH_TYPE_LABELS: Readonly<Record<BranchType, string>> = {
-  store: "Store",
-  warehouse: "Warehouse / distribution centre",
-};
-
-/** WMS-03 */
-export const PUTAWAY_STATUSES = ["open", "done", "cancelled"] as const;
 export type PutawayStatus = (typeof PUTAWAY_STATUSES)[number];
-
-/** WMS-04 */
-export const REPLENISHMENT_STATUSES = [
-  "draft",
-  "requested",
-  "approved",
-  "picking",
-  "dispatched",
-  "received",
-  "rejected",
-  "cancelled",
-] as const;
 export type ReplenishmentStatus = (typeof REPLENISHMENT_STATUSES)[number];
-export const REPLENISHMENT_SOURCES = ["auto", "manual"] as const;
 export type ReplenishmentSource = (typeof REPLENISHMENT_SOURCES)[number];
-
-/** WMS-05 */
-export const PICK_LIST_STATUSES = ["open", "picking", "picked", "packed", "cancelled"] as const;
 export type PickListStatus = (typeof PICK_LIST_STATUSES)[number];
-export const PICK_LIST_REF_TYPES = ["transfer", "b2b_order", "online_order"] as const;
 export type PickListRefType = (typeof PICK_LIST_REF_TYPES)[number];
-
-/** WMS-06/07 */
-export const SHIPMENT_STATUSES = [
-  "packed",
-  "dispatched",
-  "received",
-  "received_with_discrepancy",
-] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
-export const VEHICLE_TYPES = [
-  "van",
-  "truck",
-  "pickup",
-  "motorcycle",
-  "rickshaw_van",
-  "other",
-] as const;
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
-
-/** WMS-09 */
-export const QUALITY_RESULTS = ["accept", "reject", "quarantine"] as const;
 export type QualityResult = (typeof QUALITY_RESULTS)[number];
-
-/** WMS-10: ABC classes for cycle-count plans. */
-export const ABC_CLASSES = ["A", "B", "C"] as const;
 export type AbcClass = (typeof ABC_CLASSES)[number];
-
-/** WMS-11 / CAT-15 / POS-24 */
-/** `supplier_returned`: sent back to the supplier on a purchase return (D-159, Q-SER1). */
-export const SERIAL_STATUSES = [
-  "in_stock",
-  "sold",
-  "returned",
-  "scrapped",
-  "in_transit",
-  "supplier_returned",
-] as const;
 export type SerialStatus = (typeof SERIAL_STATUSES)[number];
 
 // ---------------------------------------------------------------------------------------------
@@ -137,9 +113,6 @@ const rangeSchema = z
   .strictObject({ from: z.int().min(1).max(99), to: z.int().min(1).max(99) })
   .refine((range) => range.from <= range.to, { error: "`from` must not be after `to`" });
 
-/** Most bins one generate call may create. */
-export const MAX_GENERATED_BINS = 500;
-
 /**
  * WMS-02: lays out a zone in one go — every aisle × rack × shelf in the ranges becomes a bin
  * coded `ZONE-AA-RR-S` (aisle and rack two digits). Codes that already exist are skipped.
@@ -163,12 +136,6 @@ export const generateBinsBodySchema = z
     { error: `At most ${MAX_GENERATED_BINS} bins at a time`, path: ["shelves"] },
   );
 export type GenerateBinsBody = z.input<typeof generateBinsBodySchema>;
-
-/** The code `generateBinsBodySchema` gives one bin. */
-export function generatedBinCode(zone: string, aisle: number, rack: number, shelf: number) {
-  const two = (value: number) => String(value).padStart(2, "0");
-  return `${zone}-${two(aisle)}-${two(rack)}-${shelf}`;
-}
 
 export const updateBinBodySchema = z
   .strictObject({
@@ -314,8 +281,6 @@ export const createQualityCheckBodySchema = z
     path: ["reason"],
   });
 export type CreateQualityCheckBody = z.input<typeof createQualityCheckBodySchema>;
-
-export const QUARANTINE_RELEASE_TO = ["stock", "damaged"] as const;
 export type QuarantineReleaseTo = (typeof QUARANTINE_RELEASE_TO)[number];
 
 /** WMS-09: ends a quarantine — back to the receiving location, or to damaged goods. */
@@ -446,8 +411,6 @@ export interface PutawayTaskDto {
   readonly doneBy: UserRefDto | null;
   readonly createdAt: string;
 }
-
-export const PUTAWAY_SUGGESTION_REASONS = ["same_product", "category_zone", "empty_bin"] as const;
 export type PutawaySuggestionReason = (typeof PUTAWAY_SUGGESTION_REASONS)[number];
 
 export interface QualityCheckDto {
@@ -1025,23 +988,6 @@ export const serialListQuerySchema = listQuerySchema({
   },
 });
 export type SerialListQuery = z.input<typeof serialListQuerySchema>;
-
-export const SERIAL_EVENTS = [
-  "received",
-  "registered",
-  "sold",
-  "returned",
-  "restocked",
-  "moved",
-  "corrected",
-  "scrapped",
-  "dispatched",
-  "supplier_returned",
-  // SVC-04 (D-182): warranty service
-  "service_in",
-  "service_out",
-  "replaced",
-] as const;
 export type SerialEvent = (typeof SERIAL_EVENTS)[number];
 
 export interface SerialEventDto {

@@ -16,65 +16,38 @@ import {
   listQuerySchema,
   textSchema,
 } from "./common";
-
-export const LABEL_SCALE_VENDORS = [
-  "digi",
-  "cas",
-  "aclas",
-  "rongta",
-  "mettler_toledo",
-  "bizerba",
-  "dibal",
-  "generic",
-] as const;
+import {
+  DEFAULT_SCALE_PLU_CAPACITY,
+  LABEL_SCALE_FEED_FORMATS,
+  LABEL_SCALE_LOAD_STATUSES,
+  LABEL_SCALE_STATES,
+  LABEL_SCALE_VENDORS,
+  MAX_SCALE_LABEL_NAME,
+  MAX_SCALE_LABEL_TEXT,
+  MAX_SCALE_PLU_CAPACITY,
+  MAX_SCALE_TARE_MILLI,
+  type LABEL_SCALE_BLOCKS,
+} from "../constants/label-scales";
+export {
+  DEFAULT_SCALE_PLU_CAPACITY,
+  LABEL_SCALE_BLOCKS,
+  LABEL_SCALE_BLOCK_LABELS,
+  LABEL_SCALE_FEED_FORMATS,
+  LABEL_SCALE_LOAD_STATUSES,
+  LABEL_SCALE_STATES,
+  LABEL_SCALE_STATE_LABELS,
+  LABEL_SCALE_VENDORS,
+  LABEL_SCALE_VENDOR_LABELS,
+  MAX_SCALE_LABEL_NAME,
+  MAX_SCALE_LABEL_TEXT,
+  MAX_SCALE_PLU_CAPACITY,
+  MAX_SCALE_TARE_MILLI,
+  scaleLabelName,
+} from "../constants/label-scales";
 export type LabelScaleVendor = (typeof LABEL_SCALE_VENDORS)[number];
-
-export const LABEL_SCALE_VENDOR_LABELS: Readonly<Record<LabelScaleVendor, string>> = {
-  digi: "DIGI",
-  cas: "CAS",
-  aclas: "Aclas",
-  rongta: "Rongta",
-  mettler_toledo: "Mettler Toledo",
-  bizerba: "Bizerba",
-  dibal: "Dibal",
-  generic: "Other (CSV import)",
-};
-
-export const LABEL_SCALE_LOAD_STATUSES = ["loaded", "failed"] as const;
 export type LabelScaleLoadStatus = (typeof LABEL_SCALE_LOAD_STATUSES)[number];
-
-/**
- * `current`: the scale holds today's list. `out_of_date`: prices or PLUs changed since its last
- * load. `failed`: its last load failed. `blocked`: it may not get PLUs (legal verification
- * missing or expired, or more PLUs than it holds).
- */
-export const LABEL_SCALE_STATES = [
-  "never_loaded",
-  "current",
-  "out_of_date",
-  "failed",
-  "blocked",
-  "inactive",
-] as const;
 export type LabelScaleState = (typeof LABEL_SCALE_STATES)[number];
-
-export const LABEL_SCALE_STATE_LABELS: Readonly<Record<LabelScaleState, string>> = {
-  never_loaded: "Never loaded",
-  current: "Up to date",
-  out_of_date: "Out of date",
-  failed: "Last load failed",
-  blocked: "Blocked",
-  inactive: "Inactive",
-};
-
-export const LABEL_SCALE_BLOCKS = ["unverified", "verification_expired", "over_capacity"] as const;
 export type LabelScaleBlock = (typeof LABEL_SCALE_BLOCKS)[number];
-
-export const LABEL_SCALE_BLOCK_LABELS: Readonly<Record<LabelScaleBlock, string>> = {
-  unverified: "Not linked to a verified weighing scale",
-  verification_expired: "Legal verification expired",
-  over_capacity: "More PLUs than the scale holds",
-};
 
 const MAX_NOTE = 300;
 const MAX_NAME = 80;
@@ -83,13 +56,6 @@ const MAX_ERROR = 300;
 const MAX_BRIDGE = 80;
 const MAX_CATEGORIES = 50;
 const MAX_PORT = 65_535;
-export const DEFAULT_SCALE_PLU_CAPACITY = 4000;
-export const MAX_SCALE_PLU_CAPACITY = 99_999;
-/** What a scale label's name line holds. */
-export const MAX_SCALE_LABEL_NAME = 40;
-export const MAX_SCALE_LABEL_TEXT = 500;
-/** Grams (milli-kg) of tare a scale can take off. */
-export const MAX_SCALE_TARE_MILLI = 9999;
 const MAX_USE_BY_DAYS = 3650;
 
 /**
@@ -237,8 +203,6 @@ export interface LabelScaleDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-export const LABEL_SCALE_FEED_FORMATS = ["json", "csv"] as const;
 export type LabelScaleFeedFormat = (typeof LABEL_SCALE_FEED_FORMATS)[number];
 
 export const labelScalePluQuerySchema = z.strictObject({
@@ -348,9 +312,4 @@ export interface ScalePluAttributesDto {
   readonly useByDays: number | null;
   readonly labelText: string | null;
   readonly updatedAt: string | null;
-}
-
-/** The first `MAX_SCALE_LABEL_NAME` characters of a name, trimmed. */
-export function scaleLabelName(name: string): string {
-  return name.trim().slice(0, MAX_SCALE_LABEL_NAME).trim();
 }

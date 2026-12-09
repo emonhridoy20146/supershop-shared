@@ -19,74 +19,35 @@ import {
   textSchema,
 } from "./common";
 import { PO_SUPPLIER_RESPONSES } from "./procurement";
-
-export const EDI_FORMATS = ["json", "edifact"] as const;
+import {
+  EDI_DIRECTIONS,
+  EDI_DOCUMENT_TYPES,
+  EDI_FORMATS,
+  EDI_MESSAGE_STATUSES,
+  type EDI_INBOUND_TYPES,
+  type EDI_OUTBOUND_TYPES,
+} from "../constants/edi";
+export {
+  EDIFACT_CONTENT_TYPE,
+  EDIFACT_MESSAGE_TYPES,
+  EDI_DIRECTIONS,
+  EDI_DOCUMENT_TYPES,
+  EDI_DOCUMENT_TYPE_LABELS,
+  EDI_FORMATS,
+  EDI_FORMAT_LABELS,
+  EDI_INBOUND_TYPES,
+  EDI_KEY_PREFIX,
+  EDI_MAX_BYTES,
+  EDI_MESSAGE_STATUSES,
+  EDI_MESSAGE_STATUS_LABELS,
+  EDI_OUTBOUND_TYPES,
+} from "../constants/edi";
 export type EdiFormat = (typeof EDI_FORMATS)[number];
-export const EDI_FORMAT_LABELS: Readonly<Record<EdiFormat, string>> = {
-  json: "JSON (SuperShop canonical)",
-  edifact: "UN/EDIFACT (EANCOM D.96A)",
-};
-
-/** What the shop sends. */
-export const EDI_OUTBOUND_TYPES = ["order", "order_cancel", "receipt_advice"] as const;
-/** What the supplier sends. */
-export const EDI_INBOUND_TYPES = ["order_response", "asn", "invoice"] as const;
-export const EDI_DOCUMENT_TYPES = [...EDI_OUTBOUND_TYPES, ...EDI_INBOUND_TYPES] as const;
 export type EdiOutboundType = (typeof EDI_OUTBOUND_TYPES)[number];
 export type EdiInboundType = (typeof EDI_INBOUND_TYPES)[number];
 export type EdiDocumentType = (typeof EDI_DOCUMENT_TYPES)[number];
-export const EDI_DOCUMENT_TYPE_LABELS: Readonly<Record<EdiDocumentType, string>> = {
-  order: "Purchase order (ORDERS)",
-  order_cancel: "Order cancellation (ORDERS, cancel)",
-  receipt_advice: "Receipt advice (RECADV)",
-  order_response: "Order response (ORDRSP)",
-  asn: "Despatch advice / ASN (DESADV)",
-  invoice: "Invoice (INVOIC)",
-};
-/** The EDIFACT message of each document type. */
-export const EDIFACT_MESSAGE_TYPES: Readonly<Record<EdiDocumentType, string>> = {
-  order: "ORDERS",
-  order_cancel: "ORDERS",
-  receipt_advice: "RECADV",
-  order_response: "ORDRSP",
-  asn: "DESADV",
-  invoice: "INVOIC",
-};
-
-export const EDI_DIRECTIONS = ["in", "out"] as const;
 export type EdiDirection = (typeof EDI_DIRECTIONS)[number];
-
-/**
- * Outbound: `pending` (waiting to be pushed, or to be pulled) → `delivered` (2xx from the
- * supplier) → `acknowledged` (the supplier confirmed it); `failed` retries, `gave_up` stops.
- * Inbound: `accepted` (the document was created) or `rejected` (with the reason).
- */
-export const EDI_MESSAGE_STATUSES = [
-  "pending",
-  "delivered",
-  "failed",
-  "gave_up",
-  "acknowledged",
-  "accepted",
-  "rejected",
-] as const;
 export type EdiMessageStatus = (typeof EDI_MESSAGE_STATUSES)[number];
-export const EDI_MESSAGE_STATUS_LABELS: Readonly<Record<EdiMessageStatus, string>> = {
-  pending: "Waiting",
-  delivered: "Delivered",
-  failed: "Failed, will retry",
-  gave_up: "Gave up",
-  acknowledged: "Acknowledged",
-  accepted: "Accepted",
-  rejected: "Rejected",
-};
-
-/** `sse_` + 8 lookup characters + `_` + 40 secret characters; only the hash is stored. */
-export const EDI_KEY_PREFIX = "sse_";
-/** The content type EDIFACT is sent and accepted as (text/plain is accepted too). */
-export const EDIFACT_CONTENT_TYPE = "application/edifact";
-/** Largest inbound interchange, in bytes. */
-export const EDI_MAX_BYTES = 1_000_000;
 
 /** A partner identifier: a GLN or the ID agreed with the supplier (EDIFACT UNB, 0004/0010). */
 const PARTNER_ID_MAX = 35;

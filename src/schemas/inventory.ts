@@ -24,111 +24,47 @@ import {
 } from "./common";
 import type { FileRefDto } from "./org";
 import type { BranchRefDto, LineVariantDto, UserRefDto } from "./purchasing";
-
-/** `quarantine` (WMS-09) holds goods that failed or await a quality check; never sellable. */
-export const LOCATION_TYPES = ["floor", "backroom", "damaged", "quarantine"] as const;
+import {
+  ADJUSTMENT_REASONS,
+  ADJUSTMENT_STATUSES,
+  DESTRUCTION_METHODS,
+  DESTRUCTION_REASONS,
+  DESTRUCTION_STATUSES,
+  LOCATION_TYPES,
+  STOCK_COUNT_STATUSES,
+  STOCK_COUNT_TYPES,
+  TRANSFER_STATUSES,
+  UNCOUNTED_POLICIES,
+  adjustmentDirectionIssue,
+  type STOCK_MOVEMENT_TYPES,
+} from "../constants/inventory";
+export {
+  ADJUSTMENT_REASONS,
+  ADJUSTMENT_REASON_DIRECTION,
+  ADJUSTMENT_REASON_LABELS,
+  ADJUSTMENT_STATUSES,
+  DESTRUCTION_METHODS,
+  DESTRUCTION_METHOD_LABELS,
+  DESTRUCTION_REASONS,
+  DESTRUCTION_REASON_LABELS,
+  DESTRUCTION_STATUSES,
+  LOCATION_TYPES,
+  LOCATION_TYPE_LABELS,
+  STOCK_COUNT_STATUSES,
+  STOCK_COUNT_TYPES,
+  STOCK_MOVEMENT_TYPES,
+  STOCK_MOVEMENT_TYPE_LABELS,
+  TRANSFER_STATUSES,
+  UNCOUNTED_POLICIES,
+  adjustmentDirectionIssue,
+} from "../constants/inventory";
 export type LocationType = (typeof LOCATION_TYPES)[number];
-export const LOCATION_TYPE_LABELS: Readonly<Record<LocationType, string>> = {
-  floor: "Sales floor",
-  backroom: "Backroom",
-  damaged: "Damaged goods",
-  quarantine: "Quarantine",
-};
-
-export const STOCK_MOVEMENT_TYPES = [
-  "opening",
-  "purchase",
-  "purchase_return",
-  "sale",
-  "sale_return",
-  "transfer_out",
-  "transfer_in",
-  "adjustment",
-  "count",
-  "repack_out",
-  "repack_in",
-  "relocation",
-  "destruction",
-  "production_out",
-  "production_in",
-] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
-export const STOCK_MOVEMENT_TYPE_LABELS: Readonly<Record<StockMovementType, string>> = {
-  opening: "Opening stock",
-  purchase: "Goods receipt",
-  purchase_return: "Return to supplier",
-  sale: "Sale",
-  sale_return: "Sales return",
-  transfer_out: "Transfer out",
-  transfer_in: "Transfer in",
-  adjustment: "Adjustment",
-  count: "Stock count",
-  repack_out: "Repacked (used)",
-  repack_in: "Repacked (made)",
-  relocation: "Moved between locations",
-  destruction: "Destroyed",
-  production_out: "Used in production",
-  production_in: "Produced",
-};
-
-export const ADJUSTMENT_REASONS = [
-  "damage",
-  "theft",
-  "expiry",
-  "sample",
-  "own_use",
-  "found",
-  "transit_loss",
-  "other",
-] as const;
 export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
-export const ADJUSTMENT_REASON_LABELS: Readonly<Record<AdjustmentReason, string>> = {
-  damage: "Damage",
-  theft: "Theft",
-  expiry: "Expired",
-  sample: "Sample / tasting",
-  own_use: "Own use",
-  found: "Found",
-  transit_loss: "Short on transfer receipt",
-  other: "Other",
-};
-
-/** Losses take stock out, `found` brings it in, `other` may do either. */
-export const ADJUSTMENT_REASON_DIRECTION: Readonly<
-  Record<AdjustmentReason, "out" | "in" | "either">
-> = {
-  damage: "out",
-  theft: "out",
-  expiry: "out",
-  sample: "out",
-  own_use: "out",
-  found: "in",
-  transit_loss: "out",
-  other: "either",
-};
-
-export function adjustmentDirectionIssue(
-  reason: AdjustmentReason,
-  qtyMilli: number,
-): string | null {
-  const direction = ADJUSTMENT_REASON_DIRECTION[reason];
-  if (direction === "out" && qtyMilli > 0) return "This reason only takes stock out";
-  if (direction === "in" && qtyMilli < 0) return "This reason only brings stock in";
-  return null;
-}
-
-export const ADJUSTMENT_STATUSES = ["draft", "pending", "posted", "rejected"] as const;
 export type AdjustmentStatus = (typeof ADJUSTMENT_STATUSES)[number];
-
-export const TRANSFER_STATUSES = ["requested", "dispatched", "received", "cancelled"] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
-
-export const STOCK_COUNT_TYPES = ["full", "cycle"] as const;
 export type StockCountType = (typeof STOCK_COUNT_TYPES)[number];
-export const STOCK_COUNT_STATUSES = ["open", "review", "posted", "cancelled"] as const;
 export type StockCountStatus = (typeof STOCK_COUNT_STATUSES)[number];
-/** What posting does with lines nobody counted: leave them (`skip`) or count them as zero. */
-export const UNCOUNTED_POLICIES = ["skip", "zero"] as const;
 export type UncountedPolicy = (typeof UNCOUNTED_POLICIES)[number];
 
 const uniqueBy = <T>(values: readonly T[], key: (value: T) => string) =>
@@ -950,40 +886,9 @@ export interface OpeningStockDto {
   /** Only with `cost.view`. */
   readonly valuePaisa?: number;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Destruction register (INV-12): expired and unsafe goods destroyed, witnessed and approved
-
-export const DESTRUCTION_STATUSES = ["draft", "posted", "rejected"] as const;
 export type DestructionStatus = (typeof DESTRUCTION_STATUSES)[number];
-
-export const DESTRUCTION_REASONS = ["expired", "damaged", "recalled", "unsafe", "other"] as const;
 export type DestructionReason = (typeof DESTRUCTION_REASONS)[number];
-export const DESTRUCTION_REASON_LABELS: Readonly<Record<DestructionReason, string>> = {
-  expired: "Expired",
-  damaged: "Damaged beyond sale",
-  recalled: "Recalled by the maker or an authority",
-  unsafe: "Unsafe for consumption",
-  other: "Other",
-};
-
-export const DESTRUCTION_METHODS = [
-  "incineration",
-  "burial",
-  "chemical",
-  "crushing",
-  "authority",
-  "other",
-] as const;
 export type DestructionMethod = (typeof DESTRUCTION_METHODS)[number];
-export const DESTRUCTION_METHOD_LABELS: Readonly<Record<DestructionMethod, string>> = {
-  incineration: "Incineration",
-  burial: "Burial",
-  chemical: "Chemical treatment",
-  crushing: "Crushing / denaturing",
-  authority: "Handed to the authority or a licensed contractor",
-  other: "Other",
-};
 
 const destructionLineSchema = z.strictObject({
   variantId: idSchema,

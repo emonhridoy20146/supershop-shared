@@ -9,14 +9,13 @@ import { z } from "zod";
 import { idSchema, listQuerySchema } from "./common";
 import type { DeliverySpeed, OrderFulfilment, OrderStatus } from "./orders";
 import type { BinRefDto } from "./warehouse";
-
-export const DARK_STORE_STAGES = ["accept", "pick", "handover"] as const;
+import { type DARK_STORE_STAGES } from "../constants/dark-store";
+export {
+  DARK_STORE_STAGES,
+  DARK_STORE_STAGE_LABELS,
+  DEFAULT_DARK_STORE_SLA,
+} from "../constants/dark-store";
 export type DarkStoreStage = (typeof DARK_STORE_STAGES)[number];
-export const DARK_STORE_STAGE_LABELS: Readonly<Record<DarkStoreStage, string>> = {
-  accept: "Waiting to be picked",
-  pick: "Picking",
-  handover: "Waiting for a rider",
-};
 
 const MAX_STAGE_MINUTES = 240;
 const MAX_LEAD_MINUTES = 720;
@@ -35,16 +34,6 @@ export const darkStoreSlaSchema = z.strictObject({
   scheduledLeadMinutes: z.int().min(0).max(MAX_LEAD_MINUTES),
 });
 export type DarkStoreSla = z.output<typeof darkStoreSlaSchema>;
-const DEFAULT_ACCEPT_MINUTES = 2;
-const DEFAULT_PICK_MINUTES = 10;
-const DEFAULT_HANDOVER_MINUTES = 5;
-const DEFAULT_LEAD_MINUTES = 90;
-export const DEFAULT_DARK_STORE_SLA: DarkStoreSla = {
-  acceptMinutes: DEFAULT_ACCEPT_MINUTES,
-  pickMinutes: DEFAULT_PICK_MINUTES,
-  handoverMinutes: DEFAULT_HANDOVER_MINUTES,
-  scheduledLeadMinutes: DEFAULT_LEAD_MINUTES,
-};
 
 export const darkStoreBranchQuerySchema = z.strictObject({ branchId: idSchema });
 

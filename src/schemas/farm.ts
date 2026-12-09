@@ -4,7 +4,7 @@
  * grade's factor), and payout to the farmer's mobile wallet.
  */
 import { z } from "zod";
-import { divRoundHalfUp, lineAmount, paisa, type MilliQty, type Paisa } from "../money";
+
 import {
   bdMobileSchema,
   businessDateSchema,
@@ -17,8 +17,8 @@ import {
 } from "./common";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
 import { MFS_PROVIDERS, type MfsProvider } from "./suppliers";
-
-export const FARM_GRADES = ["A", "B", "C"] as const;
+import { FARM_GRADES } from "../constants/farm";
+export { FARM_GRADES, farmLineTotal, farmUnitPrice } from "../constants/farm";
 export type FarmGrade = (typeof FARM_GRADES)[number];
 
 /** Grade factors in basis points of the benchmark (10,000 = the full benchmark). */
@@ -29,16 +29,6 @@ export const farmGradeFactorsSchema = z.strictObject({
   B: z.int().min(0).max(20_000),
   C: z.int().min(0).max(20_000),
 });
-
-/** The unit price paid for a grade: benchmark × factor, rounded half-up. */
-export function farmUnitPrice(benchmarkPaisa: Paisa, factorBp: number): Paisa {
-  return paisa(Number(divRoundHalfUp(BigInt(benchmarkPaisa) * BigInt(factorBp), 10_000n)));
-}
-
-/** What a graded line costs: the unit price × the quantity. */
-export function farmLineTotal(unitPricePaisa: Paisa, qtyMilli: MilliQty): Paisa {
-  return lineAmount(unitPricePaisa, qtyMilli);
-}
 
 // Farmers ----------------------------------------------------------------------------------------
 

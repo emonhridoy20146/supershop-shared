@@ -23,146 +23,64 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
-
-export const SALE_TYPES = ["piece", "weight", "volume"] as const;
+import {
+  COURIER_HAZARDS,
+  MAX_BARCODES_PER_VARIANT,
+  MAX_BUNDLE_COMPONENTS,
+  MAX_PRODUCT_IMAGES,
+  MAX_SEARCH_ALIASES,
+  MAX_VARIANTS_PER_PRODUCT,
+  PRODUCT_STATUSES,
+  RESTRICTED_CLASSES,
+  SALE_TYPES,
+  STORAGE_CONDITIONS,
+  type BARCODE_KINDS,
+  type COURIER_ALLOWABLE_REASONS,
+  type COURIER_BLOCK_REASONS,
+  type SENSITIVE_SITES,
+} from "../constants/catalog";
+export {
+  BARCODE_KINDS,
+  COURIER_ALLOWABLE_REASONS,
+  COURIER_BLOCK_REASONS,
+  COURIER_BLOCK_REASON_LABELS,
+  COURIER_HAZARDS,
+  COURIER_HAZARD_LABELS,
+  MAX_BARCODES_PER_VARIANT,
+  MAX_BUNDLE_COMPONENTS,
+  MAX_CATEGORY_DEPTH,
+  MAX_PRODUCT_IMAGES,
+  MAX_SEARCH_ALIASES,
+  MAX_VARIANTS_PER_PRODUCT,
+  PRODUCT_STATUSES,
+  PRODUCT_STATUS_LABELS,
+  RESTRICTED_CLASSES,
+  RESTRICTED_CLASS_LABELS,
+  SALE_TYPES,
+  SALE_TYPE_LABELS,
+  SENSITIVE_SITES,
+  STORAGE_CONDITIONS,
+  STORAGE_CONDITION_LABELS,
+  TOBACCO_MIN_PACK_DEFAULT,
+  courierBlockReasons,
+  showsImagesOnline,
+  slugify,
+  tobaccoSaleBlock,
+} from "../constants/catalog";
 export type SaleType = (typeof SALE_TYPES)[number];
-export const SALE_TYPE_LABELS: Readonly<Record<SaleType, string>> = {
-  piece: "By the piece",
-  weight: "By weight",
-  volume: "By volume",
-};
-
-/** CAT-13: discontinued = no more purchasing; blocked = no selling. */
-export const PRODUCT_STATUSES = ["active", "discontinued", "blocked"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
-export const PRODUCT_STATUS_LABELS: Readonly<Record<ProductStatus, string>> = {
-  active: "Active",
-  discontinued: "Discontinued (no purchasing)",
-  blocked: "Blocked (no selling)",
-};
-
-export const BARCODE_KINDS = ["ean13", "ean8", "upca", "inhouse", "other"] as const;
 export type BarcodeKind = (typeof BARCODE_KINDS)[number];
-
-export const STORAGE_CONDITIONS = ["ambient", "cool_dry", "chilled", "frozen"] as const;
 export type StorageCondition = (typeof STORAGE_CONDITIONS)[number];
-export const STORAGE_CONDITION_LABELS: Readonly<Record<StorageCondition, string>> = {
-  ambient: "Room temperature",
-  cool_dry: "Cool and dry place",
-  chilled: "Chilled (2–8 °C)",
-  frozen: "Frozen (−18 °C or colder)",
-};
-
-/** CAT-23 (D-190): packaging a courier will not carry safely. Stored values. */
-export const COURIER_HAZARDS = ["liquid", "glass"] as const;
 export type CourierHazard = (typeof COURIER_HAZARDS)[number];
-export const COURIER_HAZARD_LABELS: Readonly<Record<CourierHazard, string>> = {
-  liquid: "Liquid",
-  glass: "Glass",
-};
-
-/** Why an item may not go by courier: its packaging, its cold chain, or the manual flag. */
-export const COURIER_BLOCK_REASONS = ["liquid", "glass", "chilled", "frozen", "flagged"] as const;
 export type CourierBlockReason = (typeof COURIER_BLOCK_REASONS)[number];
-export const COURIER_BLOCK_REASON_LABELS: Readonly<Record<CourierBlockReason, string>> = {
-  liquid: "Liquid",
-  glass: "Glass",
-  chilled: "Chilled",
-  frozen: "Frozen",
-  flagged: "Marked not courier-safe",
-};
-
-/** Reasons a shop may allow (a cold-chain courier, sturdy packing); `flagged` never is. */
-export const COURIER_ALLOWABLE_REASONS = ["liquid", "glass", "chilled", "frozen"] as const;
 export type CourierAllowableReason = (typeof COURIER_ALLOWABLE_REASONS)[number];
-
-/**
- * CAT-23: why a product may not be shipped by courier, after what the shop allows
- * (`online.courierAllowedHazards`). Empty = courier-safe.
- */
-export function courierBlockReasons(
-  product: {
-    readonly courierSafe: boolean;
-    readonly courierHazards: readonly CourierHazard[];
-    readonly storageCondition: StorageCondition | null;
-  },
-  allowed: readonly CourierAllowableReason[] = [],
-): CourierBlockReason[] {
-  const cold: CourierBlockReason[] =
-    product.storageCondition === "chilled" || product.storageCondition === "frozen"
-      ? [product.storageCondition]
-      : [];
-  const found: CourierBlockReason[] = [
-    ...product.courierHazards,
-    ...cold,
-    ...(product.courierSafe ? [] : (["flagged"] as const)),
-  ];
-  const allowedSet = new Set<CourierBlockReason>(allowed);
-  return COURIER_BLOCK_REASONS.filter(
-    (reason) => found.includes(reason) && !allowedSet.has(reason),
-  );
-}
 
 const courierHazardsSchema = z
   .array(z.enum(COURIER_HAZARDS))
   .max(COURIER_HAZARDS.length)
   .refine((list) => new Set(list).size === list.length, "Each hazard once");
-
-/**
- * Legally restricted product classes (CAT-20). They drive rules elsewhere: banned packaging cannot
- * be ordered or received (CAT-22); tobacco and infant formula rules follow at the POS (CAT-21),
- * in promotions and in the online store.
- */
-export const RESTRICTED_CLASSES = ["tobacco", "infant_formula", "banned_packaging"] as const;
 export type RestrictedClass = (typeof RESTRICTED_CLASSES)[number];
-
-/** Places near which a branch may not sell tobacco (CAT-21). */
-export const SENSITIVE_SITES = ["school", "hospital", "playground"] as const;
 export type SensitiveSite = (typeof SENSITIVE_SITES)[number];
-
-/** D-159 (Q-CAT21): the smallest tobacco pack sold by the piece, by default (`sales.tobaccoMinPackCount`). */
-export const TOBACCO_MIN_PACK_DEFAULT = 10;
-
-/**
- * CAT-21: why a SKU may not be sold at a branch under the tobacco rules, or null. Tobacco sold by
- * the piece must come in packs of at least `minPackCount` sticks (no single sticks; 10 by default,
- * D-159), and no tobacco is sold at a branch near a school, hospital or playground.
- */
-export function tobaccoSaleBlock(
-  item: {
-    readonly restrictedClass: RestrictedClass | null;
-    readonly saleType: "piece" | "weight" | "volume";
-    readonly contentCount: number | null;
-  },
-  branchNear: SensitiveSite | null,
-  minPackCount: number = TOBACCO_MIN_PACK_DEFAULT,
-): string | null {
-  if (item.restrictedClass !== "tobacco") return null;
-  if (branchNear !== null) return `Tobacco may not be sold at this branch (near a ${branchNear})`;
-  const least = Math.max(minPackCount, 2);
-  if (item.saleType === "piece" && (item.contentCount === null || item.contentCount < least)) {
-    return `Single sticks may not be sold: tobacco comes in packs of at least ${least}; set the pack size (pieces per pack) of this SKU`;
-  }
-  return null;
-}
-
-/** CAT-21: tobacco is listed online without pictures. */
-export function showsImagesOnline(restrictedClass: RestrictedClass | null): boolean {
-  return restrictedClass !== "tobacco";
-}
-export const RESTRICTED_CLASS_LABELS: Readonly<Record<RestrictedClass, string>> = {
-  tobacco: "Tobacco",
-  infant_formula: "Infant formula (breast-milk substitute)",
-  banned_packaging: "Banned packaging (e.g. polythene bags)",
-};
-
-/** Search synonyms and transliterations per product (CAT-26), e.g. "alu" for potato. */
-export const MAX_SEARCH_ALIASES = 20;
-
-export const MAX_CATEGORY_DEPTH = 3;
-export const MAX_PRODUCT_IMAGES = 10;
-export const MAX_VARIANTS_PER_PRODUCT = 100;
-export const MAX_BARCODES_PER_VARIANT = 20;
 
 // ---------------------------------------------------------------------------------------------
 // Field schemas
@@ -176,17 +94,6 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
     error: "Use lower-case letters and digits separated by hyphens",
   });
-
-/** Lower-case hyphenated slug of any text (pure; used for defaults). */
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 100)
-    .replace(/-+$/g, "");
-}
 
 export const skuSchema = z
   .string()
@@ -874,11 +781,6 @@ export interface CatalogSearchResultDto {
   /** Stock in the acting branch; only with `stock.view`. */
   readonly onHandMilli?: number;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Bundles (CAT-09): a bundle SKU is sold as one line; its components leave stock.
-
-export const MAX_BUNDLE_COMPONENTS = 20;
 
 export const bundleComponentSchema = z.strictObject({
   variantId: idSchema,

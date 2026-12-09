@@ -12,63 +12,28 @@ import {
   positiveMilliQtySchema,
   textSchema,
 } from "./common";
-
-export const ORDER_PROBLEM_KINDS = [
-  "damaged",
-  "missing",
-  "wrong_item",
-  "expired",
-  "poor_quality",
-  "other",
-] as const;
+import {
+  MAX_ORDER_PROBLEM_PHOTOS,
+  ORDER_PROBLEM_KINDS,
+  ORDER_PROBLEM_REMEDIES,
+  ORDER_PROBLEM_STATUSES,
+  type ORDER_PROBLEM_REFUND_STATES,
+} from "../constants/order-problems";
+export {
+  MAX_ORDER_PROBLEM_PHOTOS,
+  ORDER_PROBLEM_KINDS,
+  ORDER_PROBLEM_KIND_LABELS,
+  ORDER_PROBLEM_REFUND_STATES,
+  ORDER_PROBLEM_REFUND_STATE_LABELS,
+  ORDER_PROBLEM_REMEDIES,
+  ORDER_PROBLEM_REMEDY_LABELS,
+  ORDER_PROBLEM_STATUSES,
+  ORDER_PROBLEM_STATUS_LABELS,
+} from "../constants/order-problems";
 export type OrderProblemKind = (typeof ORDER_PROBLEM_KINDS)[number];
-export const ORDER_PROBLEM_KIND_LABELS: Readonly<Record<OrderProblemKind, string>> = {
-  damaged: "Damaged or leaking",
-  missing: "Missing from the bag",
-  wrong_item: "Wrong item",
-  expired: "Expired or near expiry",
-  poor_quality: "Not fresh or poor quality",
-  other: "Something else",
-};
-
-export const ORDER_PROBLEM_REMEDIES = ["replacement", "wallet", "refund"] as const;
 export type OrderProblemRemedy = (typeof ORDER_PROBLEM_REMEDIES)[number];
-export const ORDER_PROBLEM_REMEDY_LABELS: Readonly<Record<OrderProblemRemedy, string>> = {
-  replacement: "Send a replacement",
-  wallet: "Credit my wallet",
-  refund: "Refund my money",
-};
-
-export const ORDER_PROBLEM_STATUSES = ["open", "approved", "rejected"] as const;
 export type OrderProblemStatus = (typeof ORDER_PROBLEM_STATUSES)[number];
-export const ORDER_PROBLEM_STATUS_LABELS: Readonly<Record<OrderProblemStatus, string>> = {
-  open: "Being reviewed",
-  approved: "Approved",
-  rejected: "Not approved",
-};
-
-/** Where the money of an approved problem stands, as the customer sees it. */
-export const ORDER_PROBLEM_REFUND_STATES = [
-  "none",
-  "credited",
-  "processing",
-  "refunded",
-  "failed",
-  "cash_given",
-] as const;
 export type OrderProblemRefundState = (typeof ORDER_PROBLEM_REFUND_STATES)[number];
-export const ORDER_PROBLEM_REFUND_STATE_LABELS: Readonly<Record<OrderProblemRefundState, string>> =
-  {
-    none: "No refund",
-    credited: "Added to your wallet",
-    processing: "Refund on its way",
-    refunded: "Refunded",
-    failed: "Refund delayed — the shop is on it",
-    cash_given: "Refunded in cash",
-  };
-
-/** Photos sent with one report. */
-export const MAX_ORDER_PROBLEM_PHOTOS = 4;
 const MAX_LINES = 200;
 const NOTE_MAX = 1000;
 const STAFF_NOTE_MAX = 500;

@@ -17,21 +17,21 @@ import {
   textSchema,
 } from "./common";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
-
-/** OTC = over the counter; `prescription` = Rx only; `controlled` = narcotic/psychotropic (Rx and register). */
-export const DRUG_CLASSES = ["otc", "prescription", "controlled"] as const;
+import {
+  DRUG_CLASSES,
+  MAX_PRESCRIPTION_ITEMS,
+  PRESCRIPTION_STATUSES,
+  type DISPENSE_KINDS,
+} from "../constants/pharmacy";
+export {
+  DISPENSE_KINDS,
+  DRUG_CLASSES,
+  DRUG_CLASS_LABELS,
+  MAX_PRESCRIPTION_ITEMS,
+  PRESCRIPTION_STATUSES,
+  needsPrescription,
+} from "../constants/pharmacy";
 export type DrugClass = (typeof DRUG_CLASSES)[number];
-
-export const DRUG_CLASS_LABELS: Readonly<Record<DrugClass, string>> = {
-  otc: "Over the counter (OTC)",
-  prescription: "Prescription only (Rx)",
-  controlled: "Controlled drug (Rx, register)",
-};
-
-/** True when a sale of this drug needs a prescription that names it. */
-export function needsPrescription(drugClass: DrugClass | null | undefined): boolean {
-  return drugClass === "prescription" || drugClass === "controlled";
-}
 
 /** A product's drug details; a drug is always expiry-tracked. */
 export const drugInfoSchema = z.strictObject({
@@ -54,10 +54,6 @@ export interface DrugInfoDto {
   readonly dosageForm: string | null;
   readonly dgdaRegNo: string | null;
 }
-
-// Prescriptions --------------------------------------------------------------------------------
-
-export const MAX_PRESCRIPTION_ITEMS = 30;
 
 export const prescriptionItemSchema = z.strictObject({
   variantId: idSchema,
@@ -88,8 +84,6 @@ export const createPrescriptionBodySchema = z
 export type CreatePrescriptionBody = z.input<typeof createPrescriptionBodySchema>;
 
 export const cancelPrescriptionBodySchema = z.strictObject({ reason: textSchema(300) });
-
-export const PRESCRIPTION_STATUSES = ["open", "dispensed", "expired", "cancelled"] as const;
 export type PrescriptionStatus = (typeof PRESCRIPTION_STATUSES)[number];
 
 export const prescriptionListQuerySchema = listQuerySchema({
@@ -141,10 +135,6 @@ export interface PrescriptionDto {
   readonly cancelledAt: string | null;
   readonly cancelReason: string | null;
 }
-
-// Dispensing register ----------------------------------------------------------------------------
-
-export const DISPENSE_KINDS = ["sale", "return"] as const;
 export type DispenseKind = (typeof DISPENSE_KINDS)[number];
 
 export const dispenseRegisterQuerySchema = listQuerySchema({

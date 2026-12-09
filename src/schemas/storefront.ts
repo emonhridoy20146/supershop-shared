@@ -18,6 +18,21 @@ import { BANNER_PLACEMENTS, WEEKDAYS, type BannerPlacement } from "./orders";
 import type { FileRefDto } from "./org";
 import { timeOfDaySchema } from "./promotions";
 import type { StoreLegalDto } from "./store";
+import {
+  BANNER_STATES,
+  MAX_FEATURED_PRODUCTS,
+  MAX_SLOT_CUTOFF_MINUTES,
+  MAX_ZONE_AREAS,
+  MAX_ZONE_POSTCODES,
+} from "../constants/storefront";
+export {
+  BANNER_STATES,
+  MAX_FEATURED_PRODUCTS,
+  MAX_SLOT_CUTOFF_MINUTES,
+  MAX_ZONE_AREAS,
+  MAX_ZONE_POSTCODES,
+  bannerState,
+} from "../constants/storefront";
 
 export interface StorefrontBranchRefDto {
   readonly id: string;
@@ -37,9 +52,6 @@ const zoneTermsSchema = (label: string, max: number) =>
       (values) => new Set(values.map((value) => value.trim().toLowerCase())).size === values.length,
       { error: `An entry is listed twice` },
     );
-
-export const MAX_ZONE_AREAS = 200;
-export const MAX_ZONE_POSTCODES = 100;
 
 const zoneShape = {
   name: textSchema(80),
@@ -145,12 +157,6 @@ export interface DeliveryZoneDto {
   readonly updatedAt: string;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Delivery slots (ONL-02, ONL-20)
-
-/** At most one week: orders for a slot close at most this many minutes before it starts. */
-export const MAX_SLOT_CUTOFF_MINUTES = 10_080;
-
 const slotShape = {
   weekday: z.union(WEEKDAYS.map((day) => z.literal(day))),
   startTime: timeOfDaySchema,
@@ -248,9 +254,6 @@ export const updateBannerBodySchema = z
   })
   .refine(bannerWindowOk, { error: "The banner must end after it starts", path: ["endsAt"] });
 export type UpdateBannerBody = z.infer<typeof updateBannerBodySchema>;
-
-/** Where a banner is in its life: shown now, waiting for its start, past its end, or switched off. */
-export const BANNER_STATES = ["live", "scheduled", "ended", "inactive"] as const;
 export type BannerState = (typeof BANNER_STATES)[number];
 
 export const bannerListQuerySchema = z.strictObject({
@@ -273,17 +276,6 @@ export interface BannerDto {
   readonly updatedAt: string;
 }
 
-/** The state of a banner at `now`. */
-export function bannerState(
-  banner: { isActive: boolean; startsAt: string | null; endsAt: string | null },
-  now: Date,
-): BannerState {
-  if (!banner.isActive) return "inactive";
-  if (banner.startsAt && Date.parse(banner.startsAt) > now.getTime()) return "scheduled";
-  if (banner.endsAt && Date.parse(banner.endsAt) <= now.getTime()) return "ended";
-  return "live";
-}
-
 /** What the storefront and the customer display show. */
 export interface StoreBannerDto {
   readonly id: string;
@@ -296,11 +288,6 @@ export interface StoreBannerDto {
 export const storeBannerQuerySchema = z.strictObject({
   placement: z.enum(BANNER_PLACEMENTS).default("store_home"),
 });
-
-// ---------------------------------------------------------------------------------------------
-// Featured products (ONL-13)
-
-export const MAX_FEATURED_PRODUCTS = 48;
 
 /** Replaces the whole ordered list; the first product shows first. */
 export const putFeaturedProductsBodySchema = z.strictObject({

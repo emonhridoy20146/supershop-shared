@@ -23,6 +23,37 @@ import {
   type PaymentGateway,
   type PaymentIntentStatus,
 } from "./integrations";
+import {
+  MAX_PAY_LINK_EXTEND_MINUTES,
+  PAYMENT_INTENT_PROVIDERS,
+  PAYMENT_INTENT_PURPOSES,
+  PAYMENT_REFUND_REASONS,
+  PAYMENT_REFUND_STATUSES,
+  PAYMENT_SETTLEMENT_STATUSES,
+  PAY_LINK_CHANNELS,
+  type ORDER_ONLINE_PAYMENT_STATUSES,
+  type PAYMENT_CONFIRMATIONS,
+  type SETTLEMENT_LINE_MATCHES,
+} from "../constants/online-payments";
+export {
+  MAX_PAY_LINK_EXTEND_MINUTES,
+  ORDER_ONLINE_PAYMENT_STATUSES,
+  ORDER_ONLINE_PAYMENT_STATUS_LABELS,
+  PAYMENT_CONFIRMATIONS,
+  PAYMENT_CONFIRMATION_LABELS,
+  PAYMENT_INTENT_PROVIDERS,
+  PAYMENT_INTENT_PROVIDER_LABELS,
+  PAYMENT_INTENT_PURPOSES,
+  PAYMENT_REFUND_REASONS,
+  PAYMENT_REFUND_REASON_LABELS,
+  PAYMENT_REFUND_STATUSES,
+  PAYMENT_REFUND_STATUS_LABELS,
+  PAYMENT_SETTLEMENT_STATUSES,
+  PAYMENT_SETTLEMENT_STATUS_LABELS,
+  PAY_LINK_CHANNELS,
+  SETTLEMENT_LINE_MATCHES,
+  SETTLEMENT_LINE_MATCH_LABELS,
+} from "../constants/online-payments";
 
 /** Length limits of the stored texts (EMVCo field sizes and our columns). */
 const GUID_MAX = 32;
@@ -71,72 +102,11 @@ const TAKA_AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
  * https://regex101.com/?regex=%5E-%3F%5Cd%7B1%2C15%7D%24&testString=-1500%0A12.5
  */
 const WHOLE_PAISA_PATTERN = /^-?\d{1,15}$/;
-
-/** Who takes the money: a gateway, or the acquirer behind a Bangla QR. */
-export const PAYMENT_INTENT_PROVIDERS = [...PAYMENT_GATEWAYS, "bangla_qr"] as const;
 export type PaymentIntentProvider = (typeof PAYMENT_INTENT_PROVIDERS)[number];
-export const PAYMENT_INTENT_PROVIDER_LABELS: Readonly<Record<PaymentIntentProvider, string>> = {
-  bkash: "bKash",
-  nagad: "Nagad",
-  sslcommerz: "SSLCOMMERZ",
-  bangla_qr: "Bangla QR",
-};
-
-/**
- * What the money is for: a bill at the counter, an online order paid at checkout, or a credit
- * customer's dues paid from far away (CRD-19, D-201).
- */
-export const PAYMENT_INTENT_PURPOSES = [
-  "pos_sale",
-  "online_order",
-  "credit_repayment",
-  // ONL-30 (D-210): cash on delivery paid by Bangla QR at the door.
-  "order_cod",
-] as const;
 export type PaymentIntentPurpose = (typeof PAYMENT_INTENT_PURPOSES)[number];
-
-/** How a payment was found paid: the provider told us, we asked it, or a cashier confirmed it. */
-export const PAYMENT_CONFIRMATIONS = ["callback", "provider_query", "manual"] as const;
 export type PaymentConfirmation = (typeof PAYMENT_CONFIRMATIONS)[number];
-export const PAYMENT_CONFIRMATION_LABELS: Readonly<Record<PaymentConfirmation, string>> = {
-  callback: "Confirmed by the provider",
-  provider_query: "Checked with the provider",
-  manual: "Confirmed by the cashier",
-};
-
-export const PAYMENT_REFUND_STATUSES = ["requested", "processing", "succeeded", "failed"] as const;
 export type PaymentRefundStatus = (typeof PAYMENT_REFUND_STATUSES)[number];
-export const PAYMENT_REFUND_STATUS_LABELS: Readonly<Record<PaymentRefundStatus, string>> = {
-  requested: "Waiting to be sent",
-  processing: "Sent, waiting for the gateway",
-  succeeded: "Refunded",
-  failed: "Failed",
-};
-
-/**
- * Why money goes back: the order was cancelled, it was billed for less than was paid, goods of
- * the order's sale came back, the customer paid twice, or staff refunded an unused payment.
- */
-export const PAYMENT_REFUND_REASONS = [
-  "order_cancelled",
-  "order_adjusted",
-  "sale_return",
-  "duplicate",
-  "wrong_amount",
-  "manual",
-  // CRD-19 (D-201): a repayment larger than the dues when it arrived.
-  "overpaid",
-] as const;
 export type PaymentRefundReason = (typeof PAYMENT_REFUND_REASONS)[number];
-export const PAYMENT_REFUND_REASON_LABELS: Readonly<Record<PaymentRefundReason, string>> = {
-  order_cancelled: "Order cancelled",
-  order_adjusted: "Billed for less than paid",
-  sale_return: "Goods returned",
-  duplicate: "Paid twice",
-  wrong_amount: "Paid a different amount than asked",
-  manual: "Refunded by staff",
-  overpaid: "Paid more than was owed",
-};
 
 /** The Bangla QR merchant account a branch's dynamic QR codes pay into (INT-02). */
 export const banglaQrMerchantSchema = z.strictObject({
@@ -222,14 +192,7 @@ export const banglaQrCallbackSchema = z.object({
 export const startOrderPaymentBodySchema = z.strictObject({
   gateway: z.enum(PAYMENT_GATEWAYS),
 });
-
-// Payment links by SMS or WhatsApp (PAY-12, D-204) ------------------------------------------------
-
-/** How a pay link reaches the payer: tried in order until one sends. */
-export const PAY_LINK_CHANNELS = ["whatsapp", "sms"] as const;
 export type PayLinkChannel = (typeof PAY_LINK_CHANNELS)[number];
-/** The most a pay-by time can be pushed out at once. */
-export const MAX_PAY_LINK_EXTEND_MINUTES = 1440;
 
 export const payLinkChannelsSchema = z
   .array(z.enum(PAY_LINK_CHANNELS))
@@ -358,26 +321,7 @@ export interface PaymentIntentDto {
   readonly createdAt: string;
   readonly refunds: readonly PaymentRefundDto[];
 }
-
-/** Where an order paid online stands (ONL-14). */
-/** `held`: ONL-23 (D-206) — the gateway holds the amount; what is picked is taken at packing. */
-export const ORDER_ONLINE_PAYMENT_STATUSES = [
-  "awaiting",
-  "held",
-  "paid",
-  "expired",
-  "cancelled",
-] as const;
 export type OrderOnlinePaymentStatus = (typeof ORDER_ONLINE_PAYMENT_STATUSES)[number];
-export const ORDER_ONLINE_PAYMENT_STATUS_LABELS: Readonly<
-  Record<OrderOnlinePaymentStatus, string>
-> = {
-  awaiting: "Waiting for payment",
-  held: "Amount held",
-  paid: "Paid online",
-  expired: "Not paid in time",
-  cancelled: "Cancelled",
-};
 
 /** On an order paid online: what is due, paid and refunded, and the customer's pay link. */
 export interface OrderOnlinePaymentDto {
@@ -419,38 +363,8 @@ export interface PublicOrderPaymentDto {
     readonly failureReason: string | null;
   } | null;
 }
-
-// Settlements (PAY-07) --------------------------------------------------------------------------
-
-export const PAYMENT_SETTLEMENT_STATUSES = ["draft", "posted", "cancelled"] as const;
 export type PaymentSettlementStatus = (typeof PAYMENT_SETTLEMENT_STATUSES)[number];
-export const PAYMENT_SETTLEMENT_STATUS_LABELS: Readonly<Record<PaymentSettlementStatus, string>> = {
-  draft: "Draft",
-  posted: "Posted",
-  cancelled: "Cancelled",
-};
-
-/** How a settlement line matched our records. */
-export const SETTLEMENT_LINE_MATCHES = [
-  "payment",
-  "refund",
-  "unmatched",
-  "amount_mismatch",
-  "duplicate",
-  // PAY-11 (D-203)
-  "outlet_mismatch",
-  "dispute",
-] as const;
 export type SettlementLineMatch = (typeof SETTLEMENT_LINE_MATCHES)[number];
-export const SETTLEMENT_LINE_MATCH_LABELS: Readonly<Record<SettlementLineMatch, string>> = {
-  payment: "Payment matched",
-  refund: "Refund matched",
-  unmatched: "Not found in our records",
-  amount_mismatch: "Amount differs",
-  duplicate: "Already settled",
-  outlet_mismatch: "Paid to another outlet",
-  dispute: "Dispute debit matched",
-};
 
 export const gatewaySettlementLineInputSchema = z.strictObject({
   /** The gateway's transaction id (payment) or refund id. */

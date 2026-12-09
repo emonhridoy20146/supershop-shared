@@ -8,18 +8,13 @@ import { z } from "zod";
 import type { GeoPoint } from "../geo";
 import { idSchema, listQuerySchema, textSchema } from "./common";
 import type { OrderStatus } from "./orders";
-
-export const RIDER_TRIP_STATUSES = ["planned", "out", "completed", "cancelled"] as const;
+import { RIDER_TRIP_MAX_STOPS, RIDER_TRIP_STATUSES } from "../constants/rider-trips";
+export {
+  RIDER_TRIP_MAX_STOPS,
+  RIDER_TRIP_STATUSES,
+  RIDER_TRIP_STATUS_LABELS,
+} from "../constants/rider-trips";
 export type RiderTripStatus = (typeof RIDER_TRIP_STATUSES)[number];
-export const RIDER_TRIP_STATUS_LABELS: Readonly<Record<RiderTripStatus, string>> = {
-  planned: "Planned",
-  out: "Out",
-  completed: "Completed",
-  cancelled: "Cancelled",
-};
-
-/** Hard ceiling; the branch's own limit is `online.tripMaxStops`. */
-export const RIDER_TRIP_MAX_STOPS = 30;
 const SCAN_MAX = 60;
 const REASON_MAX = 300;
 

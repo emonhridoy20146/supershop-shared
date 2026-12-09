@@ -18,55 +18,40 @@ import {
 } from "./common";
 import { binSchema, tinSchema } from "./org";
 import { storeAddressSchema, type StoreAddress } from "./store";
-
-export const QUOTE_STATUSES = [
-  "draft",
-  "pending_approval",
-  "sent",
-  "accepted",
-  "rejected",
-  "expired",
-  "converted",
-  "cancelled",
-] as const;
+import {
+  BEAT_WEEKDAYS,
+  BUSINESS_CUSTOMER_STATUSES,
+  BUYER_ROLES,
+  CHALLAN_STATUSES,
+  QUOTE_STATUSES,
+  SALES_ORDER_STATUSES,
+  VISIT_OUTCOMES,
+  type QUOTE_ACTIONS,
+  type SALES_ORDER_ACTIONS,
+} from "../constants/b2b";
+export {
+  BEAT_WEEKDAYS,
+  BEAT_WEEKDAY_INDEX,
+  BEAT_WEEKDAY_LABELS,
+  BUSINESS_CUSTOMER_STATUSES,
+  BUSINESS_CUSTOMER_STATUS_LABELS,
+  BUYER_ROLES,
+  BUYER_ROLE_LABELS,
+  CHALLAN_STATUSES,
+  CHALLAN_STATUS_LABELS,
+  QUOTE_ACTIONS,
+  QUOTE_STATUSES,
+  QUOTE_STATUS_LABELS,
+  SALES_ORDER_ACTIONS,
+  SALES_ORDER_STATUSES,
+  SALES_ORDER_STATUS_LABELS,
+  VISIT_OUTCOMES,
+  VISIT_OUTCOME_LABELS,
+} from "../constants/b2b";
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
-export const QUOTE_STATUS_LABELS: Readonly<Record<QuoteStatus, string>> = {
-  draft: "Draft",
-  pending_approval: "Waiting for approval",
-  sent: "Sent",
-  accepted: "Accepted",
-  rejected: "Rejected",
-  expired: "Expired",
-  converted: "Converted to order",
-  cancelled: "Cancelled",
-};
-
-export const SALES_ORDER_STATUSES = [
-  "draft",
-  "confirmed",
-  "partially_delivered",
-  "delivered",
-  "closed",
-  "cancelled",
-] as const;
 export type SalesOrderStatus = (typeof SALES_ORDER_STATUSES)[number];
-export const SALES_ORDER_STATUS_LABELS: Readonly<Record<SalesOrderStatus, string>> = {
-  draft: "Draft",
-  confirmed: "Confirmed",
-  partially_delivered: "Partly delivered",
-  delivered: "Delivered",
-  closed: "Closed",
-  cancelled: "Cancelled",
-};
-
-export const CHALLAN_STATUSES = ["issued", "delivered", "cancelled"] as const;
 export type ChallanStatus = (typeof CHALLAN_STATUSES)[number];
-
-/** B2B-07: what a field visit ended with. */
-export const VISIT_OUTCOMES = ["order", "collection", "no_order", "closed", "not_visited"] as const;
 export type VisitOutcome = (typeof VISIT_OUTCOMES)[number];
-
-export const BEAT_WEEKDAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"] as const;
 export type BeatWeekday = (typeof BEAT_WEEKDAYS)[number];
 
 // =============================================================================================
@@ -80,55 +65,8 @@ const MAX_TERMS_DAYS = 365;
 const MAX_ADDRESSES = 20;
 const MAX_BEAT_CUSTOMERS = 200;
 const MAX_PRICE_ITEMS = 5000;
-
-export const CHALLAN_STATUS_LABELS: Readonly<Record<ChallanStatus, string>> = {
-  issued: "Issued",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-export const VISIT_OUTCOME_LABELS: Readonly<Record<VisitOutcome, string>> = {
-  order: "Took an order",
-  collection: "Collected payment",
-  no_order: "No order",
-  closed: "Shop closed",
-  not_visited: "Not visited",
-};
-export const BEAT_WEEKDAY_LABELS: Readonly<Record<BeatWeekday, string>> = {
-  sat: "Saturday",
-  sun: "Sunday",
-  mon: "Monday",
-  tue: "Tuesday",
-  wed: "Wednesday",
-  thu: "Thursday",
-  fri: "Friday",
-};
-/** JavaScript `getUTCDay()` order (0 = Sunday) of each beat weekday. */
-export const BEAT_WEEKDAY_INDEX: Readonly<Record<BeatWeekday, number>> = {
-  sun: 0,
-  mon: 1,
-  tue: 2,
-  wed: 3,
-  thu: 4,
-  fri: 5,
-  sat: 6,
-};
-
-export const BUSINESS_CUSTOMER_STATUSES = ["active", "on_hold", "closed"] as const;
 export type BusinessCustomerStatus = (typeof BUSINESS_CUSTOMER_STATUSES)[number];
-export const BUSINESS_CUSTOMER_STATUS_LABELS: Readonly<Record<BusinessCustomerStatus, string>> = {
-  active: "Active",
-  on_hold: "On hold",
-  closed: "Closed",
-};
-
-/** What a company's buyer may do in the business portal (B2B-01, B2B-03). */
-export const BUYER_ROLES = ["buyer", "approver", "finance"] as const;
 export type BuyerRole = (typeof BUYER_ROLES)[number];
-export const BUYER_ROLE_LABELS: Readonly<Record<BuyerRole, string>> = {
-  buyer: "Places orders",
-  approver: "Places and approves orders, sees accounts",
-  finance: "Sees invoices, statements and payments",
-};
 
 // Business customers (B2B-01, 05, 08) -----------------------------------------------------------
 
@@ -406,16 +344,6 @@ export const updateQuoteBodySchema = z
     lines: docLinesSchema.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
-
-export const QUOTE_ACTIONS = [
-  "submit",
-  "approve",
-  "reject",
-  "send",
-  "accept",
-  "decline",
-  "cancel",
-] as const;
 export type QuoteAction = (typeof QUOTE_ACTIONS)[number];
 export const quoteActionBodySchema = z.strictObject({
   reason: textSchema(NOTE_MAX).optional(),
@@ -461,8 +389,6 @@ export const updateSalesOrderBodySchema = z
     lines: docLinesSchema.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
-
-export const SALES_ORDER_ACTIONS = ["confirm", "close", "cancel"] as const;
 export type SalesOrderAction = (typeof SALES_ORDER_ACTIONS)[number];
 
 export const salesOrderListQuerySchema = listQuerySchema({

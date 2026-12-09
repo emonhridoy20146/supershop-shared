@@ -3,6 +3,8 @@ import { z } from "zod";
 import { SESSION_CLIENTS, type SessionClient } from "./session-clients";
 import { bdMobileSchema } from "./common";
 import { passwordInputSchema, passwordSchema } from "./credentials";
+import { SECOND_STEP_METHODS, normaliseRecoveryCode } from "../constants/auth";
+export { RECOVERY_CODE_COUNT, SECOND_STEP_METHODS, normaliseRecoveryCode } from "../constants/auth";
 
 // ---------------------------------------------------------------------------------------------
 // Requests and responses of /auth (docs/04-api-conventions.md)
@@ -33,16 +35,7 @@ export const loginBodySchema = z.strictObject({
   deviceToken: z.string().min(TRUSTED_DEVICE_TOKEN_MIN).max(TRUSTED_DEVICE_TOKEN_MAX).optional(),
 });
 export type LoginBody = z.input<typeof loginBodySchema>;
-
-/**
- * How a second step is answered: a code by SMS (AUTH-13, AUTH-03), the authenticator app's code
- * (OPS-10) or one of the account's recovery codes (OPS-10).
- */
-export const SECOND_STEP_METHODS = ["sms", "totp", "recovery_code"] as const;
 export type SecondStepMethod = (typeof SECOND_STEP_METHODS)[number];
-
-/** OPS-10: a recovery code is two groups of five base-32 characters, e.g. `K7QPM-2XWRD`. */
-export const RECOVERY_CODE_COUNT = 10;
 const RECOVERY_CODE_LENGTH = 10;
 const CHALLENGE_MIN = 32;
 const CHALLENGE_MAX = 128;
@@ -65,11 +58,6 @@ export interface SecondStepRequiredDto {
   readonly methods: readonly SecondStepMethod[];
   /** OPS-10: sent back with the verify (and the SMS fallback) for an authenticator sign-in. */
   readonly challenge: string | null;
-}
-
-/** Normalises a typed recovery code: upper case, without spaces or the dash. */
-export function normaliseRecoveryCode(code: string): string {
-  return code.toUpperCase().replaceAll(/[\s-]/g, "");
 }
 
 /** AUTH-13: the second step — the same identifier and the code from the SMS. */

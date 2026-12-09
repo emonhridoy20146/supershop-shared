@@ -15,51 +15,22 @@ import { WITHHOLDING_TYPES, type WithholdingType } from "./finance";
 import { binSchema, tinSchema } from "./org";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
 import type { SupplierDocumentState } from "./supplier-portal";
-
-// SUP-09: deductions and charges --------------------------------------------------------------
-
-export const DEDUCTION_CATEGORIES = [
-  "display_rent",
-  "listing_fee",
-  "promotion_share",
-  "rebate",
-  "return_claim",
-  "price_difference",
-  "goods_returned",
-  "other",
-] as const;
+import {
+  COMPLIANCE_REQUEST_STATUSES,
+  type COMPLIANCE_ITEMS,
+  type DEDUCTION_CATEGORIES,
+} from "../constants/supplier-compliance";
+export {
+  CLAIM_DEDUCTION_CATEGORY,
+  COMPLIANCE_ITEMS,
+  COMPLIANCE_ITEM_LABELS,
+  COMPLIANCE_REQUEST_STATUSES,
+  DEDUCTION_CATEGORIES,
+  DEDUCTION_CATEGORY_LABELS,
+  TERM_DEDUCTION_CATEGORY,
+  complianceState,
+} from "../constants/supplier-compliance";
 export type DeductionCategory = (typeof DEDUCTION_CATEGORIES)[number];
-
-export const DEDUCTION_CATEGORY_LABELS: Readonly<Record<DeductionCategory, string>> = {
-  display_rent: "Gondola and display rent",
-  listing_fee: "Listing fees",
-  promotion_share: "Promotion share",
-  rebate: "Rebates and discounts",
-  return_claim: "Return claims (damage, expiry, short supply)",
-  price_difference: "Price differences",
-  goods_returned: "Goods returned",
-  other: "Other allowances",
-};
-
-/** The category of a trade term's accrual (SRM-03 term types). */
-export const TERM_DEDUCTION_CATEGORY: Readonly<Record<string, DeductionCategory>> = {
-  display_fee: "display_rent",
-  listing_fee: "listing_fee",
-  promo_fund: "promotion_share",
-  volume_rebate: "rebate",
-  base_discount: "rebate",
-  payment_discount: "rebate",
-};
-
-/** The category of a claim (SRM-05 claim types). */
-export const CLAIM_DEDUCTION_CATEGORY: Readonly<Record<string, DeductionCategory>> = {
-  damage: "return_claim",
-  expiry: "return_claim",
-  short_supply: "return_claim",
-  price_difference: "price_difference",
-  other: "other",
-  promotion_funding: "promotion_share",
-};
 
 export const deductionsQuerySchema = z
   .strictObject({ from: businessDateSchema, to: businessDateSchema })
@@ -138,20 +109,7 @@ export interface PortalCertificateDto {
   readonly depositedOn: string | null;
   readonly challanNo: string | null;
 }
-
-// SUP-14: compliance profile --------------------------------------------------------------------
-
-export const COMPLIANCE_ITEMS = ["bin", "tin", "trade_licence", "bfsa", "bsti", "psr"] as const;
 export type ComplianceItem = (typeof COMPLIANCE_ITEMS)[number];
-
-export const COMPLIANCE_ITEM_LABELS: Readonly<Record<ComplianceItem, string>> = {
-  bin: "VAT registration (BIN)",
-  tin: "Tax identification (TIN)",
-  trade_licence: "Trade licence",
-  bfsa: "BFSA registration",
-  bsti: "BSTI licence",
-  psr: "Proof of tax return (PSR)",
-};
 
 /** What a supplier asks to change; only the fields sent change. */
 export const complianceChangesSchema = z
@@ -170,13 +128,6 @@ export const complianceChangesSchema = z
     error: "Change at least one item",
   });
 export type ComplianceChanges = z.infer<typeof complianceChangesSchema>;
-
-export const COMPLIANCE_REQUEST_STATUSES = [
-  "submitted",
-  "approved",
-  "rejected",
-  "withdrawn",
-] as const;
 export type ComplianceRequestStatus = (typeof COMPLIANCE_REQUEST_STATUSES)[number];
 
 export const createComplianceRequestBodySchema = z.strictObject({
@@ -233,20 +184,4 @@ export interface ComplianceRequestDto {
   readonly decidedAt: string | null;
   readonly decidedBy: UserRefDto | null;
   readonly createdAt: string;
-}
-
-/** The state of one compliance item on a day, with the notice window in days. */
-export function complianceState(
-  number: string | null,
-  expiresOn: string | null,
-  today: string,
-  noticeDays: number,
-): SupplierDocumentState | "missing" {
-  if (number === null && expiresOn === null) return "missing";
-  if (expiresOn === null) return "no_expiry";
-  if (expiresOn < today) return "expired";
-  const notice = new Date(Date.parse(`${today}T00:00:00Z`) + noticeDays * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  return expiresOn <= notice ? "expiring" : "valid";
 }

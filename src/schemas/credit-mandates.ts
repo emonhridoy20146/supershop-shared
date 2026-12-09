@@ -11,22 +11,19 @@
 import { z } from "zod";
 import { idSchema, listQuerySchema, nullableTextSchema, positivePaisaSchema } from "./common";
 import type { PaymentIntentStatus } from "./integrations";
-
-/** A month's day that every month has. */
-export const MANDATE_LAST_DAY = 28;
+import {
+  CREDIT_MANDATE_STATUSES,
+  MANDATE_LAST_DAY,
+  MANDATE_PROVIDERS,
+} from "../constants/credit-mandates";
+export {
+  CREDIT_MANDATE_STATUSES,
+  CREDIT_MANDATE_STATUS_LABELS,
+  MANDATE_LAST_DAY,
+  MANDATE_PROVIDERS,
+} from "../constants/credit-mandates";
 const MAX_REASON = 300;
-
-export const CREDIT_MANDATE_STATUSES = ["pending", "active", "cancelled", "failed"] as const;
 export type CreditMandateStatus = (typeof CREDIT_MANDATE_STATUSES)[number];
-export const CREDIT_MANDATE_STATUS_LABELS: Readonly<Record<CreditMandateStatus, string>> = {
-  pending: "Waiting for bKash confirmation",
-  active: "Active",
-  cancelled: "Cancelled",
-  failed: "Not set up",
-};
-
-/** Gateways that take auto-debit agreements. */
-export const MANDATE_PROVIDERS = ["bkash"] as const;
 export type MandateProvider = (typeof MANDATE_PROVIDERS)[number];
 
 export const createCreditMandateBodySchema = z.strictObject({

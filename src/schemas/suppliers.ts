@@ -22,6 +22,19 @@ import {
   positiveMilliQtySchema,
   textSchema,
 } from "./common";
+import {
+  CONSIGNMENT_SHRINKAGE_BEARERS,
+  MFS_PROVIDERS,
+  type SUPPLIER_ACCOUNT_TYPES,
+  type SUPPLIER_LEDGER_TYPES,
+} from "../constants/suppliers";
+export {
+  CONSIGNMENT_SHRINKAGE_BEARERS,
+  MFS_PROVIDERS,
+  MFS_PROVIDER_LABELS,
+  SUPPLIER_ACCOUNT_TYPES,
+  SUPPLIER_LEDGER_TYPES,
+} from "../constants/suppliers";
 
 export const supplierCodeSchema = z
   .string()
@@ -41,17 +54,7 @@ export const bankAccountNumberSchema = z
   .trim()
   .transform((value) => value.replace(/[\s-]/g, ""))
   .pipe(z.string().regex(/^\d{6,20}$/, { error: "Use 6 to 20 digits" }));
-
-export const MFS_PROVIDERS = ["bkash", "nagad", "rocket", "upay"] as const;
 export type MfsProvider = (typeof MFS_PROVIDERS)[number];
-export const MFS_PROVIDER_LABELS: Readonly<Record<MfsProvider, string>> = {
-  bkash: "bKash",
-  nagad: "Nagad",
-  rocket: "Rocket",
-  upay: "Upay",
-};
-
-export const SUPPLIER_ACCOUNT_TYPES = ["bank", "mfs"] as const;
 export type SupplierAccountType = (typeof SUPPLIER_ACCOUNT_TYPES)[number];
 
 const bankAccountShape = {
@@ -83,13 +86,6 @@ export const addSupplierAccountBodySchema = z.discriminatedUnion("type", [
   z.strictObject({ id: idSchema, ...bankAccountShape }),
   z.strictObject({ id: idSchema, ...mfsAccountShape }),
 ]);
-
-/**
- * D-159 (Q-SRM2): who bears the loss of consignment goods (damage, theft, count losses,
- * destruction) — the store pays for it like a sale (default), the supplier does not bill it, or
- * the supplier bears `consignmentSupplierShareBp` of it.
- */
-export const CONSIGNMENT_SHRINKAGE_BEARERS = ["store", "supplier", "shared"] as const;
 export type ConsignmentShrinkageBearer = (typeof CONSIGNMENT_SHRINKAGE_BEARERS)[number];
 
 export const createSupplierBodySchema = z
@@ -223,23 +219,6 @@ export const supplierProductListQuerySchema = listQuerySchema({
   defaultSort: "name",
   filters: { status: activeFilterSchema },
 });
-
-export const SUPPLIER_LEDGER_TYPES = [
-  "opening",
-  "purchase",
-  "return",
-  "payment",
-  "advance",
-  "adjustment",
-  /** SRM-04/05: a debit note (rebate, claim, allowance) reduces what is owed. */
-  "debit_note",
-  /** SRM-09: a consignment settlement — what was sold of the supplier's goods is now owed. */
-  "consignment",
-  /** FIN-13: a month's rent billed by a landlord. */
-  "rent",
-  /** FIN-20: advance tax a supplier collected on its invoice (owed to it with the goods). */
-  "advance_tax",
-] as const;
 export type SupplierLedgerType = (typeof SUPPLIER_LEDGER_TYPES)[number];
 
 export const supplierLedgerQuerySchema = z

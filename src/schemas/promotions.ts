@@ -21,48 +21,33 @@ import {
   positivePaisaSchema,
   textSchema,
 } from "./common";
-
-export const PROMOTION_TYPES = [
-  "percent",
-  "amount",
-  "fixed_price",
-  "buy_x_get_y",
-  "multi_buy",
-  "bill_discount",
-  "bundle_price",
-  "mix_and_match",
-] as const;
+import {
+  MAX_PRICE_TIERS,
+  MAX_PROMOTION_TARGETS,
+  PROMOTION_FUNDING_SOURCES,
+  PROMOTION_STATUSES,
+  PROMOTION_TARGET_TYPES,
+  PROMOTION_TYPES,
+  PURCHASE_LIMIT_PERIODS,
+} from "../constants/promotions";
+export {
+  GROUP_PROMOTION_TYPES,
+  LINE_PROMOTION_TYPES,
+  MAX_PRICE_TIERS,
+  MAX_PROMOTION_TARGETS,
+  PROMOTION_FUNDING_SOURCES,
+  PROMOTION_STATUSES,
+  PROMOTION_TARGET_TYPES,
+  PROMOTION_TYPES,
+  PROMOTION_TYPE_LABELS,
+  PURCHASE_LIMIT_PERIODS,
+  discountAllowedByFunderCap,
+  normalizeCouponCode,
+  promotionStatus,
+} from "../constants/promotions";
 export type PromotionType = (typeof PROMOTION_TYPES)[number];
-
-export const PROMOTION_TYPE_LABELS: Readonly<Record<PromotionType, string>> = {
-  percent: "Percentage off",
-  amount: "Amount off each unit",
-  fixed_price: "Special price",
-  buy_x_get_y: "Buy X get Y",
-  multi_buy: "Buy N for a set price",
-  bill_discount: "Bill discount",
-  bundle_price: "Bundle price",
-  mix_and_match: "Mix and match",
-};
-
-/** Promotion types that price one line on its own. */
-export const LINE_PROMOTION_TYPES = ["percent", "amount", "fixed_price"] as const;
-/** Promotion types that combine units across lines. */
-export const GROUP_PROMOTION_TYPES = [
-  "buy_x_get_y",
-  "multi_buy",
-  "bundle_price",
-  "mix_and_match",
-] as const;
-
-export const PROMOTION_TARGET_TYPES = ["variant", "product", "category", "brand"] as const;
 export type PromotionTargetType = (typeof PROMOTION_TARGET_TYPES)[number];
-
-/** Who pays for a promotion (PRC-15, PRC-19). */
-export const PROMOTION_FUNDING_SOURCES = ["shop", "supplier", "brand", "mfs", "bank"] as const;
 export type PromotionFundingSource = (typeof PROMOTION_FUNDING_SOURCES)[number];
-
-export const MAX_PROMOTION_TARGETS = 500;
 
 // ---------------------------------------------------------------------------------------------
 // Building blocks
@@ -470,25 +455,7 @@ export const endPromotionBodySchema = z.strictObject({
   endsAt: instantSchema.optional(),
   reason: textSchema(300),
 });
-
-export const PROMOTION_STATUSES = ["scheduled", "running", "ended", "inactive"] as const;
 export type PromotionStatus = (typeof PROMOTION_STATUSES)[number];
-
-/** Running, scheduled, ended or switched off, at the instant `now`. */
-export function promotionStatus(
-  promotion: {
-    readonly isActive: boolean;
-    readonly startsAt: string;
-    readonly endsAt: string | null;
-  },
-  now: string,
-): PromotionStatus {
-  if (!promotion.isActive) return "inactive";
-  const at = Date.parse(now);
-  if (Date.parse(promotion.startsAt) > at) return "scheduled";
-  if (promotion.endsAt !== null && Date.parse(promotion.endsAt) <= at) return "ended";
-  return "running";
-}
 
 export const promotionListQuerySchema = listQuerySchema({
   sort: ["name", "startsAt", "endsAt", "priority", "createdAt"],
@@ -548,14 +515,6 @@ export interface PromotionDto {
   readonly createdBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: string;
   readonly updatedAt: string;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Coupons (PRC-07)
-
-/** Coupon codes are matched without regard to case and surrounding spaces. */
-export function normalizeCouponCode(code: string): string {
-  return code.trim().toUpperCase();
 }
 
 export const couponCodeSchema = z
@@ -625,11 +584,6 @@ export interface CouponDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Quantity price tiers (PRC-08)
-
-export const MAX_PRICE_TIERS = 10;
 
 export const priceTierSchema = z.strictObject({
   /** The tier price applies when the cart holds at least this much of the SKU. */
@@ -705,11 +659,6 @@ export const governmentPriceListQuerySchema = listQuerySchema({
     status: z.enum(["active", "inactive", "all"]).default("active"),
   },
 });
-
-// ---------------------------------------------------------------------------------------------
-// Per-customer purchase limits during shortages (PRC-20)
-
-export const PURCHASE_LIMIT_PERIODS = ["bill", "day", "week", "month"] as const;
 export type PurchaseLimitPeriod = (typeof PURCHASE_LIMIT_PERIODS)[number];
 
 export const purchaseLimitBodySchema = z.strictObject({
@@ -774,16 +723,4 @@ export interface PriceListDto {
   /** The latest price change among the rows: the "last updated" time to display. */
   readonly lastUpdatedAt: string | null;
   readonly rows: readonly PriceListRowDto[];
-}
-
-const BASIS_POINTS = 10_000n;
-
-/**
- * PRC-15 (D-191): the discount a funder cap still allows. A funder paying `shareBp` of each
- * discount reaches `remainingFundedPaisa` after this much discount (rounded down, so the cap holds).
- */
-export function discountAllowedByFunderCap(remainingFundedPaisa: number, shareBp: number): number {
-  if (shareBp <= 0) return Number.MAX_SAFE_INTEGER;
-  if (remainingFundedPaisa <= 0) return 0;
-  return Number((BigInt(remainingFundedPaisa) * BASIS_POINTS) / BigInt(shareBp));
 }

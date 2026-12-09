@@ -3,7 +3,7 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
-import { addPaisa, percentOf, type Paisa } from "../money";
+import { addPaisa } from "../money";
 import {
   activeFilterSchema,
   basisPointsSchema,
@@ -23,16 +23,38 @@ import {
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
 import { guardianSchema } from "./privacy";
 import { emailSchema } from "./credentials";
-
-/** CRD-13: who the credit is given to. */
-export const CREDIT_ACCOUNT_TYPES = ["institutional", "staff", "partner", "household"] as const;
+import {
+  COLLECTION_METHODS,
+  CREDIT_ACCOUNT_STATUSES,
+  CREDIT_ACCOUNT_TYPES,
+  CREDIT_INVOICE_STATUSES,
+  MAX_CUSTOMER_ADDRESSES,
+  POINTS_ENTRY_TYPES,
+  type CREDIT_AGEING_BUCKETS,
+  type CREDIT_ITEM_SOURCES,
+  type CUSTOMER_LEDGER_TYPES,
+  type STORE_CREDIT_ENTRY_TYPES,
+} from "../constants/customers";
+export {
+  COLLECTION_METHODS,
+  CREDIT_ACCOUNT_STATUSES,
+  CREDIT_ACCOUNT_STATUS_LABELS,
+  CREDIT_ACCOUNT_TYPES,
+  CREDIT_ACCOUNT_TYPE_LABELS,
+  CREDIT_AGEING_BUCKETS,
+  CREDIT_AGEING_BUCKET_LABELS,
+  CREDIT_INVOICE_STATUSES,
+  CREDIT_ITEM_SOURCES,
+  CUSTOMER_LEDGER_TYPES,
+  MAX_CUSTOMER_ADDRESSES,
+  POINTS_ENTRY_TYPES,
+  POINTS_ENTRY_TYPE_LABELS,
+  STORE_CREDIT_ENTRY_TYPES,
+  STORE_CREDIT_ENTRY_TYPE_LABELS,
+  creditAgeingBucket,
+  provisionFor,
+} from "../constants/customers";
 export type CreditAccountType = (typeof CREDIT_ACCOUNT_TYPES)[number];
-export const CREDIT_ACCOUNT_TYPE_LABELS: Readonly<Record<CreditAccountType, string>> = {
-  institutional: "Institution (school, office, mess)",
-  staff: "Staff member",
-  partner: "Business partner",
-  household: "Trusted household",
-};
 
 /** CRD-14: where and how much an account may buy on credit. */
 const creditScopeShape = {
@@ -51,52 +73,9 @@ const creditScopeShape = {
   /** The most one bill may put on credit; null: no per-bill maximum. */
   maxPerSalePaisa: positivePaisaSchema.nullable(),
 };
-
-/** Points ledger entries (append-only): earned on sales, redeemed as payment, expired, adjusted. */
-export const POINTS_ENTRY_TYPES = [
-  "earn",
-  "redeem",
-  "reverse",
-  "restore",
-  "expire",
-  "adjust",
-  // POS-27 (D-195): change credited as points, taken back if the sale is voided
-  "change",
-] as const;
 export type PointsEntryType = (typeof POINTS_ENTRY_TYPES)[number];
-export const POINTS_ENTRY_TYPE_LABELS: Readonly<Record<PointsEntryType, string>> = {
-  earn: "Earned on a sale",
-  redeem: "Paid with points",
-  reverse: "Taken back on a return",
-  restore: "Given back on a return or void",
-  expire: "Expired",
-  adjust: "Adjusted by hand",
-  change: "Change kept as points",
-};
-
-/** CRD-01: `hold` stops new credit sales but keeps collections; `blocked` closes the account. */
-export const CREDIT_ACCOUNT_STATUSES = ["active", "hold", "blocked"] as const;
 export type CreditAccountStatus = (typeof CREDIT_ACCOUNT_STATUSES)[number];
-export const CREDIT_ACCOUNT_STATUS_LABELS: Readonly<Record<CreditAccountStatus, string>> = {
-  active: "Active",
-  hold: "On hold",
-  blocked: "Blocked",
-};
-
-/** Customer ledger entries (append-only, CRD-05): debits raise what the customer owes. */
-export const CUSTOMER_LEDGER_TYPES = [
-  "opening",
-  "sale",
-  "return",
-  "void",
-  "payment",
-  "adjustment",
-  "write_off",
-] as const;
 export type CustomerLedgerType = (typeof CUSTOMER_LEDGER_TYPES)[number];
-
-/** Open-item tracking of credit sales for allocation and ageing (CRD-06, CRD-07). */
-export const CREDIT_INVOICE_STATUSES = ["open", "paid", "written_off", "void"] as const;
 export type CreditInvoiceStatus = (typeof CREDIT_INVOICE_STATUSES)[number];
 
 // ---------------------------------------------------------------------------------------------
@@ -136,11 +115,6 @@ export interface CustomerGroupDto {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Customers and addresses (CUS-01)
-
-export const MAX_CUSTOMER_ADDRESSES = 10;
 
 /** Latitude/longitude in degrees with at most 6 decimals (about 10 cm), stored as numeric(9,6). */
 const coordinateSchema = (limit: number) =>
@@ -384,12 +358,6 @@ export interface CustomerSalesSummaryDto {
   readonly firstSaleAt: string | null;
   readonly lastSaleAt: string | null;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Credit accounts (CRD-01…05, 10)
-
-/** What an open item of a credit account comes from. */
-export const CREDIT_ITEM_SOURCES = ["sale", "opening", "adjustment"] as const;
 export type CreditItemSource = (typeof CREDIT_ITEM_SOURCES)[number];
 
 const creditTermsShape = {
@@ -612,50 +580,7 @@ export interface CreditCheckDto {
   readonly overrideCeilingPaisa: number;
   readonly overdueSince: string | null;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Store credit (POS-09): refunds kept for the customer's next purchase
-
-export const STORE_CREDIT_ENTRY_TYPES = [
-  "refund",
-  "spend",
-  "restore",
-  "adjust",
-  // MKT-06 wallet (D-169)
-  "topup",
-  "withdraw",
-  "cashback",
-  // SVC-03 (D-182)
-  "goodwill",
-  // POS-27 (D-195): change credited to the wallet, taken back if the sale is voided
-  "change",
-] as const;
 export type StoreCreditEntryType = (typeof STORE_CREDIT_ENTRY_TYPES)[number];
-export const STORE_CREDIT_ENTRY_TYPE_LABELS: Readonly<Record<StoreCreditEntryType, string>> = {
-  refund: "Refund kept as store credit",
-  spend: "Paid with store credit",
-  restore: "Given back on a void or return",
-  adjust: "Adjusted by hand",
-  topup: "Wallet top-up",
-  withdraw: "Paid out of the wallet",
-  cashback: "Cashback",
-  goodwill: "Goodwill from customer service",
-  change: "Change kept in the wallet",
-};
-
-// ---------------------------------------------------------------------------------------------
-// Collections (CRD-06): payments received from credit customers at any branch
-
-/** Methods a credit customer can pay their dues with (not credit, points or store value). */
-export const COLLECTION_METHODS = [
-  "cash",
-  "bkash",
-  "nagad",
-  "rocket",
-  "card",
-  "bank",
-  "bangla_qr",
-] as const;
 export type CollectionMethod = (typeof COLLECTION_METHODS)[number];
 
 export const createCustomerPaymentBodySchema = z
@@ -714,29 +639,7 @@ export interface CustomerPaymentDto {
   readonly createdBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: string;
 }
-
-// ---------------------------------------------------------------------------------------------
-// CRD-07/09/12: ageing, overdue list, statement, write-off
-
-/** CRD-07: age of each open bill in days since its date. */
-export const CREDIT_AGEING_BUCKETS = ["d0to7", "d8to15", "d16to30", "d31to60", "over60"] as const;
 export type CreditAgeingBucket = (typeof CREDIT_AGEING_BUCKETS)[number];
-
-export const CREDIT_AGEING_BUCKET_LABELS: Readonly<Record<CreditAgeingBucket, string>> = {
-  d0to7: "0–7 days",
-  d8to15: "8–15 days",
-  d16to30: "16–30 days",
-  d31to60: "31–60 days",
-  over60: "Over 60 days",
-};
-
-export function creditAgeingBucket(ageDays: number): CreditAgeingBucket {
-  if (ageDays <= 7) return "d0to7";
-  if (ageDays <= 15) return "d8to15";
-  if (ageDays <= 30) return "d16to30";
-  if (ageDays <= 60) return "d31to60";
-  return "over60";
-}
 
 export const creditAgeingQuerySchema = z.strictObject({
   /** Bills made at this branch (one limit applies everywhere; this narrows the report). */
@@ -891,11 +794,6 @@ export interface CreditProvisionDto extends CreditProvisionPreviewDto {
   readonly journalEntryId: string;
   readonly createdBy: { readonly id: string; readonly name: string } | null;
   readonly createdAt: string;
-}
-
-/** The provision a bucket needs: its outstanding × its rate, half up. */
-export function provisionFor(outstandingPaisa: Paisa, rateBp: number): Paisa {
-  return percentOf(outstandingPaisa, rateBp);
 }
 
 /** CRD-17: the hashed, expiring link in the monthly statement SMS (public, D-125). */

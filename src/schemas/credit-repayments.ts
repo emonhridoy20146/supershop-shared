@@ -24,6 +24,16 @@ import type { PaymentIntentProvider } from "./online-payments";
 import { PAYMENT_INTENT_PROVIDERS } from "./online-payments";
 import type { OwnCreditMandateDto } from "./credit-mandates";
 import type { PaymentIntentStatus } from "./integrations";
+import {
+  CREDIT_TRANSFER_CLAIM_STATUSES,
+  type CREDIT_REPAYMENT_SOURCES,
+} from "../constants/credit-repayments";
+export {
+  CREDIT_REPAYMENT_SOURCES,
+  CREDIT_TRANSFER_CLAIM_STATUSES,
+  CREDIT_TRANSFER_CLAIM_STATUS_LABELS,
+  MAX_SENT_STATEMENT_DAYS,
+} from "../constants/credit-repayments";
 
 const MAX_BANK_NAME = 80;
 const MAX_REFERENCE = 60;
@@ -47,19 +57,7 @@ export const startCreditRepaymentBodySchema = z.strictObject({
   amountPaisa: positivePaisaSchema.nullable().default(null),
 });
 export type StartCreditRepaymentBody = z.input<typeof startCreditRepaymentBodySchema>;
-
-export const CREDIT_TRANSFER_CLAIM_STATUSES = ["pending", "verified", "rejected"] as const;
 export type CreditTransferClaimStatus = (typeof CREDIT_TRANSFER_CLAIM_STATUSES)[number];
-export const CREDIT_TRANSFER_CLAIM_STATUS_LABELS: Readonly<
-  Record<CreditTransferClaimStatus, string>
-> = {
-  pending: "Waiting for the shop to check",
-  verified: "Received",
-  rejected: "Not found",
-};
-
-/** Where a remote repayment started. */
-export const CREDIT_REPAYMENT_SOURCES = ["statement_link", "app"] as const;
 export type CreditRepaymentSource = (typeof CREDIT_REPAYMENT_SOURCES)[number];
 
 export const createCreditTransferClaimBodySchema = z.strictObject({
@@ -154,11 +152,6 @@ export interface CreditRepaymentPageDto {
     readonly mandate: OwnCreditMandateDto | null;
   };
 }
-
-// Staff send the statement link now (D-203, coordinator ask) ------------------------------------
-
-/** Longest period a statement sent by staff may cover. */
-export const MAX_SENT_STATEMENT_DAYS = 366;
 
 /**
  * Staff send a customer their statement link by SMS now. Defaults: from the 1st of last month to

@@ -5,7 +5,7 @@
  * Stored values: add new ones, never rename one.
  */
 import { z } from "zod";
-import { addBusinessDays, businessDaysBetween } from "../dates";
+import { businessDaysBetween } from "../dates";
 import { divRoundHalfUp } from "../money";
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
 import {
@@ -29,53 +29,90 @@ import type { MessageChannel } from "./integrations";
 import type { PromotionType } from "./promotions";
 import type { ReportColumnKind } from "./reports";
 import { ABC_CLASSES, type AbcClass } from "./warehouse";
-
-/** BIZ-04: demand variability. */
-export const XYZ_CLASSES = ["X", "Y", "Z"] as const;
+import {
+  ANALYTICS_DATASETS,
+  ANALYTICS_DATASET_DIMENSIONS,
+  ANALYTICS_DIMENSIONS,
+  ANALYTICS_FREQUENCIES,
+  ANALYTICS_MAX_DAYS,
+  ANALYTICS_MAX_ROWS,
+  ANALYTICS_PERIODS,
+  ASSORTMENT_ACTIONS,
+  CHURN_RISKS,
+  COMMISSION_BASES,
+  COMMISSION_METHODS,
+  COMPARE_WITH,
+  FORECAST_EVENT_KINDS,
+  KPI_BRANCH_SUBJECTS,
+  KPI_KEYS,
+  KPI_KEY_LABELS,
+  KPI_PERIODS,
+  KPI_STATUSES,
+  KPI_SUBJECTS,
+  KPI_SUBJECT_KEYS,
+  LOSS_SUBJECTS,
+  XYZ_CLASSES,
+  measureDefinition,
+  type ANALYTICS_RUN_STATUSES,
+  type ELASTICITY_HINTS,
+  type LOSS_INDICATORS,
+} from "../constants/analytics";
+export {
+  ANALYTICS_CHANNEL_LABELS,
+  ANALYTICS_DATASETS,
+  ANALYTICS_DATASET_DIMENSIONS,
+  ANALYTICS_DATASET_LABELS,
+  ANALYTICS_DIMENSIONS,
+  ANALYTICS_DIMENSION_LABELS,
+  ANALYTICS_FREQUENCIES,
+  ANALYTICS_MAX_DAYS,
+  ANALYTICS_MAX_ROWS,
+  ANALYTICS_MEASURES,
+  ANALYTICS_PERIODS,
+  ANALYTICS_PERIOD_LABELS,
+  ANALYTICS_RUN_STATUSES,
+  ASSORTMENT_ACTIONS,
+  ASSORTMENT_ACTION_LABELS,
+  CHURN_RISKS,
+  CHURN_RISK_LABELS,
+  COMMISSION_BASES,
+  COMMISSION_BASIS_LABELS,
+  COMMISSION_METHODS,
+  COMMISSION_METHOD_LABELS,
+  COMPARE_WITH,
+  ELASTICITY_HINTS,
+  ELASTICITY_HINT_LABELS,
+  FORECAST_EVENT_KINDS,
+  FORECAST_EVENT_KIND_LABELS,
+  FORECAST_MODEL,
+  KPI_BRANCH_SUBJECTS,
+  KPI_CUMULATIVE,
+  KPI_KEYS,
+  KPI_KEY_KINDS,
+  KPI_KEY_LABELS,
+  KPI_PERIODS,
+  KPI_STATUSES,
+  KPI_SUBJECTS,
+  KPI_SUBJECT_KEYS,
+  LOSS_INDICATORS,
+  LOSS_INDICATOR_BASES,
+  LOSS_INDICATOR_LABELS,
+  LOSS_SUBJECTS,
+  PROMOTION_BASELINE_DAYS,
+  XYZ_CLASSES,
+  analyticsPeriodRange,
+  kpiPeriodRange,
+  measureDefinition,
+  measuresOf,
+  nextAnalyticsRunOn,
+  weekStartOf,
+} from "../constants/analytics";
 export type XyzClass = (typeof XYZ_CLASSES)[number];
-
-/** BIZ-11 */
-export const FORECAST_EVENT_KINDS = [
-  "festival",
-  "promotion",
-  "holiday",
-  "weather",
-  "other",
-] as const;
 export type ForecastEventKind = (typeof FORECAST_EVENT_KINDS)[number];
-
-/** BIZ-10 */
-export const KPI_SUBJECTS = [
-  "business",
-  "branch",
-  "staff",
-  "supplier",
-  "warehouse",
-  "category",
-] as const;
 export type KpiSubject = (typeof KPI_SUBJECTS)[number];
-export const KPI_PERIODS = ["day", "week", "month", "quarter", "year"] as const;
 export type KpiPeriod = (typeof KPI_PERIODS)[number];
-
-/** HRM-12 */
-export const COMMISSION_BASES = ["net_sales", "gross_margin", "quantity"] as const;
 export type CommissionBasis = (typeof COMMISSION_BASES)[number];
-export const COMMISSION_BASIS_LABELS: Readonly<Record<CommissionBasis, string>> = {
-  net_sales: "Net sales",
-  gross_margin: "Gross margin",
-  quantity: "Quantity sold",
-};
-
-// Reporting store and analytics workspace (BIZ-01, 02; task 7.12, D-174) ------------------------
-
-/** The summary tables the workspace reads (refreshed by the `fact-refresh` job). */
-export const ANALYTICS_DATASETS = ["sales", "baskets", "stock"] as const;
 export type AnalyticsDataset = (typeof ANALYTICS_DATASETS)[number];
-export const ANALYTICS_DATASET_LABELS: Readonly<Record<AnalyticsDataset, string>> = {
-  sales: "Sales and margin by product",
-  baskets: "Bills and baskets",
-  stock: "Stock on hand and value",
-};
 
 export interface AnalyticsMeasureDefinition {
   readonly label: string;
@@ -83,100 +120,10 @@ export interface AnalyticsMeasureDefinition {
   /** Cost, margin and stock value need `report.profit`. */
   readonly needsCost: boolean;
 }
-
-export const ANALYTICS_MEASURES = {
-  sales: {
-    qtyMilli: { label: "Quantity sold", kind: "qty", needsCost: false },
-    grossPaisa: { label: "Gross sales (before discounts)", kind: "money", needsCost: false },
-    discountPaisa: { label: "Discounts", kind: "money", needsCost: false },
-    netPaisa: { label: "Net sales (VAT included)", kind: "money", needsCost: false },
-    returnsQtyMilli: { label: "Quantity returned", kind: "qty", needsCost: false },
-    returnsPaisa: { label: "Returns (VAT included)", kind: "money", needsCost: false },
-    netOfReturnsPaisa: { label: "Net of returns", kind: "money", needsCost: false },
-    vatPaisa: { label: "VAT (net of returns)", kind: "money", needsCost: false },
-    salesExVatPaisa: {
-      label: "Sales excluding VAT (net of returns)",
-      kind: "money",
-      needsCost: false,
-    },
-    costPaisa: { label: "Cost of goods (net of returns)", kind: "money", needsCost: true },
-    marginPaisa: { label: "Gross margin", kind: "money", needsCost: true },
-    marginBp: { label: "Margin %", kind: "percent_bp", needsCost: true },
-    lines: { label: "Bill lines", kind: "int", needsCost: false },
-  },
-  baskets: {
-    bills: { label: "Bills", kind: "int", needsCost: false },
-    itemsMilli: { label: "Items sold", kind: "qty", needsCost: false },
-    netPaisa: { label: "Net sales (VAT included)", kind: "money", needsCost: false },
-    avgBasketPaisa: { label: "Average bill", kind: "money", needsCost: false },
-    avgItemsMilli: { label: "Average items per bill", kind: "qty", needsCost: false },
-  },
-  stock: {
-    onHandMilli: { label: "On hand", kind: "qty", needsCost: false },
-    valuePaisa: { label: "Stock value at cost", kind: "money", needsCost: true },
-    skus: { label: "SKUs in stock", kind: "int", needsCost: false },
-  },
-} as const satisfies Record<AnalyticsDataset, Record<string, AnalyticsMeasureDefinition>>;
-
-export const ANALYTICS_DIMENSIONS = [
-  "day",
-  "week",
-  "month",
-  "branch",
-  "region",
-  "department",
-  "category",
-  "brand",
-  "product",
-  "channel",
-] as const;
 export type AnalyticsDimension = (typeof ANALYTICS_DIMENSIONS)[number];
-export const ANALYTICS_DIMENSION_LABELS: Readonly<Record<AnalyticsDimension, string>> = {
-  day: "Day",
-  week: "Week (from Saturday)",
-  month: "Month",
-  branch: "Branch",
-  region: "Region",
-  department: "Department (top category)",
-  category: "Category",
-  brand: "Brand",
-  product: "Product",
-  channel: "Sales channel",
-};
-
-/** The dimensions each dataset can be cut by. */
-export const ANALYTICS_DATASET_DIMENSIONS: Readonly<
-  Record<AnalyticsDataset, readonly AnalyticsDimension[]>
-> = {
-  sales: ANALYTICS_DIMENSIONS,
-  baskets: ["day", "week", "month", "branch", "region", "channel"],
-  stock: ["day", "week", "month", "branch", "region", "department", "category", "brand", "product"],
-};
-
-export const ANALYTICS_MAX_DAYS = 731;
-export const ANALYTICS_MAX_ROWS = 5000;
 const MAX_FILTER_IDS = 50;
 const MAX_MEASURES = 12;
 const MAX_DIMENSIONS = 3;
-
-/** How the `channel` dimension labels its values. */
-export const ANALYTICS_CHANNEL_LABELS: Readonly<Record<SaleChannel, string>> = {
-  pos: "Shop till",
-  online: "Online orders",
-  b2b: "Business (B2B)",
-};
-
-export function measuresOf(dataset: AnalyticsDataset): readonly string[] {
-  return Object.keys(ANALYTICS_MEASURES[dataset]);
-}
-
-export function measureDefinition(
-  dataset: AnalyticsDataset,
-  measure: string,
-): AnalyticsMeasureDefinition | null {
-  const table: Readonly<Record<string, AnalyticsMeasureDefinition>> = ANALYTICS_MEASURES[dataset];
-  return Object.hasOwn(table, measure) ? (table[measure] ?? null) : null;
-}
 
 const idList = z.array(idSchema).min(1).max(MAX_FILTER_IDS).optional();
 
@@ -311,26 +258,7 @@ export interface AnalyticsResultDto {
   /** The last business date the store holds for the dataset (null = never refreshed). */
   readonly refreshedThrough: string | null;
 }
-
-export const ANALYTICS_PERIODS = [
-  "yesterday",
-  "last_7_days",
-  "last_week",
-  "month_to_date",
-  "last_month",
-  "last_30_days",
-] as const;
 export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
-export const ANALYTICS_PERIOD_LABELS: Readonly<Record<AnalyticsPeriod, string>> = {
-  yesterday: "Yesterday",
-  last_7_days: "Last 7 days",
-  last_week: "Last week (Saturday to Friday)",
-  month_to_date: "This month to yesterday",
-  last_month: "Last month",
-  last_30_days: "Last 30 days",
-};
-
-export const ANALYTICS_FREQUENCIES = ["daily", "weekly", "monthly"] as const;
 export type AnalyticsFrequency = (typeof ANALYTICS_FREQUENCIES)[number];
 
 const MAX_RECIPIENTS = 20;
@@ -395,8 +323,6 @@ export const analyticsScheduleListQuerySchema = listQuerySchema({
   defaultSort: "name",
   filters: { active: z.stringbool().optional(), mine: z.stringbool().optional() },
 });
-
-export const ANALYTICS_RUN_STATUSES = ["sent", "failed", "skipped"] as const;
 export type AnalyticsRunStatus = (typeof ANALYTICS_RUN_STATUSES)[number];
 
 export interface AnalyticsScheduleDto {
@@ -443,72 +369,6 @@ export interface AnalyticsSendResultDto {
   readonly failed: number;
 }
 
-const SATURDAY_SHIFT = 1;
-const WEEK_DAYS = 7;
-const MONTH_WINDOW_DAYS = 30;
-const DAYS_TO_NEXT_MONTH = 4;
-
-/** The Saturday that starts the week of a date (the Bangladesh working week). */
-export function weekStartOf(date: string): string {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return addBusinessDays(date, -((weekday + SATURDAY_SHIFT) % WEEK_DAYS));
-}
-
-function monthStartOf(date: string): string {
-  return `${date.slice(0, 7)}-01`;
-}
-
-/**
- * The dates a scheduled email covers when it runs on `runOn`: always whole days before the run
- * day, so every figure comes from a finished, refreshed day.
- */
-export function analyticsPeriodRange(
-  period: AnalyticsPeriod,
-  runOn: string,
-): { readonly from: string; readonly to: string } {
-  const yesterday = addBusinessDays(runOn, -1);
-  switch (period) {
-    case "yesterday":
-      return { from: yesterday, to: yesterday };
-    case "last_7_days":
-      return { from: addBusinessDays(runOn, -WEEK_DAYS), to: yesterday };
-    case "last_30_days":
-      return { from: addBusinessDays(runOn, -MONTH_WINDOW_DAYS), to: yesterday };
-    case "last_week": {
-      const thisWeek = weekStartOf(runOn);
-      return { from: addBusinessDays(thisWeek, -WEEK_DAYS), to: addBusinessDays(thisWeek, -1) };
-    }
-    case "month_to_date":
-      return { from: monthStartOf(yesterday), to: yesterday };
-    case "last_month": {
-      const lastDay = addBusinessDays(monthStartOf(runOn), -1);
-      return { from: monthStartOf(lastDay), to: lastDay };
-    }
-  }
-}
-
-/** The first day after `after` on which a schedule sends. */
-export function nextAnalyticsRunOn(
-  schedule: {
-    readonly frequency: AnalyticsFrequency;
-    readonly weekday: number | null;
-    readonly monthDay: number | null;
-  },
-  after: string,
-): string {
-  const next = addBusinessDays(after, 1);
-  if (schedule.frequency === "daily") return next;
-  if (schedule.frequency === "weekly") {
-    const weekday = new Date(`${next}T00:00:00Z`).getUTCDay();
-    return addBusinessDays(next, ((schedule.weekday ?? 0) - weekday + WEEK_DAYS) % WEEK_DAYS);
-  }
-  const day = String(schedule.monthDay ?? 1).padStart(2, "0");
-  const thisMonth = `${next.slice(0, 7)}-${day}`;
-  if (thisMonth >= next) return thisMonth;
-  const following = addBusinessDays(`${next.slice(0, 7)}-28`, DAYS_TO_NEXT_MONTH);
-  return `${following.slice(0, 7)}-${day}`;
-}
-
 /** Rebuild the store for a range (backfill or after a correction). */
 export const analyticsRefreshBodySchema = z
   .strictObject({ from: businessDateSchema, to: businessDateSchema })
@@ -539,11 +399,6 @@ export interface AnalyticsStatusDto {
     readonly rows: number;
   }[];
 }
-
-// Demand forecast, assortment classes and basket affinity (BIZ-03…05; task 7.13, D-175) --------
-
-/** The forecast method stored with each row, so a later model can be told apart. */
-export const FORECAST_MODEL = "weekday-ma-1";
 
 /** A planned event that lifts or lowers demand (BIZ-03, 11): Eid, Puja, a holiday, a campaign. */
 export const forecastEventBodySchema = z
@@ -615,14 +470,6 @@ export const forecastEventListQuerySchema = listQuerySchema({
     active: z.stringbool().optional(),
   },
 });
-
-export const FORECAST_EVENT_KIND_LABELS: Readonly<Record<ForecastEventKind, string>> = {
-  festival: "Festival (Eid, Puja, Pohela Boishakh)",
-  promotion: "Campaign or promotion",
-  holiday: "Public holiday",
-  weather: "Weather (flood, heat, cold spell)",
-  other: "Other",
-};
 
 export interface ForecastEventDto extends ForecastEventRule {
   readonly id: string;
@@ -717,16 +564,7 @@ export interface ForecastRunResultDto {
   readonly variants: number;
   readonly rows: number;
 }
-
-/** BIZ-04: what the assortment review suggests for a product at a branch. */
-export const ASSORTMENT_ACTIONS = ["expand", "keep", "review", "delist"] as const;
 export type AssortmentAction = (typeof ASSORTMENT_ACTIONS)[number];
-export const ASSORTMENT_ACTION_LABELS: Readonly<Record<AssortmentAction, string>> = {
-  expand: "Expand: give it more space and stock",
-  keep: "Keep",
-  review: "Review: erratic or thin margin",
-  delist: "Delist: slow, erratic and low value",
-};
 
 export const assortmentListQuerySchema = listQuerySchema({
   sort: ["sales", "name", "cv", "margin"],
@@ -833,47 +671,8 @@ function orderedPeriod(query: { from: string; to: string }, context: z.core.$Ref
     context.addIssue({ code: "custom", path: ["from"], message: "Choose at most two years" });
   }
 }
-
-/** BIZ-06: who or what the exception scores are worked out for. */
-export const LOSS_SUBJECTS = ["cashier", "terminal", "branch"] as const;
 export type LossSubject = (typeof LOSS_SUBJECTS)[number];
-
-/** The exception indicators, each a rate compared with everyone in view. */
-export const LOSS_INDICATORS = [
-  "voids",
-  "cancelledBills",
-  "removedLines",
-  "noSales",
-  "priceOverrides",
-  "negativeStock",
-  "returns",
-  "manualDiscounts",
-  "cashShort",
-] as const;
 export type LossIndicator = (typeof LOSS_INDICATORS)[number];
-/** What an indicator is counted against: bills (a count) or sales (an amount in paisa). */
-export const LOSS_INDICATOR_BASES: Readonly<Record<LossIndicator, "bills" | "sales">> = {
-  voids: "bills",
-  cancelledBills: "bills",
-  removedLines: "bills",
-  noSales: "bills",
-  priceOverrides: "bills",
-  negativeStock: "bills",
-  returns: "sales",
-  manualDiscounts: "sales",
-  cashShort: "sales",
-};
-export const LOSS_INDICATOR_LABELS: Readonly<Record<LossIndicator, string>> = {
-  voids: "Bills voided after payment",
-  cancelledBills: "Bills cancelled before payment",
-  removedLines: "Lines removed from a bill",
-  noSales: "Drawer opened without a sale",
-  priceOverrides: "Price overrides",
-  negativeStock: "Lines sold below zero stock",
-  returns: "Returns, against sales",
-  manualDiscounts: "Manual discounts, against sales",
-  cashShort: "Cash short at shift close, against sales",
-};
 
 export const lossPreventionQuerySchema = z
   .strictObject({ ...periodQueryShape, by: z.enum(LOSS_SUBJECTS).default("cashier") })
@@ -903,9 +702,6 @@ export interface LossPreventionDto {
   readonly overallRatesBp: Readonly<Record<LossIndicator, number | null>>;
   readonly rows: readonly LossPreventionRowDto[];
 }
-
-/** BIZ-07: like-for-like against the same days a year earlier, or the period just before. */
-export const COMPARE_WITH = ["previous_year", "previous_period"] as const;
 export type CompareWith = (typeof COMPARE_WITH)[number];
 
 export const likeForLikeQuerySchema = z
@@ -964,15 +760,7 @@ export const priceElasticityQuerySchema = z.strictObject({
   /** Price changes applied within this many days (14–365). */
   days: z.coerce.number().int().min(14).max(365).default(90),
 });
-
-export const ELASTICITY_HINTS = ["elastic", "inelastic", "no_effect", "too_early"] as const;
 export type ElasticityHint = (typeof ELASTICITY_HINTS)[number];
-export const ELASTICITY_HINT_LABELS: Readonly<Record<ElasticityHint, string>> = {
-  elastic: "Price-sensitive: sales moved more than the price",
-  inelastic: "Not very price-sensitive: sales moved less than the price",
-  no_effect: "No clear effect of the price on sales",
-  too_early: "Fewer than 7 days since the change",
-};
 
 export interface PriceElasticityRowDto {
   readonly variant: { readonly id: string; readonly sku: string; readonly name: string };
@@ -1009,15 +797,7 @@ export interface CohortRowDto {
   /** Average spend per customer of the cohort so far. */
   readonly lifetimeValuePaisa: number;
 }
-
-export const CHURN_RISKS = ["low", "medium", "high", "lost"] as const;
 export type ChurnRisk = (typeof CHURN_RISKS)[number];
-export const CHURN_RISK_LABELS: Readonly<Record<ChurnRisk, string>> = {
-  low: "Buying as usual",
-  medium: "Overdue: later than 1.5 × their usual gap",
-  high: "At risk: later than 3 × their usual gap",
-  lost: "Lost: no purchase in a year",
-};
 
 export const churnListQuerySchema = listQuerySchema({
   sort: ["risk", "value", "lastPurchase"],
@@ -1040,68 +820,7 @@ export interface ChurnRowDto {
   readonly last12MonthsPaisa: number;
   readonly risk: ChurnRisk;
 }
-
-/** BIZ-10: what a KPI target can measure, per subject (supplier and warehouse KPIs: 7.14, D-177). */
-export const KPI_KEYS = [
-  "net_sales",
-  "gross_margin",
-  "margin_bp",
-  "bills",
-  "avg_basket",
-  "items_per_bill",
-  "sales_per_hour",
-  "on_time_bp",
-  "fill_rate_bp",
-  "pick_accuracy_bp",
-] as const;
 export type KpiKey = (typeof KPI_KEYS)[number];
-export const KPI_KEY_LABELS: Readonly<Record<KpiKey, string>> = {
-  net_sales: "Net sales",
-  gross_margin: "Gross margin",
-  margin_bp: "Margin %",
-  bills: "Bills",
-  avg_basket: "Average bill",
-  items_per_bill: "Items per bill",
-  sales_per_hour: "Sales per hour on shift",
-  on_time_bp: "On-time delivery",
-  fill_rate_bp: "Fill rate",
-  pick_accuracy_bp: "Pick accuracy",
-};
-export const KPI_KEY_KINDS: Readonly<Record<KpiKey, ReportColumnKind>> = {
-  net_sales: "money",
-  gross_margin: "money",
-  margin_bp: "percent_bp",
-  bills: "int",
-  avg_basket: "money",
-  items_per_bill: "qty",
-  sales_per_hour: "money",
-  on_time_bp: "percent_bp",
-  fill_rate_bp: "percent_bp",
-  pick_accuracy_bp: "percent_bp",
-};
-/** Totals that build up over the period (judged by pace); the rest are averages. */
-export const KPI_CUMULATIVE: readonly KpiKey[] = ["net_sales", "gross_margin", "bills"];
-const SALES_KPIS: readonly KpiKey[] = [
-  "net_sales",
-  "gross_margin",
-  "margin_bp",
-  "bills",
-  "avg_basket",
-  "items_per_bill",
-];
-export const KPI_SUBJECT_KEYS: Readonly<Record<KpiSubject, readonly KpiKey[]>> = {
-  business: SALES_KPIS,
-  branch: SALES_KPIS,
-  category: ["net_sales", "gross_margin", "margin_bp"],
-  staff: ["net_sales", "bills", "avg_basket", "items_per_bill", "sales_per_hour"],
-  /** SRM-06 (7.14): the supplier's deliveries. */
-  supplier: ["on_time_bp", "fill_rate_bp"],
-  /** WMS-12 (7.14): the warehouse branch's picking. */
-  warehouse: ["fill_rate_bp", "pick_accuracy_bp"],
-};
-/** Subjects whose targets may be narrowed to one branch (branch and warehouse targets are one). */
-export const KPI_BRANCH_SUBJECTS: readonly KpiSubject[] = ["category", "staff", "supplier"];
-export const KPI_STATUSES = ["on_track", "at_risk", "behind", "met", "missed"] as const;
 export type KpiStatus = (typeof KPI_STATUSES)[number];
 
 export const kpiTargetBodySchema = z
@@ -1184,36 +903,6 @@ export interface KpiProgressDto {
   readonly alertBelowBp: number;
   readonly status: KpiStatus;
   readonly isActive: boolean;
-}
-
-/** The first and last day of the KPI period that contains a date (weeks start on Saturday). */
-export function kpiPeriodRange(
-  period: KpiPeriod,
-  date: string,
-): { readonly startsOn: string; readonly endsOn: string } {
-  const year = Number(date.slice(0, 4));
-  const month = Number(date.slice(5, 7));
-  const iso = (y: number, m: number) => `${String(y)}-${String(m).padStart(2, "0")}-01`;
-  const monthsSpan = (startMonth: number, length: number) => {
-    const startsOn = iso(year, startMonth);
-    const after = startMonth + length;
-    const next = after > 12 ? iso(year + 1, after - 12) : iso(year, after);
-    return { startsOn, endsOn: addBusinessDays(next, -1) };
-  };
-  switch (period) {
-    case "day":
-      return { startsOn: date, endsOn: date };
-    case "week": {
-      const startsOn = weekStartOf(date);
-      return { startsOn, endsOn: addBusinessDays(startsOn, WEEK_DAYS - 1) };
-    }
-    case "month":
-      return monthsSpan(month, 1);
-    case "quarter":
-      return monthsSpan(month - ((month - 1) % 3), 3);
-    case "year":
-      return monthsSpan(1, 12);
-  }
 }
 
 /** MKT-11: a customer's buying pattern for the customer 360 view. */
@@ -1366,16 +1055,7 @@ export interface StaffPerformanceRowDto {
   /** Present or late over days expected (present, late, absent). */
   readonly attendanceBp: number | null;
 }
-
-// Commission and incentive schemes (HRM-09; task 7.14 part 2, D-178) ------------------------------
-
-/** How the tiers apply: the tier reached pays on everything, or each slice at its own tier. */
-export const COMMISSION_METHODS = ["whole", "marginal"] as const;
 export type CommissionMethod = (typeof COMMISSION_METHODS)[number];
-export const COMMISSION_METHOD_LABELS: Readonly<Record<CommissionMethod, string>> = {
-  whole: "The tier reached pays on the whole amount",
-  marginal: "Each slice pays at its own tier",
-};
 
 const MAX_COMMISSION_TIERS = 10;
 const MILLI_PER_UNIT = 1000;
@@ -1526,11 +1206,6 @@ export function commissionFor(rule: CommissionRule, amount: number): number {
         }, 0);
   return rule.capPaisa === null ? earned : Math.min(earned, rule.capPaisa);
 }
-
-// Promotion and campaign effectiveness (MKT-09; task 7.14 part 2b, D-179) ------------------------
-
-/** Days before a promotion starts that its products' normal sales are measured over. */
-export const PROMOTION_BASELINE_DAYS = 28;
 
 export const promotionEffectivenessQuerySchema = z
   .strictObject({ ...periodQueryShape, promotionId: idSchema.optional() })

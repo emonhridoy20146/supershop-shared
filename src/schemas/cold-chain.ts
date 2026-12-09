@@ -15,79 +15,48 @@ import {
   textSchema,
 } from "./common";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
-
-// Temperatures -----------------------------------------------------------------------------------
-
-/** −40.0 °C … +60.0 °C in tenths of a degree. */
-export const MIN_TEMPERATURE_DECI = -400;
-export const MAX_TEMPERATURE_DECI = 600;
+import {
+  COLD_DEVIATION_KINDS,
+  COLD_DEVIATION_SEVERITIES,
+  COLD_DEVIATION_STATUSES,
+  COLD_DISPATCH_CONDITIONS,
+  COLD_PRODUCT_ACTIONS,
+  COLD_STOCK_DOCUMENT_TYPES,
+  COLD_UNIT_KINDS,
+  MAX_TEMPERATURE_DECI,
+  MIN_TEMPERATURE_DECI,
+  TEMPERATURE_SOURCES,
+  type COLD_UNIT_STATES,
+} from "../constants/cold-chain";
+export {
+  COLD_DEVIATION_KINDS,
+  COLD_DEVIATION_KIND_LABELS,
+  COLD_DEVIATION_SEVERITIES,
+  COLD_DEVIATION_STATUSES,
+  COLD_DISPATCH_CONDITIONS,
+  COLD_PRODUCT_ACTIONS,
+  COLD_PRODUCT_ACTION_LABELS,
+  COLD_STOCK_DOCUMENT_TYPES,
+  COLD_UNIT_DEFAULT_RANGES,
+  COLD_UNIT_KINDS,
+  COLD_UNIT_KIND_LABELS,
+  COLD_UNIT_STATES,
+  MAX_TEMPERATURE_DECI,
+  MIN_TEMPERATURE_DECI,
+  TEMPERATURE_SOURCES,
+  breachMarginDeci,
+  dispatchRange,
+  formatTemperature,
+  temperatureBreach,
+} from "../constants/cold-chain";
 
 export const temperatureDeciSchema = z
   .int({ error: "Enter the temperature in tenths of a degree" })
   .min(MIN_TEMPERATURE_DECI, { error: "Below −40 °C — check the reading" })
   .max(MAX_TEMPERATURE_DECI, { error: "Above 60 °C — check the reading" });
 
-/** `-185` → "−18.5 °C". */
-export function formatTemperature(deci: number): string {
-  const sign = deci < 0 ? "−" : "";
-  const abs = Math.abs(deci);
-  return `${sign}${Math.trunc(abs / 10)}.${abs % 10} °C`;
-}
-
 export type TemperatureBreach = "too_warm" | "too_cold";
-
-/** Which side of the safe range a reading falls on, or null inside it (limits inclusive). */
-export function temperatureBreach(
-  readingDeci: number,
-  range: { readonly minDeci: number; readonly maxDeci: number },
-): TemperatureBreach | null {
-  if (readingDeci > range.maxDeci) return "too_warm";
-  if (readingDeci < range.minDeci) return "too_cold";
-  return null;
-}
-
-/** How far outside the range a reading is, in tenths of a degree (0 inside it). */
-export function breachMarginDeci(
-  readingDeci: number,
-  range: { readonly minDeci: number; readonly maxDeci: number },
-): number {
-  if (readingDeci > range.maxDeci) return readingDeci - range.maxDeci;
-  if (readingDeci < range.minDeci) return range.minDeci - readingDeci;
-  return 0;
-}
-
-// CLD-01: cold units -----------------------------------------------------------------------------
-
-export const COLD_UNIT_KINDS = [
-  "chiller",
-  "display_chiller",
-  "freezer",
-  "ice_cream_freezer",
-  "cold_room",
-  "cool_box",
-] as const;
 export type ColdUnitKind = (typeof COLD_UNIT_KINDS)[number];
-
-export const COLD_UNIT_KIND_LABELS: Readonly<Record<ColdUnitKind, string>> = {
-  chiller: "Chiller",
-  display_chiller: "Display chiller",
-  freezer: "Freezer",
-  ice_cream_freezer: "Ice-cream freezer",
-  cold_room: "Cold room",
-  cool_box: "Delivery cool box",
-};
-
-/** The usual safe range of each kind, offered when a unit is registered. */
-export const COLD_UNIT_DEFAULT_RANGES: Readonly<
-  Record<ColdUnitKind, { readonly minDeci: number; readonly maxDeci: number }>
-> = {
-  chiller: { minDeci: 0, maxDeci: 50 },
-  display_chiller: { minDeci: 0, maxDeci: 50 },
-  freezer: { minDeci: -250, maxDeci: -180 },
-  ice_cream_freezer: { minDeci: -300, maxDeci: -180 },
-  cold_room: { minDeci: 0, maxDeci: 40 },
-  cool_box: { minDeci: -20, maxDeci: 80 },
-};
 
 const unitSettings = {
   name: textSchema(80),
@@ -150,15 +119,6 @@ export const coldUnitListQuerySchema = listQuerySchema({
     active: z.enum(["true", "false", "all"]).default("true"),
   },
 });
-
-/** The unit's state now: in range, out of range, no reading for too long, or never read. */
-export const COLD_UNIT_STATES = [
-  "ok",
-  "out_of_range",
-  "overdue",
-  "no_readings",
-  "inactive",
-] as const;
 export type ColdUnitState = (typeof COLD_UNIT_STATES)[number];
 
 export interface ColdUnitDto {
@@ -186,10 +146,6 @@ export interface ColdUnitDto {
   readonly openDeviationCount: number;
   readonly createdAt: string;
 }
-
-// CLD-01: readings -------------------------------------------------------------------------------
-
-export const TEMPERATURE_SOURCES = ["manual", "sensor"] as const;
 export type TemperatureSource = (typeof TEMPERATURE_SOURCES)[number];
 
 /** A reading taken by hand (thermometer or the unit's display). */
@@ -274,45 +230,10 @@ export interface LogSheetDto {
   readonly gaps: readonly { readonly from: string; readonly to: string }[];
   readonly deviations: readonly ColdDeviationDto[];
 }
-
-// CLD-02: deviations -----------------------------------------------------------------------------
-
-export const COLD_DEVIATION_KINDS = ["too_warm", "too_cold", "missed_log"] as const;
 export type ColdDeviationKind = (typeof COLD_DEVIATION_KINDS)[number];
-
-export const COLD_DEVIATION_KIND_LABELS: Readonly<Record<ColdDeviationKind, string>> = {
-  too_warm: "Too warm",
-  too_cold: "Too cold",
-  missed_log: "Missed temperature log",
-};
-
-export const COLD_DEVIATION_STATUSES = ["open", "acknowledged", "resolved"] as const;
 export type ColdDeviationStatus = (typeof COLD_DEVIATION_STATUSES)[number];
-
-export const COLD_DEVIATION_SEVERITIES = ["minor", "critical"] as const;
 export type ColdDeviationSeverity = (typeof COLD_DEVIATION_SEVERITIES)[number];
-
-/** What was done with the goods in the unit. */
-export const COLD_PRODUCT_ACTIONS = [
-  "none_needed",
-  "moved_to_other_unit",
-  "sold_quickly",
-  "marked_down",
-  "returned_to_supplier",
-  "discarded",
-] as const;
 export type ColdProductAction = (typeof COLD_PRODUCT_ACTIONS)[number];
-
-export const COLD_PRODUCT_ACTION_LABELS: Readonly<Record<ColdProductAction, string>> = {
-  none_needed: "No product affected",
-  moved_to_other_unit: "Moved to another unit",
-  sold_quickly: "Checked and sold first",
-  marked_down: "Marked down",
-  returned_to_supplier: "Returned to the supplier",
-  discarded: "Discarded",
-};
-
-export const COLD_STOCK_DOCUMENT_TYPES = ["adjustment", "destruction"] as const;
 export type ColdStockDocumentType = (typeof COLD_STOCK_DOCUMENT_TYPES)[number];
 
 export const acknowledgeDeviationBodySchema = z.strictObject({
@@ -402,11 +323,6 @@ export interface ColdChainDashboardDto {
   /** Delivery checks in the last 24 hours and how many failed. */
   readonly dispatchChecks24h: { readonly total: number; readonly failed: number };
 }
-
-// CLD-03: dispatch cool-box checks ---------------------------------------------------------------
-
-/** The storage conditions that need a cool-box check before dispatch. */
-export const COLD_DISPATCH_CONDITIONS = ["chilled", "frozen"] as const;
 export type ColdDispatchCondition = (typeof COLD_DISPATCH_CONDITIONS)[number];
 
 export const dispatchCheckConfigSchema = z
@@ -424,16 +340,6 @@ export const dispatchCheckConfigSchema = z
     path: ["chilledMaxDeci"],
   });
 export type DispatchCheckConfig = z.infer<typeof dispatchCheckConfigSchema>;
-
-/** The safe range for a cool box carrying goods of a condition. */
-export function dispatchRange(
-  condition: ColdDispatchCondition,
-  config: DispatchCheckConfig,
-): { readonly minDeci: number; readonly maxDeci: number } {
-  return condition === "frozen"
-    ? { minDeci: MIN_TEMPERATURE_DECI, maxDeci: config.frozenMaxDeci }
-    : { minDeci: config.chilledMinDeci, maxDeci: config.chilledMaxDeci };
-}
 
 export const coldMonitoringConfigSchema = z.strictObject({
   /** A reading this far (tenths of a degree) outside the range makes the deviation critical. */

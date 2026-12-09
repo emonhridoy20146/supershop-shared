@@ -15,71 +15,28 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
-
-export const CONSUMER_CASE_AUTHORITIES = [
-  "dncrp",
-  "mobile_court",
-  "consumer_court",
-  "other",
-] as const;
+import {
+  CONSUMER_CASE_AUTHORITIES,
+  CONSUMER_CASE_OUTCOMES,
+  CONSUMER_CASE_STATUSES,
+  MANUAL_CONSUMER_CASE_EVENTS,
+  type CONSUMER_CASE_EVENT_KINDS,
+} from "../constants/consumer-cases";
+export {
+  CONSUMER_CASE_AUTHORITIES,
+  CONSUMER_CASE_AUTHORITY_LABELS,
+  CONSUMER_CASE_EVENT_KINDS,
+  CONSUMER_CASE_EVENT_LABELS,
+  CONSUMER_CASE_OUTCOMES,
+  CONSUMER_CASE_STATUSES,
+  CONSUMER_CASE_STATUS_LABELS,
+  MANUAL_CONSUMER_CASE_EVENTS,
+  OPEN_CONSUMER_CASE_STATUSES,
+} from "../constants/consumer-cases";
 export type ConsumerCaseAuthority = (typeof CONSUMER_CASE_AUTHORITIES)[number];
-export const CONSUMER_CASE_AUTHORITY_LABELS: Readonly<Record<ConsumerCaseAuthority, string>> = {
-  dncrp: "DNCRP (consumer rights directorate)",
-  mobile_court: "Mobile court",
-  consumer_court: "Court",
-  other: "Other authority",
-};
-
-export const CONSUMER_CASE_STATUSES = [
-  "received",
-  "responded",
-  "hearing",
-  "settled",
-  "penalised",
-  "dismissed",
-  "withdrawn",
-] as const;
 export type ConsumerCaseStatus = (typeof CONSUMER_CASE_STATUSES)[number];
-export const CONSUMER_CASE_STATUS_LABELS: Readonly<Record<ConsumerCaseStatus, string>> = {
-  received: "Notice received",
-  responded: "Reply sent",
-  hearing: "Hearing set",
-  settled: "Settled",
-  penalised: "Fined",
-  dismissed: "Dismissed",
-  withdrawn: "Withdrawn",
-};
-/** Outcomes that close a case. */
-export const CONSUMER_CASE_OUTCOMES = ["settled", "penalised", "dismissed", "withdrawn"] as const;
 export type ConsumerCaseOutcome = (typeof CONSUMER_CASE_OUTCOMES)[number];
-export const OPEN_CONSUMER_CASE_STATUSES = ["received", "responded", "hearing"] as const;
-
-export const CONSUMER_CASE_EVENT_KINDS = [
-  "received",
-  "response_submitted",
-  "hearing_scheduled",
-  "hearing_held",
-  "decision",
-  "payment",
-  "note",
-] as const;
 export type ConsumerCaseEventKind = (typeof CONSUMER_CASE_EVENT_KINDS)[number];
-export const CONSUMER_CASE_EVENT_LABELS: Readonly<Record<ConsumerCaseEventKind, string>> = {
-  received: "Notice received",
-  response_submitted: "Reply sent",
-  hearing_scheduled: "Hearing set",
-  hearing_held: "Hearing held",
-  decision: "Decision",
-  payment: "Paid",
-  note: "Note",
-};
-/** Events staff add by hand; decisions and payments have their own calls. */
-export const MANUAL_CONSUMER_CASE_EVENTS = [
-  "response_submitted",
-  "hearing_scheduled",
-  "hearing_held",
-  "note",
-] as const;
 
 const MAX_FILES = 10;
 const MAX_SECTIONS = 20;

@@ -8,44 +8,20 @@ import { z } from "zod";
 import type { SaleType } from "./catalog";
 import { idSchema, listQuerySchema, nullableTextSchema } from "./common";
 import type { BranchRefDto, SupplierRefDto, UserRefDto } from "./purchasing";
-
-export const ORDER_PROPOSAL_STATUSES = ["open", "converted", "cancelled"] as const;
+import {
+  ORDER_PROPOSAL_STATUSES,
+  type ORDER_PROPOSAL_DECISIONS,
+  type ORDER_PROPOSAL_EXCEPTIONS,
+} from "../constants/order-proposals";
+export {
+  ORDER_PROPOSAL_DECISIONS,
+  ORDER_PROPOSAL_EXCEPTIONS,
+  ORDER_PROPOSAL_EXCEPTION_LABELS,
+  ORDER_PROPOSAL_STATUSES,
+  ORDER_PROPOSAL_STATUS_LABELS,
+} from "../constants/order-proposals";
 export type OrderProposalStatus = (typeof ORDER_PROPOSAL_STATUSES)[number];
-export const ORDER_PROPOSAL_STATUS_LABELS: Record<OrderProposalStatus, string> = {
-  open: "Open",
-  converted: "Ordered",
-  cancelled: "Cancelled",
-};
-
-/** Why a line needs the buyer's eye. */
-export const ORDER_PROPOSAL_EXCEPTIONS = [
-  "out_of_stock",
-  "no_supplier",
-  "no_cost",
-  "no_sales_history",
-  "shelf_life_capped",
-  "high_waste",
-  "marked_down",
-  "large_order",
-  "forecast_gap",
-  "below_minimum_order",
-] as const;
 export type OrderProposalException = (typeof ORDER_PROPOSAL_EXCEPTIONS)[number];
-export const ORDER_PROPOSAL_EXCEPTION_LABELS: Record<OrderProposalException, string> = {
-  out_of_stock: "Out of stock",
-  no_supplier: "No supplier",
-  no_cost: "No known cost",
-  no_sales_history: "No sales history (ordered to the minimum)",
-  shelf_life_capped: "Cut to what sells within its shelf life",
-  high_waste: "High waste",
-  marked_down: "Marked down recently",
-  large_order: "Large order value",
-  forecast_gap: "Forecast and sales history disagree",
-  below_minimum_order: "Below the supplier's minimum order",
-};
-
-/** `auto`: no exception, accepted as proposed; `pending`: flagged and not yet decided. */
-export const ORDER_PROPOSAL_DECISIONS = ["auto", "pending", "accepted", "rejected"] as const;
 export type OrderProposalDecision = (typeof ORDER_PROPOSAL_DECISIONS)[number];
 
 const MAX_NOTE = 500;

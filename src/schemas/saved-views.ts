@@ -4,9 +4,8 @@
  */
 import { z } from "zod";
 import { idSchema, ifUnmodifiedSinceSchema, textSchema } from "./common";
-
-export const MAX_SAVED_VIEWS_PER_SCREEN = 50;
-export const MAX_SAVED_VIEW_CONFIG_BYTES = 16 * 1024;
+import { MAX_SAVED_VIEW_CONFIG_BYTES } from "../constants/saved-views";
+export { MAX_SAVED_VIEWS_PER_SCREEN, MAX_SAVED_VIEW_CONFIG_BYTES } from "../constants/saved-views";
 
 /** The screen a view belongs to, e.g. `products`, `purchase-orders`, `stock`. */
 export const savedViewScreenSchema = z

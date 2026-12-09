@@ -18,22 +18,19 @@ import {
 } from "./common";
 import type { ReceiptLinkDto } from "./sales";
 import { emailSchema } from "./credentials";
-
-// Rounding ledger (POS-27) -------------------------------------------------------------------
-
-export const ROUNDING_ENTRY_KINDS = [
-  "sale_rounding",
-  "return_rounding",
-  "change_to_wallet",
-  "change_to_points",
-] as const;
+import {
+  E_RECEIPT_CHANNELS,
+  ROUNDING_ENTRY_KINDS,
+  type RECEIPT_CAPTURE_STATUSES,
+} from "../constants/e-receipts";
+export {
+  E_RECEIPT_CHANNELS,
+  E_RECEIPT_CHANNEL_LABELS,
+  RECEIPT_CAPTURE_STATUSES,
+  ROUNDING_ENTRY_KINDS,
+  ROUNDING_ENTRY_KIND_LABELS,
+} from "../constants/e-receipts";
 export type RoundingEntryKind = (typeof ROUNDING_ENTRY_KINDS)[number];
-export const ROUNDING_ENTRY_KIND_LABELS: Readonly<Record<RoundingEntryKind, string>> = {
-  sale_rounding: "Cash rounding on a sale",
-  return_rounding: "Cash rounding on a return",
-  change_to_wallet: "Change kept in the wallet",
-  change_to_points: "Change kept as points",
-};
 
 export const roundingLedgerQuerySchema = listQuerySchema({
   sort: ["createdAt"],
@@ -68,16 +65,7 @@ export interface RoundingSummaryDto {
   readonly amountPaisa: number;
   readonly points: number;
 }
-
-// E-receipts (POS-33) ------------------------------------------------------------------------
-
-export const E_RECEIPT_CHANNELS = ["whatsapp", "email", "sms"] as const;
 export type EReceiptChannel = (typeof E_RECEIPT_CHANNELS)[number];
-export const E_RECEIPT_CHANNEL_LABELS: Readonly<Record<EReceiptChannel, string>> = {
-  whatsapp: "WhatsApp",
-  email: "E-mail",
-  sms: "SMS",
-};
 
 const channelListSchema = z
   .array(z.enum(E_RECEIPT_CHANNELS))
@@ -107,8 +95,6 @@ export interface EReceiptDto {
     readonly status: string;
   }[];
 }
-
-export const RECEIPT_CAPTURE_STATUSES = ["open", "captured", "used", "expired"] as const;
 export type ReceiptCaptureStatus = (typeof RECEIPT_CAPTURE_STATUSES)[number];
 
 export const createReceiptCaptureBodySchema = z.strictObject({ id: idSchema });

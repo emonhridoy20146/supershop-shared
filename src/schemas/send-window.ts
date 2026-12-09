@@ -7,15 +7,18 @@
 import { z } from "zod";
 import { bdPhoneSchema, idSchema, listQuerySchema, textSchema } from "./common";
 import { timeOfDaySchema } from "./promotions";
-
-/** The requirement allows one promotional message a customer a day; not a setting. */
-export const PROMO_MESSAGES_PER_DAY = 1;
-
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 1440;
-const MS_PER_MINUTE = 60_000;
-/** Asia/Dhaka is UTC+06:00 all year (`BUSINESS_UTC_OFFSET`, "+06:00"). */
-const DHAKA_OFFSET_MINUTES = 360;
+import { DO_NOT_CALL_IMPORT_MAX, DO_NOT_CALL_SOURCES } from "../constants/send-window";
+export {
+  DEFAULT_PROMO_SEND_WINDOW,
+  DO_NOT_CALL_IMPORT_MAX,
+  DO_NOT_CALL_SOURCES,
+  DO_NOT_CALL_SOURCE_LABELS,
+  PROMO_MESSAGES_PER_DAY,
+  dhakaMinuteOf,
+  isInSendWindow,
+  minutesOfDay,
+  nextSendWindowStart,
+} from "../constants/send-window";
 
 export const sendWindowSchema = z
   /** `to` may be "24:00": open until midnight. */
@@ -25,50 +28,11 @@ export const sendWindowSchema = z
     path: ["to"],
   });
 export type SendWindow = z.output<typeof sendWindowSchema>;
-export const DEFAULT_PROMO_SEND_WINDOW: SendWindow = { from: "09:00", to: "20:00" };
-
-/** Minutes since midnight of an `HH:MM` time. */
-export function minutesOfDay(time: string): number {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return hours * MINUTES_PER_HOUR + minutes;
-}
-
-/** Minutes since midnight in Asia/Dhaka at an instant. */
-export function dhakaMinuteOf(instant: Date): number {
-  const utc = instant.getUTCHours() * MINUTES_PER_HOUR + instant.getUTCMinutes();
-  return (utc + DHAKA_OFFSET_MINUTES) % MINUTES_PER_DAY;
-}
-
-/** From the window's opening (inclusive) to its close (exclusive). */
-export function isInSendWindow(instant: Date, window: SendWindow): boolean {
-  const minute = dhakaMinuteOf(instant);
-  return minute >= minutesOfDay(window.from) && minute < minutesOfDay(window.to);
-}
-
-/** `instant` itself inside the window, else when the window next opens (to the minute). */
-export function nextSendWindowStart(instant: Date, window: SendWindow): Date {
-  if (isInSendWindow(instant, window)) return instant;
-  const minute = dhakaMinuteOf(instant);
-  const opens = minutesOfDay(window.from);
-  const wait = minute < opens ? opens - minute : MINUTES_PER_DAY - minute + opens;
-  const startOfMinute = instant.getTime() - (instant.getTime() % MS_PER_MINUTE);
-  return new Date(startOfMinute + wait * MS_PER_MINUTE);
-}
-
-/** Who put a number on the list. */
-export const DO_NOT_CALL_SOURCES = ["customer", "staff", "registry"] as const;
 export type DoNotCallSource = (typeof DO_NOT_CALL_SOURCES)[number];
-export const DO_NOT_CALL_SOURCE_LABELS: Readonly<Record<DoNotCallSource, string>> = {
-  customer: "The customer asked",
-  staff: "Added by staff",
-  registry: "National do-not-call registry",
-};
 
 const REASON_MAX = 300;
 /** As typed or pasted, before it is read as a mobile number. */
 const PHONE_INPUT_MAX = 20;
-/** Numbers one import may carry. */
-export const DO_NOT_CALL_IMPORT_MAX = 5000;
 
 export const addDoNotCallBodySchema = z.strictObject({
   /** The entry's id: also the idempotency key. */

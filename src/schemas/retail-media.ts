@@ -390,12 +390,15 @@ export const adPerformanceQuerySchema = z
 export interface AdPerformanceDayDto {
   readonly date: string;
   readonly units: number;
+  /** Sponsored views served again to the same visitor within the window: not counted. */
+  readonly excluded: number;
   readonly clicks: number;
 }
 
 export interface AdPerformanceBranchDto {
   readonly branch: BranchRefDto;
   readonly units: number;
+  readonly excluded: number;
   readonly clicks: number;
 }
 
@@ -411,6 +414,11 @@ export interface AdPerformanceDto {
   readonly delivered: number;
   /** The same from the start of the booking up to today. */
   readonly deliveredToDate: number;
+  /**
+   * Sponsored products (D-227): views in the period served again to the same visitor within
+   * `online.sponsoredViewDedupMinutes`, logged but neither counted nor billed (0 for display).
+   */
+  readonly excluded: number;
   readonly guaranteedUnits: number | null;
   /** Delivered to date as a share of the promise, in basis points (null: nothing promised). */
   readonly guaranteeBp: number | null;

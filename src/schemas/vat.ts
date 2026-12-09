@@ -62,8 +62,19 @@ export const salesRegisterQuerySchema = listQuerySchema({
 }).refine(isOrderedDateRange, ORDERED_RANGE_ERROR);
 
 /** One rate of one document: an invoice (positive) or a return against it (negative). */
+/** The document a sales-register row comes from, so screens link to the right page. */
+export const SALES_REGISTER_DOCUMENT_TYPES = [
+  "sale",
+  "sale_return",
+  "transfer",
+  "ad_bill",
+] as const;
+export type SalesRegisterDocumentType = (typeof SALES_REGISTER_DOCUMENT_TYPES)[number];
+
 export interface SalesRegisterRowDto {
   readonly kind: "sale" | "return";
+  /** `ad_bill` rows of kind `return` are cancelled ad bills (D-225). */
+  readonly documentType: SalesRegisterDocumentType;
   readonly documentId: string;
   readonly documentNumber: string;
   readonly originalInvoiceNo: string | null;

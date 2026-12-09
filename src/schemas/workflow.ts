@@ -425,6 +425,7 @@ export const DOC_REF_TYPES = [
   "supplier",
   "product",
   "task",
+  "shelf_capture",
 ] as const;
 export type DocRefType = (typeof DOC_REF_TYPES)[number];
 
@@ -460,6 +461,7 @@ export const DOC_REF_TYPE_LABELS: Readonly<Record<DocRefType, string>> = {
   supplier: "Supplier",
   product: "Product",
   task: "Task",
+  shelf_capture: "Shelf camera capture",
 };
 
 /** The permission that reads each document (and so its comments and activity). */
@@ -495,6 +497,7 @@ export const DOC_REF_VIEW_PERMISSIONS: Readonly<Record<DocRefType, Permission>> 
   supplier: "supplier.view",
   product: "product.view",
   task: "task.view",
+  shelf_capture: "shelf_camera.view",
 };
 
 export const documentRefSchema = z.strictObject({

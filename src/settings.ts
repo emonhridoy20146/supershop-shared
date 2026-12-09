@@ -1788,6 +1788,15 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(10),
     defaultValue: 2,
   }),
+  "online.sponsoredViewDedupMinutes": define({
+    label: "Count a sponsored view once per visitor within (minutes)",
+    description:
+      "A sponsored product served again to the same visitor (the signed-in customer, else the network address) within this many minutes is logged but not counted or billed; the proof of play shows these as excluded views (ADS-02, D-227).",
+    group: "online",
+    branchOverride: false,
+    schema: z.int().min(1).max(1440),
+    defaultValue: 60,
+  }),
   "assistant.enabled": define({
     label: "Staff AI assistant",
     description:

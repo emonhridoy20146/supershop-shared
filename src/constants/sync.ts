@@ -111,6 +111,12 @@ export type OfflineApprovalMethod = (typeof OFFLINE_APPROVAL_METHODS)[number];
 
 /** docs/08 §5: at most this many documents in one push. */
 export const SYNC_PUSH_MAX_DOCUMENTS = 50;
+/**
+ * Largest unsent export file the back office uploads (`POST /desktop-terminals/exports`). A signed
+ * export cannot be split. Three offline days of a busy counter are about 4 MB; the bound stays
+ * under the 25 MB the production proxy accepts (`api/ops/deploy/Caddyfile`).
+ */
+export const SYNC_EXPORT_MAX_BYTES = 24 * 1024 * 1024;
 /** docs/08 §4: the default and the largest page of the change feed. */
 export const SYNC_PAGE_DEFAULT = 1000;
 export const SYNC_PAGE_MAX = 1000;

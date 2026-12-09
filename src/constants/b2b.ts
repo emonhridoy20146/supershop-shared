@@ -122,3 +122,6 @@ export const QUOTE_ACTIONS = [
 ] as const;
 
 export const SALES_ORDER_ACTIONS = ["confirm", "close", "cancel"] as const;
+
+/** Longest order sheet a business buyer may paste or upload on the portal, in characters. */
+export const PORTAL_SHEET_MAX_CHARS = 200_000;

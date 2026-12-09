@@ -23,6 +23,7 @@ import {
   BUSINESS_CUSTOMER_STATUSES,
   BUYER_ROLES,
   CHALLAN_STATUSES,
+  PORTAL_SHEET_MAX_CHARS,
   QUOTE_STATUSES,
   SALES_ORDER_STATUSES,
   VISIT_OUTCOMES,
@@ -47,6 +48,7 @@ export {
   SALES_ORDER_STATUS_LABELS,
   VISIT_OUTCOMES,
   VISIT_OUTCOME_LABELS,
+  PORTAL_SHEET_MAX_CHARS,
 } from "../constants/b2b";
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 export type SalesOrderStatus = (typeof SALES_ORDER_STATUSES)[number];
@@ -594,7 +596,9 @@ export const portalOrderBodySchema = z.strictObject({
 });
 
 /** B2B-03: an order sheet as CSV text (`sku,qty` per line; a header row is skipped). */
-export const portalSheetBodySchema = z.strictObject({ csv: z.string().min(1).max(200_000) });
+export const portalSheetBodySchema = z.strictObject({
+  csv: z.string().min(1).max(PORTAL_SHEET_MAX_CHARS),
+});
 
 export interface PortalSheetResultDto {
   readonly lines: readonly {

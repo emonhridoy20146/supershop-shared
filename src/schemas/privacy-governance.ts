@@ -4,6 +4,7 @@
  * breach workflow with its deadline to tell the authority.
  */
 import { z } from "zod";
+import type { PERSONAL_DATA_PROTECTIONS } from "../constants/privacy-governance";
 import {
   BREACH_NOTICE_METHODS,
   BREACH_REFERENCE_MAX,
@@ -52,6 +53,8 @@ export {
   LAWFUL_BASIS_LABELS,
   PERSONAL_DATA_CLASS_LABELS,
   PERSONAL_DATA_CLASSES,
+  PERSONAL_DATA_PROTECTION_LABELS,
+  PERSONAL_DATA_PROTECTIONS,
   PROCESSING_NAME_MAX,
   PROCESSING_RECIPIENT_MAX,
   PROCESSING_RECIPIENTS_MAX,
@@ -61,6 +64,7 @@ export {
 
 export type PersonalDataClass = (typeof PERSONAL_DATA_CLASSES)[number];
 export type DataSubjectKind = (typeof DATA_SUBJECT_KINDS)[number];
+export type PersonalDataProtection = (typeof PERSONAL_DATA_PROTECTIONS)[number];
 export type LawfulBasis = (typeof LAWFUL_BASES)[number];
 export type BreachRisk = (typeof BREACH_RISKS)[number];
 export type BreachStatus = (typeof BREACH_STATUSES)[number];
@@ -248,6 +252,11 @@ export interface PersonalDataFieldDto {
   readonly onErase: "blank" | "null" | "replace" | "keep";
   readonly keepReason: string | null;
   readonly readPermission: string | null;
+  /**
+   * CUS-12 (D-244): `sealed` — encrypted at rest and opened only by the API; `search_index` — a
+   * keyed hash that finds a sealed value and cannot be read back; `plain` — stored as written.
+   */
+  readonly protection: PersonalDataProtection;
 }
 
 /* ---------- CUS-09 data subject requests, CUS-10 erasure ---------- */

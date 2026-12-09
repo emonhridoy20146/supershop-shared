@@ -12,6 +12,7 @@ import type {
   IdentityCheckMethod,
   LawfulBasis,
   PersonalDataClass,
+  PersonalDataProtection,
   DataSubjectKind,
 } from "../schemas/privacy-governance";
 
@@ -32,6 +33,15 @@ export const PERSONAL_DATA_CLASS_LABELS: Readonly<Record<PersonalDataClass, stri
   financial: "Financial (bank and wallet details, credit)",
   behavioural: "Behaviour (purchases, visits, preferences)",
   sensitive: "Sensitive (health, prescriptions, complaints)",
+};
+
+/** CUS-12 (D-244): how a personal-data column is kept at rest. */
+export const PERSONAL_DATA_PROTECTIONS = ["sealed", "search_index", "plain"] as const;
+
+export const PERSONAL_DATA_PROTECTION_LABELS: Readonly<Record<PersonalDataProtection, string>> = {
+  sealed: "Encrypted at rest",
+  search_index: "Search index (keyed hash, cannot be read back)",
+  plain: "Stored as written",
 };
 
 /** Whose data an activity processes. */

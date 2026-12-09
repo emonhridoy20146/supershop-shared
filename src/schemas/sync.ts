@@ -340,17 +340,30 @@ export const syncDocumentSchema = z.discriminatedUnion("docType", [
   z.strictObject({
     ...documentBase,
     docType: z.literal("sale"),
-    payload: z.strictObject({ invoiceNo: invoiceNoSchema, body: createSaleBodySchema }),
+    payload: z.strictObject({
+      invoiceNo: invoiceNoSchema,
+      /** The counter's shift the bill was sold in (its cashier may have had another open). */
+      shiftId: idSchema.optional(),
+      body: createSaleBodySchema,
+    }),
   }),
   z.strictObject({
     ...documentBase,
     docType: z.literal("sale_return"),
-    payload: z.strictObject({ saleId: idSchema, body: createSaleReturnBodySchema }),
+    payload: z.strictObject({
+      saleId: idSchema,
+      shiftId: idSchema.optional(),
+      body: createSaleReturnBodySchema,
+    }),
   }),
   z.strictObject({
     ...documentBase,
     docType: z.literal("sale_void"),
-    payload: z.strictObject({ saleId: idSchema, body: voidSaleBodySchema }),
+    payload: z.strictObject({
+      saleId: idSchema,
+      shiftId: idSchema.optional(),
+      body: voidSaleBodySchema,
+    }),
   }),
   z.strictObject({
     ...documentBase,

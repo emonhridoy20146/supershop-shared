@@ -568,6 +568,17 @@ export interface GoodsReceiptDto extends GoodsReceiptListItemDto {
   readonly createdBy: UserRefDto | null;
   readonly postedBy: UserRefDto | null;
   readonly postedAt: string | null;
+  /** PUR-12: the receiving rules in force at the receipt's branch (no `settings.view` needed). */
+  readonly receivingRules: ReceivingRulesDto;
+}
+
+export interface ReceivingRulesDto {
+  /** `purchasing.labelCheckRequired`: every line's label must be checked before posting. */
+  readonly labelCheckRequired: boolean;
+  /** `purchasing.labelNonCompliance`: what posting does with a failed label. */
+  readonly onNonCompliance: "quarantine" | "block";
+  /** `purchasing.minDaysToExpiry`: goods expiring sooner after receipt are short-dated. */
+  readonly minDaysToExpiry: number;
 }
 
 export interface PurchaseReturnLineDto {

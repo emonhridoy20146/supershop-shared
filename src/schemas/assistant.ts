@@ -155,6 +155,20 @@ export const assistantConversationListQuerySchema = listQuerySchema({
   },
 });
 
+/**
+ * `GET /assistant/askers` (`assistant.review`, D-226 addendum): the staff who have assistant
+ * conversations, for the reviewer's staff picker without `user.view`. Id and name only.
+ */
+export const assistantAskerListQuerySchema = listQuerySchema({
+  sort: ["name"],
+  defaultSort: "name",
+});
+
+export interface AssistantAskerDto {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** Something an answer used: a document, a product, a task or a report query. */
 export interface AssistantSourceDto {
   /** `S1`, `S2` … as the answer cites it. */

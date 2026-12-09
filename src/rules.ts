@@ -521,6 +521,8 @@ export const BUSINESS_RULES = {
   COMPLIANCE_STATE: "COMPLIANCE_STATE",
   /** VAT-21: a legal hold stops this (erasure, release by its own placer, a released hold). */
   LEGAL_HOLD: "LEGAL_HOLD",
+  /** CUS-09…14 (D-243): a privacy step out of order, a notice the risk needs, a held erasure. */
+  PRIVACY: "PRIVACY",
   /** CLD: the unit, deviation or reading is not in the state this step needs (still out of range…). */
   COLD_CHAIN_STATE: "COLD_CHAIN_STATE",
   /** CLD-03: a delivery with chilled or frozen goods needs a passed cool-box check first. */

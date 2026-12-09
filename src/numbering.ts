@@ -73,6 +73,9 @@ export const DOCUMENT_TYPES = [
   "ad_booking",
   // ADS-02 (D-225): the tax invoice for an ad
   "ad_invoice",
+  // CUS-14 (D-243)
+  "breach_incident",
+  "data_request",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -119,6 +122,8 @@ export const DOCUMENT_TYPE_LABELS: Readonly<Record<DocumentType, string>> = {
   investor_settlement: "Investor store settlement",
   ad_booking: "Supplier ad booking",
   ad_invoice: "Ad tax invoice to a supplier",
+  breach_incident: "Personal-data breach",
+  data_request: "Data request from a customer",
   debit_note: "Debit note to a supplier",
   asn: "Advance shipping notice",
   consignment_settlement: "Consignment settlement",
@@ -173,6 +178,8 @@ export const DEFAULT_DOCUMENT_PREFIXES: Readonly<Record<DocumentType, string>> =
   investor_settlement: "INS",
   ad_booking: "ADB",
   ad_invoice: "ADI",
+  breach_incident: "BRC",
+  data_request: "DSR",
   debit_note: "DBN",
   asn: "ASN",
   consignment_settlement: "CSG",

@@ -695,6 +695,17 @@ export const PERMISSION_GROUPS = [
         sensitive: true,
         requires: ["legal_hold.view"],
       },
+      {
+        key: "privacy.view",
+        label: "View the processing register, breaches and data requests (CUS-09, CUS-14)",
+      },
+      {
+        key: "privacy.manage",
+        label: "Keep the processing register and handle breaches and data requests (CUS-09…14)",
+        sensitive: true,
+        requires: ["privacy.view"],
+      },
+      { key: "breach.report", label: "Report a suspected personal-data breach (CUS-14)" },
     ],
   },
   {
@@ -2382,6 +2393,7 @@ const PHASE7_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
 /** Phase-6 additions to the roles that existed before (task 6.1, D-129). */
 const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
   manager: [
+    "breach.report",
     "warehouse.view",
     "replenishment.request",
     "shipment.receive",
@@ -2406,6 +2418,7 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "pharmacy.view",
   ],
   area_manager: [
+    "breach.report",
     "warehouse.view",
     "replenishment.request",
     "shipment.receive",
@@ -2464,18 +2477,31 @@ const PHASE6_ADDITIONS: Partial<Record<Role, readonly Permission[]>> = {
     "compliance.manage",
     "production.view",
   ],
-  vat_officer: ["withholding.view", "compliance.view", "legal_hold.view"],
+  vat_officer: ["withholding.view", "compliance.view", "legal_hold.view", "breach.report"],
   compliance_officer: [
     "employee.view",
     "compliance.view",
     "cold_chain.view",
     "pharmacy.view",
     "legal_hold.view",
+    "privacy.view",
+    "breach.report",
   ],
-  supervisor: ["cold_chain.view", "cold_chain.log"],
+  supervisor: ["cold_chain.view", "cold_chain.log", "breach.report"],
   warehouse: ["cold_chain.view", "cold_chain.log"],
-  auditor: ["cold_chain.view", "production.view", "pharmacy.view", "legal_hold.view"],
+  auditor: [
+    "cold_chain.view",
+    "production.view",
+    "pharmacy.view",
+    "legal_hold.view",
+    "privacy.view",
+  ],
   category_manager: ["production.view", "production.manage"],
+  cashier: ["breach.report"],
+  hr: ["breach.report"],
+  support: ["breach.report"],
+  call_centre_agent: ["breach.report"],
+  system_admin: ["breach.report"],
 };
 
 /**

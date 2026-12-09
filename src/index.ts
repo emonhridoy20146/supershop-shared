@@ -215,3 +215,5 @@ export * from "./schemas/system";
 export * from "./constants/system";
 export * from "./schemas/legal-holds";
 export * from "./constants/legal-holds";
+export * from "./schemas/privacy-governance";
+export * from "./constants/privacy-governance";

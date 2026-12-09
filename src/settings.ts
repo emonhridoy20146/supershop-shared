@@ -1884,6 +1884,33 @@ export const SETTING_DEFINITIONS = {
       archiveAfterMonths: 24,
     },
   }),
+  "security.breachAuthorityHours": define({
+    label: "Hours to tell the authority about a breach",
+    description:
+      "CUS-14 (D-243): the deadline, counted from when a breach was found, to tell the data protection authority about a medium or high risk breach. At most 72 hours.",
+    group: "security",
+    branchOverride: false,
+    schema: z.int().min(1).max(72),
+    defaultValue: 72,
+  }),
+  "security.inactiveCustomerErasureYears": define({
+    label: "Erase customers inactive for (years)",
+    description:
+      "CUS-10 (D-243): a customer with no purchase, order or payment for this many years is erased by the nightly retention job, unless a legal hold, a balance or an open order stops it. Their sales stay, without the name and contact details. Empty turns automatic erasure off.",
+    group: "security",
+    branchOverride: false,
+    schema: z.int().min(2).max(20).nullable(),
+    defaultValue: 6,
+  }),
+  "security.privacyRequestDays": define({
+    label: "Days to answer a data request",
+    description:
+      "CUS-09 (D-243): a customer's request for a copy, correction or erasure of their data, or to stop marketing, is due this many days after it is received. At most 30.",
+    group: "security",
+    branchOverride: false,
+    schema: z.int().min(1).max(30),
+    defaultValue: 30,
+  }),
   "security.legalHoldTwoPersonRelease": define({
     label: "A legal hold is released by someone else",
     description:

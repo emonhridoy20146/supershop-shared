@@ -619,6 +619,8 @@ export const BUSINESS_RULES = {
   NOTHING_DUE: "NOTHING_DUE",
   /** CRD-08: the customer has no mobile number to text. */
   CUSTOMER_NO_PHONE: "CUSTOMER_NO_PHONE",
+  /** ADM-03: a table has more rows than one spreadsheet sheet holds; export it as CSV. */
+  EXPORT_TOO_LARGE: "EXPORT_TOO_LARGE",
   /** AIA-01: the assistant is switched off, or the server has no AI provider. */
   ASSISTANT_UNAVAILABLE: "ASSISTANT_UNAVAILABLE",
   /** AIA-01: the asker used today's questions (`assistant.dailyQuestionsPerUser`). */

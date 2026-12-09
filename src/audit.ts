@@ -726,6 +726,7 @@ export const AUDIT_ACTIONS = {
   "import.committed": "Imported data",
   "import.discarded": "Discarded an import",
   "data.exported": "Exported data",
+  "system.backup_recorded": "Recorded a backup or restore test",
   "audit.verified": "Verified the audit log",
   "system.seeded": "Seeded base data",
 } as const;
@@ -893,6 +894,7 @@ export const AUDIT_ENTITY_TYPES = {
   export: "Export",
   audit_log: "Audit log",
   system: "System",
+  backup_run: "Backup run",
   consent: "Consent",
   whatsapp_template: "WhatsApp template",
   message: "Message",

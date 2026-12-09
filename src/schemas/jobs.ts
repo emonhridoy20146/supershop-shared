@@ -12,6 +12,7 @@ export const JOB_NAMES = [
   "partition-maintenance",
   "audit-verification",
   "integrity-check",
+  "system-health-watch",
   "credit-overdue",
   "points-expiry",
   "recurring-expenses",

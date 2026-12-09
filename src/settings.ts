@@ -1824,6 +1824,27 @@ export const SETTING_DEFINITIONS = {
       .refine((roles) => new Set(roles).size === roles.length, { error: "List each role once" }),
     defaultValue: ["owner", "manager", "area_manager", "system_admin"],
   }),
+  "security.healthThresholds": define({
+    label: "System health warnings",
+    description:
+      "ADM-05 (D-229): when the system health page warns, and the owner is alerted: a till not seen for this many minutes is offline; a desktop till not synced for this many minutes is behind; no successful backup for this many hours, no restore test for this many days, or no background job run for this many minutes is a problem.",
+    group: "security",
+    branchOverride: false,
+    schema: z.strictObject({
+      terminalOfflineMinutes: z.int().min(1).max(1440),
+      syncStaleMinutes: z.int().min(5).max(10080),
+      backupMaxAgeHours: z.int().min(1).max(168),
+      restoreTestMaxAgeDays: z.int().min(1).max(365),
+      workerSilentMinutes: z.int().min(2).max(1440),
+    }),
+    defaultValue: {
+      terminalOfflineMinutes: 10,
+      syncStaleMinutes: 60,
+      backupMaxAgeHours: 26,
+      restoreTestMaxAgeDays: 35,
+      workerSilentMinutes: 10,
+    },
+  }),
   "security.trustedDeviceDays": define({
     label: "Remember a confirmed device for (days)",
     description:

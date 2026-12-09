@@ -13,7 +13,9 @@ import {
   SYNC_PAGE_DEFAULT,
   SYNC_PAGE_MAX,
   SYNC_PUSH_MAX_DOCUMENTS,
+  STORED_VALUE_HOLD_METHODS,
   type OfflineApprovalMethod,
+  type StoredValueHoldMethod,
   type SyncDocumentType,
   type SyncFlagKind,
   type SyncFlagStatus,
@@ -39,8 +41,10 @@ import {
   instantSchema,
   listQuerySchema,
   nullableTextSchema,
+  positivePaisaSchema,
   textSchema,
 } from "./common";
+import { giftCardCodeSchema } from "./stored-value";
 import { createCustomerBodySchema, createCustomerPaymentBodySchema } from "./customers";
 import { guardianSchema } from "./privacy";
 import {
@@ -298,6 +302,54 @@ export const invoiceNoSchema = z
   .string()
   .regex(/^[A-Z0-9]{1,12}(?:-[A-Z0-9]{1,12}){1,5}$/, { error: "Not an invoice number" });
 
+// D-254: gift card and wallet holds of a desktop counter ---------------------------------------
+
+/**
+ * `POST /sync/holds`: while online, the counter takes the amount a gift card or the customer's
+ * wallet pays off its spendable balance before the sale commits. The sale then names the hold.
+ */
+export const storedValueHoldBodySchema = z
+  .strictObject({
+    /** Made by the counter: a retry with the same id is the same hold. */
+    id: idSchema,
+    /** The sale the counter will write with this hold. */
+    saleId: idSchema,
+    cashierId: idSchema,
+    method: z.enum(STORED_VALUE_HOLD_METHODS),
+    /** The card's 16-digit number (gift cards); the counter never keeps it. */
+    giftCardCode: giftCardCodeSchema.nullable().default(null),
+    /** The customer whose wallet pays (store credit). */
+    customerId: idSchema.nullable().default(null),
+    amountPaisa: positivePaisaSchema,
+  })
+  .refine(
+    (body) =>
+      body.method === "gift_card"
+        ? body.giftCardCode !== null && body.customerId === null
+        : body.customerId !== null && body.giftCardCode === null,
+    { error: "A gift card hold names the card; a wallet hold names the customer" },
+  );
+export type StoredValueHoldBody = z.input<typeof storedValueHoldBodySchema>;
+
+export interface StoredValueHoldDto {
+  readonly id: string;
+  readonly method: StoredValueHoldMethod;
+  readonly amountPaisa: number;
+  /** What the receipt shows: the masked card (`•••• 1234`) or "Wallet". */
+  readonly reference: string;
+  /** What is left to spend once this hold is taken. */
+  readonly availableAfterPaisa: number;
+}
+
+/** `POST /sync/gift-cards/balance`: the counter checks a card before it takes a hold. */
+export const syncGiftCardBalanceBodySchema = z.strictObject({ code: giftCardCodeSchema });
+
+/** The sale's payment that a hold pays (the payment's index in `body.payments`). */
+export const saleHoldSchema = z.strictObject({
+  paymentIndex: z.int().min(0).max(49),
+  holdId: idSchema,
+});
+
 const documentBase = {
   id: idSchema,
   /** When it happened, on the server's clock (the counter's clock corrected by its offset). */
@@ -345,6 +397,8 @@ export const syncDocumentSchema = z.discriminatedUnion("docType", [
       /** The counter's shift the bill was sold in (its cashier may have had another open). */
       shiftId: idSchema.optional(),
       body: createSaleBodySchema,
+      /** D-254: the gift card and wallet payments, each paid by a hold the counter took. */
+      holds: z.array(saleHoldSchema).max(50).optional(),
     }),
   }),
   z.strictObject({
@@ -379,6 +433,16 @@ export const syncDocumentSchema = z.discriminatedUnion("docType", [
     ...documentBase,
     docType: z.literal("shift_close"),
     payload: z.strictObject({ shiftId: idSchema, body: closeShiftBodySchema }),
+  }),
+  z.strictObject({
+    ...documentBase,
+    docType: z.literal("stored_value_release"),
+    /** D-254: a hold the counter took and did not use (the bill was changed or cancelled). */
+    payload: z.strictObject({
+      holdId: idSchema,
+      method: z.enum(STORED_VALUE_HOLD_METHODS),
+      amountPaisa: positivePaisaSchema,
+    }),
   }),
 ]);
 export type SyncDocument = z.input<typeof syncDocumentSchema>;

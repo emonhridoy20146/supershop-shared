@@ -16,6 +16,8 @@ export const SYNC_DOCUMENT_TYPES = [
   "customer_payment",
   "pos_events",
   "shift_close",
+  // D-254: a gift card or wallet hold the counter took and did not use
+  "stored_value_release",
 ] as const;
 export type SyncDocumentType = (typeof SYNC_DOCUMENT_TYPES)[number];
 
@@ -31,6 +33,7 @@ export const SYNC_DOCUMENT_TYPE_LABELS: Readonly<Record<SyncDocumentType, string
   customer_payment: "Credit payment",
   pos_events: "Removed lines and cancelled bills",
   shift_close: "Shift closed",
+  stored_value_release: "Gift card or wallet hold given back",
 };
 
 /** What the server answers for one pushed document (docs/08 §5). */
@@ -78,6 +81,7 @@ export const SYNC_FLAG_KINDS = [
   "late_upload",
   "customer_merged",
   "pharmacy",
+  "serial_mismatch",
   "rejected",
   "other",
 ] as const;
@@ -98,6 +102,7 @@ export const SYNC_FLAG_KIND_LABELS: Readonly<Record<SyncFlagKind, string>> = {
   late_upload: "Uploaded long after it was made",
   customer_merged: "Customer matched to an existing one",
   pharmacy: "Medicine rule",
+  serial_mismatch: "Serial missing or not in stock",
   rejected: "Refused by the server",
   other: "Other difference",
 };
@@ -108,6 +113,16 @@ export type SyncFlagStatus = (typeof SYNC_FLAG_STATUSES)[number];
 /** How an approval at an offline counter was given (AUTH-17: a supervisor card or the PIN). */
 export const OFFLINE_APPROVAL_METHODS = ["pin", "card"] as const;
 export type OfflineApprovalMethod = (typeof OFFLINE_APPROVAL_METHODS)[number];
+
+/**
+ * D-254: gift cards and the wallet need the server's balance, so a desktop counter takes a hold
+ * on the amount while it is online and the sale uses it. An unused hold stops counting after this.
+ */
+export const STORED_VALUE_HOLD_METHODS = ["gift_card", "store_credit"] as const;
+export type StoredValueHoldMethod = (typeof STORED_VALUE_HOLD_METHODS)[number];
+export const STORED_VALUE_HOLD_STATUSES = ["held", "used", "released"] as const;
+export type StoredValueHoldStatus = (typeof STORED_VALUE_HOLD_STATUSES)[number];
+export const STORED_VALUE_HOLD_HOURS = 24;
 
 /** docs/08 §5: at most this many documents in one push. */
 export const SYNC_PUSH_MAX_DOCUMENTS = 50;

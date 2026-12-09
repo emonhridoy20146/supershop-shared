@@ -7,7 +7,8 @@
  * branch. Keys are never renamed; add new ones in the task that needs them.
  */
 import { z } from "zod";
-import { ROLES } from "./roles";
+import { ROLES, type Role } from "./roles";
+import { SESSION_CLIENTS } from "./schemas/auth";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { COURIER_ALLOWABLE_REASONS } from "./schemas/catalog";
@@ -52,6 +53,23 @@ import {
 const MAX_REPAYMENT_MIN_PAISA = 10_000_000;
 /** A failed auto-debit is tried on at most this many later days of the month. */
 const MAX_AUTO_DEBIT_RETRIES = 10;
+/** D-232: limits of the back-office allow-list and of per-role session lifetimes. */
+const IP_ALLOWLIST_MAX = 100;
+const SESSION_IDLE_MIN = 5;
+const SESSION_ABSOLUTE_MIN = 60;
+/** Staff sessions: 12 hours idle, 7 days in all (docs/06 §2); a role may only shorten them. */
+const STAFF_IDLE_MAX = 720;
+const STAFF_ABSOLUTE_MAX = 10_080;
+const PRIVILEGED_IDLE_MINUTES = 240;
+const PRIVILEGED_ABSOLUTE_MINUTES = 4320;
+const PRIVILEGED_SESSION_ROLES = [
+  "owner",
+  "accountant",
+  "hr",
+  "auditor",
+  "system_admin",
+] as const satisfies readonly Role[];
+
 export type SettingGroup =
   | "sales"
   | "credit"
@@ -1865,6 +1883,50 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.boolean(),
     defaultValue: true,
+  }),
+  "security.backOfficeIpAllowList": define({
+    label: "Back-office network allow-list",
+    description:
+      "06 §12a (D-232): when on, staff may sign in and work only from these addresses or ranges (IPv4/IPv6, CIDR allowed) on the session types listed (default: the browser back office and web POS; desktop tills and the mobile app are tied to their devices). Saving a list that would shut out the network you are saving from is refused.",
+    group: "security",
+    branchOverride: false,
+    schema: z
+      .strictObject({
+        enabled: z.boolean(),
+        ranges: z
+          .array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))
+          .max(IP_ALLOWLIST_MAX),
+        clients: z.array(z.enum(SESSION_CLIENTS)).min(1).max(SESSION_CLIENTS.length),
+      })
+      .refine((value) => !value.enabled || value.ranges.length > 0, {
+        error: "Add at least one address or range",
+        path: ["ranges"],
+      }),
+    defaultValue: { enabled: false, ranges: [], clients: ["web"] },
+  }),
+  "security.roleSessionLifetimes": define({
+    label: "Shorter sign-in lifetimes for some roles",
+    description:
+      "06 §12a (D-232): a session of a user with any of these roles ends after this many idle minutes, or this many minutes after sign-in, whichever is sooner; with several, the shortest wins. Staff otherwise get 12 hours idle and 7 days in all. Applies to sessions opened after the change.",
+    group: "security",
+    branchOverride: false,
+    schema: z
+      .array(
+        z.strictObject({
+          role: z.enum(ROLES),
+          idleMinutes: z.int().min(SESSION_IDLE_MIN).max(STAFF_IDLE_MAX),
+          absoluteMinutes: z.int().min(SESSION_ABSOLUTE_MIN).max(STAFF_ABSOLUTE_MAX),
+        }),
+      )
+      .max(ROLES.length)
+      .refine((rows) => new Set(rows.map((row) => row.role)).size === rows.length, {
+        error: "Each role once",
+      }),
+    defaultValue: PRIVILEGED_SESSION_ROLES.map((role) => ({
+      role,
+      idleMinutes: PRIVILEGED_IDLE_MINUTES,
+      absoluteMinutes: PRIVILEGED_ABSOLUTE_MINUTES,
+    })),
   }),
   "security.trustedDeviceDays": define({
     label: "Remember a confirmed device for (days)",

@@ -480,6 +480,10 @@ export const BUSINESS_RULES = {
   TOTP_NOT_ON: "TOTP_NOT_ON",
   /** OPS-10: the authenticator code is wrong, expired or already used. */
   SECOND_FACTOR_CODE_INVALID: "SECOND_FACTOR_CODE_INVALID",
+  /** 06 §12a: this network is not on the back-office allow-list. */
+  IP_NOT_ALLOWED: "IP_NOT_ALLOWED",
+  /** 06 §12a: the allow-list would shut out the network it is being saved from. */
+  IP_ALLOWLIST_LOCKOUT: "IP_ALLOWLIST_LOCKOUT",
   /** PUR-12: a line's label is not checked, or is not compliant and posting is blocked. */
   LABEL_CHECK: "LABEL_CHECK",
   /** PUR-13: no benchmark price for this product at this centre today. */

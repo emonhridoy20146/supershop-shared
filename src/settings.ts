@@ -1827,7 +1827,7 @@ export const SETTING_DEFINITIONS = {
   "security.healthThresholds": define({
     label: "System health warnings",
     description:
-      "ADM-05 (D-229): when the system health page warns, and the owner is alerted: a till not seen for this many minutes is offline; a desktop till not synced for this many minutes is behind; no successful backup for this many hours, no restore test for this many days, or no background job run for this many minutes is a problem.",
+      "ADM-05 (D-230): when the system health page warns, and the owner is alerted: a till not seen for this many minutes is offline; a desktop till not synced for this many minutes is behind; no successful backup for this many hours, no restore test for this many days, or no background job run for this many minutes is a problem.",
     group: "security",
     branchOverride: false,
     schema: z.strictObject({

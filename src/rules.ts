@@ -470,6 +470,16 @@ export const BUSINESS_RULES = {
   INTERCOMPANY_SETTLEMENT: "INTERCOMPANY_SETTLEMENT",
   /** AUTH-13: a supplier-portal account needs a mobile number for the sign-in code. */
   SECOND_STEP_UNAVAILABLE: "SECOND_STEP_UNAVAILABLE",
+  /** OPS-10: a role of the account requires the authenticator; set it up to continue. */
+  TOTP_ENROLMENT_REQUIRED: "TOTP_ENROLMENT_REQUIRED",
+  /** OPS-10: the authenticator cannot be switched off while a role requires it. */
+  TOTP_REQUIRED: "TOTP_REQUIRED",
+  /** OPS-10: the authenticator is already set up (switch it off first to change it). */
+  TOTP_ALREADY_ON: "TOTP_ALREADY_ON",
+  /** OPS-10: the step needs the authenticator to be set up. */
+  TOTP_NOT_ON: "TOTP_NOT_ON",
+  /** OPS-10: the authenticator code is wrong, expired or already used. */
+  SECOND_FACTOR_CODE_INVALID: "SECOND_FACTOR_CODE_INVALID",
   /** PUR-12: a line's label is not checked, or is not compliant and posting is blocked. */
   LABEL_CHECK: "LABEL_CHECK",
   /** PUR-13: no benchmark price for this product at this centre today. */

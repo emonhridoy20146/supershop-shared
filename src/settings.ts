@@ -1845,6 +1845,27 @@ export const SETTING_DEFINITIONS = {
       workerSilentMinutes: 10,
     },
   }),
+  "security.totpRequiredRoles": define({
+    label: "Roles that must use an authenticator app",
+    description:
+      "OPS-10 (D-231): staff with any of these roles confirm sign-in with an authenticator app (TOTP) or a recovery code. Until it is set up, a sign-in can only set it up.",
+    group: "security",
+    branchOverride: false,
+    schema: z
+      .array(z.enum(ROLES))
+      .max(ROLES.length)
+      .refine((roles) => new Set(roles).size === roles.length, { error: "Each role once" }),
+    defaultValue: ["owner", "manager", "accountant", "hr", "auditor"],
+  }),
+  "security.smsSecondFactorFallback": define({
+    label: "Allow the SMS code instead of the authenticator",
+    description:
+      "OPS-10: when the authenticator app is not at hand, staff may ask for the sign-in code by SMS to their own mobile. Off: only the app or a recovery code.",
+    group: "security",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+  }),
   "security.trustedDeviceDays": define({
     label: "Remember a confirmed device for (days)",
     description:

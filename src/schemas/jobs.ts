@@ -92,6 +92,11 @@ export interface JobRunDto {
   readonly finishedAt: string | null;
   /** What the run did (counts) or why it failed. */
   readonly detail: Readonly<Record<string, unknown>> | null;
+  /**
+   * OPS-02 (D-233): the id on every log line and error report of this run; for a manual run, the
+   * id of the request that queued it. Null for runs before migration 0169.
+   */
+  readonly correlationId: string | null;
 }
 
 export const jobRunListQuerySchema = listQuerySchema({

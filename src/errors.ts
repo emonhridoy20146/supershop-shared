@@ -13,6 +13,8 @@ export const ERROR_CODES = [
   "BUSINESS_RULE",
   "UPGRADE_REQUIRED",
   "INTERNAL",
+  /** OPS-02 (D-233): a dependency (the database) is not answering; try again shortly. */
+  "UNAVAILABLE",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -26,6 +28,7 @@ export const ERROR_HTTP_STATUS: Readonly<Record<ErrorCode, number>> = {
   UPGRADE_REQUIRED: 426,
   RATE_LIMITED: 429,
   INTERNAL: 500,
+  UNAVAILABLE: 503,
 };
 
 export function isErrorCode(value: unknown): value is ErrorCode {

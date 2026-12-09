@@ -285,6 +285,14 @@ export const BUSINESS_RULES = {
   OFFLINE_OUTSIDE_SHIFT: "OFFLINE_OUTSIDE_SHIFT",
   /** POS-28, docs/07 §8.8: offline credit above the offline cap (no override). */
   OFFLINE_CREDIT_CAP: "OFFLINE_CREDIT_CAP",
+  /** docs/08 §3 (D-252): a desktop counter's invoice number is not from its own series. */
+  INVOICE_NUMBER_INVALID: "INVOICE_NUMBER_INVALID",
+  /** docs/08 §2: the registration code is wrong, used or older than 15 minutes. */
+  REGISTRATION_CODE_INVALID: "REGISTRATION_CODE_INVALID",
+  /** docs/08 §7: the counter still has unsent documents (export them first, or force). */
+  TERMINAL_HAS_UNSENT: "TERMINAL_HAS_UNSENT",
+  /** DSK-03: registration codes are only for desktop counters. */
+  TERMINAL_NOT_DESKTOP: "TERMINAL_NOT_DESKTOP",
   /** ACC-01: a posting names a ledger account that was switched off. */
   ACCOUNT_INACTIVE: "ACCOUNT_INACTIVE",
   /** ACC-01: system accounts stay active; a parent must be of the same type. */

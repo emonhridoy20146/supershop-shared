@@ -776,6 +776,24 @@ export const SETTING_DEFINITIONS = {
     schema: z.int().min(0).max(100_000_000),
     defaultValue: 200_000,
   }),
+  "pos.desktopMinAppVersion": define({
+    label: "Desktop POS minimum version",
+    description:
+      "Desktop counters older than this (major.minor.patch) stop selling until they update (DSK-07). Empty: any version.",
+    group: "pos",
+    branchOverride: false,
+    schema: z.union([z.literal(""), z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,6}$/)]),
+    defaultValue: "",
+  }),
+  "pos.desktopIdleLockMinutes": define({
+    label: "Desktop POS locks after (minutes idle)",
+    description:
+      "The desktop counter locks itself after this many idle minutes; the PIN opens it (06 §11).",
+    group: "pos",
+    branchOverride: true,
+    schema: z.int().min(1).max(5),
+    defaultValue: 5,
+  }),
   "pos.scaleBarcodePrefix": define({
     label: "Scale label prefix",
     description:

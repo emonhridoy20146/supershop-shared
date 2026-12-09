@@ -213,12 +213,20 @@ export interface DeliverySlotDto {
 // ---------------------------------------------------------------------------------------------
 // Banners (ONL-13)
 
-/** A path on the storefront (`/c/rice`) or an https address. */
+/**
+ * A path on the storefront (`/c/rice`) or an https address. Browsers read `\` as `/`, so a
+ * backslash anywhere is refused: `/\evil.com` would otherwise leave the shop (8.4).
+ * Path matches "/c/rice"; rejects "//evil.com", "/\\evil.com". https://regex101.com/?regex=%5E%5C%2F%28%3F%21%5B%2F%5C%5C%5D%29%5B%5E%5Cs%5C%5C%5D%2A%24&testString=%2Fc%2Frice%0A%2F%2Fevil.com%0A%2F%5Cevil.com
+ * Address matches "https://example.com/a"; rejects "https://\\evil.com". https://regex101.com/?regex=%5Ehttps%3A%5C%2F%5C%2F%5B%5E%5Cs%2F%5C%5C%5D%2B%5B%5E%5Cs%5C%5C%5D%2A%24&testString=https%3A%2F%2Fexample.com%2Fa%0Ahttps%3A%2F%2F%5Cevil.com
+ */
+const STORE_PATH = /^\/(?![/\\])[^\s\\]*$/;
+const HTTPS_ADDRESS = /^https:\/\/[^\s/\\]+[^\s\\]*$/;
+
 export const bannerLinkSchema = z
   .string()
   .trim()
   .max(500)
-  .refine((value) => /^\/(?!\/)[^\s]*$/.test(value) || /^https:\/\/[^\s/]+[^\s]*$/.test(value), {
+  .refine((value) => STORE_PATH.test(value) || HTTPS_ADDRESS.test(value), {
     error: "Use a storefront path such as /c/rice or an https:// address",
   });
 

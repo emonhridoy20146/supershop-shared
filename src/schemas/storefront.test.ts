@@ -71,7 +71,15 @@ describe("banners", () => {
     expect(
       createBannerBodySchema.safeParse({ ...base, link: "https://example.com/x" }).success,
     ).toBe(true);
-    for (const link of ["//evil.example", "javascript:alert(1)", "http://example.com"]) {
+    for (const link of [
+      "//evil.example",
+      "javascript:alert(1)",
+      "http://example.com",
+      "/\\evil.example",
+      "/c/rice\\..\\x",
+      "https://\\evil.example",
+      "https://example.com\\@evil.example",
+    ]) {
       expect(createBannerBodySchema.safeParse({ ...base, link }).success).toBe(false);
     }
     expect(

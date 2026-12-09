@@ -17,7 +17,7 @@ import {
 } from "./common";
 import { tinSchema } from "./org";
 import type { BranchRefDto, UserRefDto } from "./purchasing";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 /** HRM-01 */
 export const EMPLOYEE_STATUSES = ["active", "on_leave", "suspended", "separated"] as const;

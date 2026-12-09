@@ -31,7 +31,7 @@ import {
   textSchema,
 } from "./common";
 import type { CashAccountType } from "./accounting";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 const MAX_CODE_LENGTH = 20;
 const MAX_NAME_LENGTH = 120;

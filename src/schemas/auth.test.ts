@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { otpRequestBodySchema, otpVerifyBodySchema } from "./auth";
 import {
-  otpRequestBodySchema,
-  otpVerifyBodySchema,
   isCommonPassword,
   isWeakPin,
   PASSWORD_MAX_LENGTH,
   passwordInputSchema,
   passwordSchema,
   pinSchema,
-} from "./auth";
+} from "./credentials";
 
 describe("passwordSchema", () => {
   it("accepts a long, uncommon password and keeps spaces", () => {

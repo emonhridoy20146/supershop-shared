@@ -4,7 +4,7 @@ import { geoPointSchema, type GeoPoint } from "../geo";
 import { DOCUMENT_TYPES, SERIES_PREFIX_PATTERN, type DocumentType } from "../numbering";
 import type { SettingGroup } from "../settings";
 import { SENSITIVE_SITES, type SensitiveSite } from "./catalog";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 import { BRANCH_TYPES, type BranchType } from "./warehouse";
 import {
   activeFilterSchema,

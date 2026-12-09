@@ -17,7 +17,7 @@ import {
   ORDERED_RANGE_ERROR,
 } from "./common";
 import type { ReceiptLinkDto } from "./sales";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 // Rounding ledger (POS-27) -------------------------------------------------------------------
 

@@ -12,7 +12,7 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 export const PROMOTION_FUNDER_KINDS = ["bank", "mfs"] as const;
 export type PromotionFunderKind = (typeof PROMOTION_FUNDER_KINDS)[number];

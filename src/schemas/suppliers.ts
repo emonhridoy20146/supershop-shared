@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { paisa } from "../money";
 import { binSchema, tinSchema } from "./org";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 import {
   activeFilterSchema,
   bdMobileSchema,

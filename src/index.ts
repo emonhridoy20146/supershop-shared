@@ -15,6 +15,8 @@ export * from "./invoice-chain";
 export * from "./settings";
 export * from "./schemas/common";
 export * from "./schemas/auth";
+export * from "./schemas/credentials";
+export * from "./schemas/session-clients";
 export * from "./schemas/audit";
 export * from "./schemas/users";
 export * from "./schemas/org";

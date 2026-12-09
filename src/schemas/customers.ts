@@ -22,7 +22,7 @@ import {
 } from "./common";
 import { SALE_CHANNELS, type SaleChannel } from "../pricing/constants";
 import { guardianSchema } from "./privacy";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 /** CRD-13: who the credit is given to. */
 export const CREDIT_ACCOUNT_TYPES = ["institutional", "staff", "partner", "household"] as const;

@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { ROLES, type Role } from "./roles";
-import { SESSION_CLIENTS } from "./schemas/auth";
+import { SESSION_CLIENTS } from "./schemas/session-clients";
 import { COUNTER_PAYMENT_METHODS, type PAYMENT_METHODS } from "./pricing/constants";
 import { farmGradeFactorsSchema } from "./schemas/farm";
 import { COURIER_ALLOWABLE_REASONS } from "./schemas/catalog";

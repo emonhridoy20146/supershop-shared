@@ -19,7 +19,7 @@ import {
   textSchema,
 } from "./common";
 import type { SupplierPaymentMethod } from "./accounting";
-import { passwordSchema } from "./auth";
+import { passwordSchema } from "./credentials";
 import type {
   BranchRefDto,
   PurchaseOrderStatus,
@@ -34,7 +34,7 @@ import {
   type SupplierDocumentType,
 } from "./procurement";
 import type { SupplierLedgerType } from "./suppliers";
-import { emailSchema } from "./users";
+import { emailSchema } from "./credentials";
 
 // ---------------------------------------------------------------------------------------------
 // Staff: a supplier's portal users (AUTH-05)

@@ -1,8 +1,13 @@
 /** Requests and responses of /users and /roles (AUTH-07, AUTH-08). */
 import { z } from "zod";
 import { isPermission } from "../permissions";
-import { normalizeBdPhone } from "../phone";
-import { passwordInputSchema, passwordSchema, pinSchema } from "./auth";
+import {
+  emailSchema,
+  passwordInputSchema,
+  passwordSchema,
+  pinSchema,
+  usernameSchema,
+} from "./credentials";
 import {
   activeFilterSchema,
   bdMobileSchema,
@@ -14,25 +19,6 @@ import {
   nullableTextSchema,
   textSchema,
 } from "./common";
-
-/** Lower-case sign-in name; never something that reads as a phone number. */
-export const usernameSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9][a-z0-9._-]{2,31}$/, {
-    error: "Use 3–32 letters, digits, dots, dashes or underscores, starting with a letter or digit",
-  })
-  .refine((value) => normalizeBdPhone(value) === null, {
-    error: "A username cannot be a phone number",
-  });
-
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .pipe(z.email({ error: "Enter a valid e-mail address" }));
 
 const roleIdsSchema = z
   .array(idSchema)

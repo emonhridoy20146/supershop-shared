@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  createRoleBodySchema,
-  createUserBodySchema,
-  emailSchema,
-  updateUserBodySchema,
-  usernameSchema,
-} from "./users";
+import { emailSchema, usernameSchema } from "./credentials";
+import { createRoleBodySchema, createUserBodySchema, updateUserBodySchema } from "./users";
 
 const ID = "01890a5d-ac96-774b-bcce-b302099a8057";
 

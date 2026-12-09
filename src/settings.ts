@@ -1863,6 +1863,27 @@ export const SETTING_DEFINITIONS = {
       workerSilentMinutes: 10,
     },
   }),
+  "security.dataRetention": define({
+    label: "Data retention",
+    description:
+      "OPS-09 (D-235): how long records that are not financial are kept. Security records: ended sign-in sessions, used one-time codes and sign-in challenges, expired remembered devices and push registrations. Operational logs: background job runs, finished webhook deliveries, closed imports and notifications. Message content: after this, the address and text of sent SMS, e-mail, push and WhatsApp messages are blanked (the count and cost stay). Abandoned carts: online carts and parked till carts not touched for this long. Sales, stock, accounts, VAT records and the audit log are kept for 12 years whatever this says. Archive: a month of the large tables (sales, stock, accounts, audit, messages) moves to the slower archive storage this many months after it ends, when the server has one (OPS-06); it stays readable in every report.",
+    group: "security",
+    branchOverride: false,
+    schema: z.strictObject({
+      securityRecordsDays: z.int().min(30).max(3650),
+      operationalLogMonths: z.int().min(3).max(120),
+      messageContentMonths: z.int().min(6).max(144),
+      abandonedCartDays: z.int().min(7).max(365),
+      archiveAfterMonths: z.int().min(13).max(240),
+    }),
+    defaultValue: {
+      securityRecordsDays: 90,
+      operationalLogMonths: 12,
+      messageContentMonths: 24,
+      abandonedCartDays: 30,
+      archiveAfterMonths: 24,
+    },
+  }),
   "security.totpRequiredRoles": define({
     label: "Roles that must use an authenticator app",
     description:

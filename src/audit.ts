@@ -732,6 +732,8 @@ export const AUDIT_ACTIONS = {
   "import.discarded": "Discarded an import",
   "data.exported": "Exported data",
   "system.backup_recorded": "Recorded a backup or restore test",
+  "system.retention_applied": "Applied the data retention policies",
+  "system.partitions_archived": "Moved old monthly partitions to the archive tablespace",
   "audit.verified": "Verified the audit log",
   "system.seeded": "Seeded base data",
 } as const;

@@ -26,6 +26,8 @@ export const JOB_NAMES = [
   "credit-monthly-statements",
   "credit-month-invoices",
   "credit-due-reminders",
+  "data-retention",
+  "partition-archive",
   // CRD-20 (D-202)
   "credit-auto-debit",
   // FIN-15 (D-205)

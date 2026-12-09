@@ -266,6 +266,68 @@ export interface TerminalHealthDto {
   readonly syncStale: boolean;
 }
 
+/** OPS-09 (D-235): what kind of record a retention policy covers. */
+export const DATA_CLASSES = [
+  "financial",
+  "audit",
+  "compliance",
+  "security",
+  "operational",
+  "message_content",
+  "transient",
+] as const;
+export type DataClass = (typeof DATA_CLASSES)[number];
+
+export const DATA_CLASS_LABELS: Readonly<Record<DataClass, string>> = {
+  financial: "Financial and VAT records",
+  audit: "Audit log",
+  compliance: "Compliance evidence",
+  security: "Security records",
+  operational: "Operational logs",
+  message_content: "Message content",
+  transient: "Abandoned carts",
+};
+
+export const RETENTION_ACTIONS = ["keep", "delete", "redact"] as const;
+export type RetentionAction = (typeof RETENTION_ACTIONS)[number];
+
+/** One retention policy (`GET /system/retention`). */
+export interface RetentionPolicyDto {
+  readonly key: string;
+  readonly dataClass: DataClass;
+  readonly label: string;
+  readonly description: string;
+  readonly tables: readonly string[];
+  /** `keep`: never removed by the system; `delete`: rows go; `redact`: personal fields blanked. */
+  readonly action: RetentionAction;
+  readonly keep: { readonly amount: number; readonly unit: "days" | "months" | "years" };
+  /** The field of `security.dataRetention` that sets it; null when fixed (by law). */
+  readonly settingField: string | null;
+}
+
+/** OPS-06 (D-235): monthly partitions of the large tables moved to the archive tablespace. */
+export interface PartitionArchiveDto {
+  /** The archive tablespace (`ARCHIVE_TABLESPACE`); null when none is set up. */
+  readonly tablespace: string | null;
+  /** Months a partition stays on the main tablespace after its month ends (the setting). */
+  readonly afterMonths: number;
+  /** Partitions already on the archive tablespace. */
+  readonly archived: number;
+  /** Partitions old enough that the next run moves them (0 when no tablespace is set up). */
+  readonly waiting: number;
+}
+
+export interface RetentionOverviewDto {
+  readonly policies: readonly RetentionPolicyDto[];
+  readonly archive: PartitionArchiveDto;
+  /** The latest `data-retention` run: when, and rows removed or blanked per policy. */
+  readonly lastRun: {
+    readonly at: string;
+    readonly status: "running" | "succeeded" | "failed";
+    readonly counts: Readonly<Record<string, number>>;
+  } | null;
+}
+
 export interface SystemHealthDto {
   readonly checkedAt: string;
   readonly level: HealthLevel;
@@ -282,6 +344,14 @@ export interface SystemHealthDto {
     /** Null when the API's database role may not read the migration journal. */
     readonly migrationsApplied: number | null;
     readonly lastMigrationAt: string | null;
+    /** OPS-06 (D-235): the read replica reports use, when one is set up. */
+    readonly replica: {
+      readonly configured: boolean;
+      /** Seconds behind the main database; null when not set up or not answering. */
+      readonly lagSeconds: number | null;
+      /** False when the replica lags past its limit or does not answer: reports use the main database. */
+      readonly usedForReports: boolean;
+    };
   };
   readonly worker: {
     readonly lastRunAt: string | null;

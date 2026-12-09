@@ -217,3 +217,4 @@ export * from "./schemas/legal-holds";
 export * from "./constants/legal-holds";
 export * from "./schemas/privacy-governance";
 export * from "./constants/privacy-governance";
+export * from "./brand";

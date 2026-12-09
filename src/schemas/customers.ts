@@ -132,6 +132,16 @@ const addressShape = {
   area: nullableTextSchema(120).default(null),
   lat: coordinateSchema(90).nullable().default(null),
   lng: coordinateSchema(180).nullable().default(null),
+  /** APP-03 (D-260): the rest of a delivery address. */
+  upazila: nullableTextSchema(80).default(null),
+  district: nullableTextSchema(40).default(null),
+  division: nullableTextSchema(40).default(null),
+  postcode: z
+    .string()
+    .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
+    .nullable()
+    .default(null),
+  landmark: nullableTextSchema(100).default(null),
   isDefault: z.boolean().default(false),
 };
 
@@ -150,6 +160,15 @@ export const updateCustomerAddressBodySchema = z
     area: nullableTextSchema(120).optional(),
     lat: coordinateSchema(90).nullable().optional(),
     lng: coordinateSchema(180).nullable().optional(),
+    upazila: nullableTextSchema(80).optional(),
+    district: nullableTextSchema(40).optional(),
+    division: nullableTextSchema(40).optional(),
+    postcode: z
+      .string()
+      .regex(/^\d{4}$/, { error: "A postcode has 4 digits" })
+      .nullable()
+      .optional(),
+    landmark: nullableTextSchema(100).optional(),
     isDefault: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
@@ -236,6 +255,12 @@ export interface CustomerAddressDto {
   readonly area: string | null;
   readonly lat: number | null;
   readonly lng: number | null;
+  /** APP-03 (D-260). Always set by the API. */
+  readonly upazila?: string | null;
+  readonly district?: string | null;
+  readonly division?: string | null;
+  readonly postcode?: string | null;
+  readonly landmark?: string | null;
   readonly isDefault: boolean;
 }
 

@@ -8,6 +8,8 @@ import type { OrderOnlinePaymentDto } from "./online-payments";
 import type { RiderLocationDto } from "./orders";
 import { BD_DISTRICTS, BD_DIVISION_NAMES, divisionOfDistrict } from "../bd-address";
 import { geoPointSchema, type GeoPolygon } from "../geo";
+import type { SaleType } from "./catalog";
+import type { PointsEntryType } from "./customers";
 import {
   bdMobileSchema,
   businessDateSchema,
@@ -50,9 +52,27 @@ export const storeProductListQuerySchema = z.strictObject({
   categoryId: idSchema.optional(),
   q: z.string().trim().min(1).max(100).optional(),
   sort: z.enum(STORE_PRODUCT_SORTS).default("name"),
+  /** APP-02 (D-262): only products on offer (an online promotion now, or a price below MRP). */
+  onOffer: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
 });
+
+/** APP-02 (D-262): the offers screen. */
+export const storeOffersQuerySchema = z.strictObject({ branchId: idSchema });
+
+export interface StoreOfferDto {
+  readonly promotionId: string;
+  readonly name: string;
+  readonly description: string | null;
+  /** The last moment it runs, or null when it has no end. */
+  readonly endsAt: string | null;
+  /** A few products it applies to (at most 8), for the offer's card. */
+  readonly products: readonly StoreProductCardDto[];
+}
 
 export const storeProductParamSchema = z.strictObject({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,119}$/, { error: "Unknown product" }),
@@ -254,6 +274,8 @@ const checkoutShape = {
   branchId: idSchema,
   fulfilment: z.enum(ORDER_FULFILMENTS),
   address: storeAddressSchema.optional(),
+  /** APP-03 (D-260): one of the customer's saved addresses instead of `address`. */
+  addressId: idSchema.optional(),
   slotId: idSchema.optional(),
   slotDate: businessDateSchema.optional(),
   paymentMethod: z.enum(ORDER_PAYMENT_METHODS).default("cod"),
@@ -271,17 +293,19 @@ const checkoutShape = {
 const checkoutRefine = (body: {
   fulfilment: OrderFulfilment;
   address?: unknown;
+  addressId?: unknown;
   slotId?: unknown;
   slotDate?: unknown;
   speed?: DeliverySpeed;
 }) =>
-  (body.fulfilment === "pickup" || body.address !== undefined) &&
+  (body.fulfilment === "pickup" || body.address !== undefined || body.addressId !== undefined) &&
+  !(body.address !== undefined && body.addressId !== undefined) &&
   (body.slotId === undefined) === (body.slotDate === undefined) &&
   // Express and next-day deliveries take no slot.
   (body.speed === undefined || body.speed === "scheduled" || body.slotId === undefined);
 
 const CHECKOUT_ERROR = {
-  error: "Delivery needs an address, and a slot needs its date",
+  error: "Delivery needs an address (or a saved one, not both), and a slot needs its date",
   path: ["address"],
 };
 
@@ -293,8 +317,36 @@ export const checkoutBodySchema = z
   .strictObject({ id: idSchema, ...checkoutShape })
   .refine(checkoutRefine, CHECKOUT_ERROR);
 
+/** APP-03 (D-260): a saved delivery address (label: Home, Work or the customer's own word). */
+export const storeSavedAddressBodySchema = z.strictObject({
+  id: idSchema,
+  label: textSchema(40),
+  isDefault: z.boolean().default(false),
+  address: storeAddressSchema,
+});
+export type StoreSavedAddressBody = z.input<typeof storeSavedAddressBodySchema>;
+
+export const updateStoreSavedAddressBodySchema = z
+  .strictObject({
+    label: textSchema(40).optional(),
+    isDefault: z.boolean().optional(),
+    address: storeAddressSchema.optional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, { error: "Nothing to change" });
+
+export interface StoreSavedAddressDto {
+  readonly id: string;
+  readonly label: string;
+  readonly isDefault: boolean;
+  readonly address: StoreAddress;
+}
+
 export interface StoreCartLineDto {
   readonly variantId: string;
+  /** For the app (10.4): the product's page and how a quantity steps. Always set by the API. */
+  readonly productId?: string;
+  readonly slug?: string;
+  readonly saleType?: SaleType;
   readonly productName: string;
   readonly variantName: string;
   readonly unitCode: string;
@@ -451,6 +503,26 @@ export const storeOrderListQuerySchema = z.strictObject({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+/** APP-05 (D-261): the customer's own points history, newest first. */
+export const storePointsQuerySchema = z.strictObject({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export interface StorePointsEntryDto {
+  readonly id: string;
+  /** earn, redeem, expire, adjust, reverse… (the ledger's own kinds). */
+  readonly kind: PointsEntryType;
+  /** Signed: earned points are positive, redeemed and expired negative. */
+  readonly points: number;
+  readonly balanceAfter: number;
+  readonly date: string;
+  /** Earned lots: the first day they can no longer be used. */
+  readonly expiresOn: string | null;
+  /** The bill or online order behind the entry, by its number, when there is one. */
+  readonly source: { readonly type: "sale" | "order" | "return"; readonly number: string } | null;
+}
 
 /** ONL-34: what the storefront shows about the business and its published terms. */
 export interface StoreLegalDto {

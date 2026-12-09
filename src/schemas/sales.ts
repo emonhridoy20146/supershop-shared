@@ -381,6 +381,12 @@ export const salePaymentInputSchema = z.union([
       .regex(/^\d{4,8}$/, { error: "Only the first 4 to 8 card digits" })
       .nullable()
       .default(null),
+    /** POS-34: the card's last 4 digits (the terminal reads them; never the full number). */
+    cardLast4: z
+      .string()
+      .regex(/^\d{4}$/, { error: "Only the last 4 card digits" })
+      .nullable()
+      .default(null),
     campaignCode: z.string().trim().toUpperCase().max(40).nullable().default(null),
     approvalId: approvalIdSchema,
     /** POS-25 (D-170): the paid dynamic Bangla QR this payment is (method `bangla_qr`). */
@@ -534,6 +540,9 @@ export interface SaleDto {
     readonly method: PaymentMethod;
     readonly amountPaisa: number;
     readonly reference: string | null;
+    /** POS-34: the masked card (BIN and last 4). Always set by the API. */
+    readonly cardBin?: string | null;
+    readonly cardLast4?: string | null;
   }[];
   readonly promotions: readonly {
     readonly promotionId: string;
@@ -817,6 +826,8 @@ export interface ReceiptDto {
     readonly amountPaisa: number;
     /** Only the last 4 characters of a transaction or approval reference. */
     readonly reference: string | null;
+    /** POS-34: a card's last 4 digits, printed as `•••• 1234`. */
+    readonly cardLast4?: string | null;
   }[];
   readonly savingsPaisa: number;
   readonly points: { readonly earned: number; readonly redeemed: number } | null;

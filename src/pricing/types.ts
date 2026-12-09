@@ -84,6 +84,8 @@ export type CartPayment =
       readonly reference?: string | null;
       /** First 6–8 card digits, for card offers (PRC-14, POS-34). */
       readonly cardBin?: string | null;
+      /** POS-34: the card's last 4 digits from the terminal (with the BIN, the masked card). */
+      readonly cardLast4?: string | null;
       /** Wallet campaign code entered with the payment (PRC-14). */
       readonly campaignCode?: string | null;
       /** Manager approval of an over-limit credit sale (CRD-04), when one was given. */
@@ -441,6 +443,8 @@ export interface PricedPayment {
   readonly points: number | null;
   readonly reference: string | null;
   readonly cardBin: string | null;
+  /** POS-34: a card's last 4 digits (set for every payment the engine prices). */
+  readonly cardLast4?: string | null;
 }
 
 export interface RewardHint {

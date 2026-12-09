@@ -931,6 +931,7 @@ function settle(input: {
           points: payment.points,
           reference: null,
           cardBin: null,
+          cardLast4: null,
         }
       : {
           id: payment.id ?? null,
@@ -939,6 +940,7 @@ function settle(input: {
           points: null,
           reference: payment.reference ?? null,
           cardBin: payment.cardBin ?? null,
+          cardLast4: payment.cardLast4 ?? null,
         },
   );
   const sum = (filter: (payment: PricedPayment) => boolean) =>

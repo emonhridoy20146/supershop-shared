@@ -3,6 +3,8 @@ import {
   savingBelowMrpBp,
   ceilToStep,
   formatPercentBp,
+  formatPercentChangeBp,
+  formatSignedPercentBp,
   formatTakaPlain,
   allocate,
   formatBDT,
@@ -151,6 +153,20 @@ describe("data-file formats", () => {
     expect(formatPercentBp(5)).toBe("0.05");
     for (let bp = 0; bp <= 10_000; bp += 1) expect(parsePercentBp(formatPercentBp(bp))).toBe(bp);
     expect(() => formatPercentBp(-1)).toThrow(RangeError);
+  });
+
+  it("writes a value that may be negative with a plain minus (margins, CSV cells)", () => {
+    expect(formatSignedPercentBp(-450)).toBe("-4.5");
+    expect(formatSignedPercentBp(450)).toBe("4.5");
+    expect(formatSignedPercentBp(0)).toBe("0");
+    expect(formatSignedPercentBp(-5)).toBe("-0.05");
+  });
+
+  it("writes a change with its direction, never dropping the sign", () => {
+    expect(formatPercentChangeBp(-450)).toBe("\u22124.5%");
+    expect(formatPercentChangeBp(450)).toBe("+4.5%");
+    expect(formatPercentChangeBp(0)).toBe("0%");
+    expect(formatPercentChangeBp(-12_000)).toBe("\u2212120%");
   });
 });
 

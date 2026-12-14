@@ -205,6 +205,23 @@ export function formatPercentBp(basisPoints: number): string {
   return `${whole}.${String(fraction).padStart(2, "0").replace(/0$/, "")}`;
 }
 
+/**
+ * Like `formatPercentBp`, for a value that may be negative (a margin, a variance): "-4.5",
+ * "4.5". The plain hyphen keeps CSV cells numeric. `formatPercentBp` stays strict for rates.
+ */
+export function formatSignedPercentBp(basisPoints: number): string {
+  assertSafeInt(basisPoints, "basisPoints");
+  return basisPoints < 0 ? `-${formatPercentBp(-basisPoints)}` : formatPercentBp(basisPoints);
+}
+
+/** A change, with its direction: "+4.5%", "−4.5%" (minus sign), "0%". */
+export function formatPercentChangeBp(basisPoints: number): string {
+  assertSafeInt(basisPoints, "basisPoints");
+  if (basisPoints === 0) return "0%";
+  const sign = basisPoints > 0 ? "+" : "\u2212";
+  return `${sign}${formatPercentBp(Math.abs(basisPoints))}%`;
+}
+
 /** "1.250" for weighed goods, "2" for whole pieces. */
 export function formatQty(qty: MilliQty): string {
   const sign = qty < 0 ? "-" : "";

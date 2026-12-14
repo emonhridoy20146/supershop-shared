@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { customerLabel, givenNameOf, WALK_IN_LABEL } from "./customer-label";
 import { formatBdPhone, isBdMobile, maskPhone, normalizeBdPhone } from "./phone";
+import { createCustomerBodySchema, updateCustomerBodySchema } from "./schemas/customers";
 
 describe("normalizeBdPhone", () => {
   it("normalises mobile numbers written in common ways", () => {
@@ -70,5 +72,44 @@ describe("maskPhone", () => {
 
   it("hides very short values completely", () => {
     expect(maskPhone("12345")).toBe("*****");
+  });
+});
+
+describe("customerLabel (D-276)", () => {
+  it("is the name when one was given", () => {
+    expect(customerLabel("Rahima Begum", "01712345678")).toBe("Rahima Begum");
+  });
+  it("is the masked number for a customer who gave only a number", () => {
+    expect(customerLabel(null, "01712345678")).toBe("0171****678");
+    expect(customerLabel("  ", "01712345678")).toBe("0171****678");
+    expect(customerLabel(null, "0171****678")).toBe("0171****678");
+  });
+  it("never shows nothing", () => {
+    expect(customerLabel(null, null)).toBe(WALK_IN_LABEL);
+  });
+});
+
+describe("customer bodies (D-276)", () => {
+  const id = "01890a5d-ac96-774b-bcce-b302099a8057";
+  it("accept a mobile number without a name", () => {
+    const body = createCustomerBodySchema.parse({ id, phone: "01712345678" });
+    expect(body.name).toBeNull();
+  });
+  it("need a name or a mobile number", () => {
+    expect(createCustomerBodySchema.safeParse({ id }).success).toBe(false);
+    expect(createCustomerBodySchema.safeParse({ id, name: "Rahima" }).success).toBe(true);
+    expect(updateCustomerBodySchema.safeParse({ name: null, phone: null }).success).toBe(false);
+    expect(updateCustomerBodySchema.safeParse({ name: null }).success).toBe(true);
+  });
+});
+
+describe("givenNameOf (D-276)", () => {
+  it("is null when the stored name is only the masked number", () => {
+    expect(givenNameOf("0171****678", "01712345678")).toBeNull();
+    expect(givenNameOf("0171****678", "0171****678")).toBeNull();
+  });
+  it("is the name otherwise", () => {
+    expect(givenNameOf("Rahima", "01712345678")).toBe("Rahima");
+    expect(givenNameOf("Rahima", null)).toBe("Rahima");
   });
 });

@@ -260,6 +260,11 @@ export const BUSINESS_RULES = {
   SALE_VOIDED: "SALE_VOIDED",
   /** A deactivated customer cannot buy as a member, earn points or be given credit. */
   CUSTOMER_INACTIVE: "CUSTOMER_INACTIVE",
+  /**
+   * D-276: a customer known only by a mobile number is asked for a name before credit (bokeya)
+   * is opened for them.
+   */
+  CUSTOMER_NAME_REQUIRED: "CUSTOMER_NAME_REQUIRED",
 
   // Credit (phase 3)
   CREDIT_ACCOUNT_INACTIVE: "CREDIT_ACCOUNT_INACTIVE",

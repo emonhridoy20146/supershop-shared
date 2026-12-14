@@ -5,6 +5,7 @@ export * from "./geo";
 export * from "./dates";
 export * from "./ids";
 export * from "./phone";
+export * from "./customer-label";
 export * from "./masking";
 export * from "./audit";
 export * from "./errors";

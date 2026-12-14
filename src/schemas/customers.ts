@@ -187,7 +187,8 @@ export const birthDateSchema = businessDateSchema.refine(
 export const createCustomerBodySchema = z
   .strictObject({
     id: idSchema,
-    name: textSchema(120),
+    /** D-276: may be left out for a retail customer who gives only a mobile number. */
+    name: textSchema(120).nullable().default(null),
     /** Normalised `01XXXXXXXXX`; unique among customers. */
     phone: bdMobileSchema.nullable().default(null),
     email: emailSchema.nullable().default(null),
@@ -205,12 +206,17 @@ export const createCustomerBodySchema = z
   .refine((body) => body.addresses.filter((a) => a.isDefault).length <= 1, {
     error: "Only one address can be the default",
     path: ["addresses"],
+  })
+  .refine((body) => body.name !== null || body.phone !== null, {
+    error: "Enter a name or a mobile number",
+    path: ["name"],
   });
 export type CreateCustomerBody = z.input<typeof createCustomerBodySchema>;
 
 export const updateCustomerBodySchema = z
   .strictObject({
-    name: textSchema(120).optional(),
+    /** `null` clears it (D-276): only while the customer has a mobile number to go by. */
+    name: textSchema(120).nullable().optional(),
     phone: bdMobileSchema.nullable().optional(),
     email: emailSchema.nullable().optional(),
     groupId: idSchema.nullable().optional(),
@@ -225,7 +231,11 @@ export const updateCustomerBodySchema = z
   .refine(
     (body) => Object.keys(body).some((key) => key !== "ifUnmodifiedSince" && key !== "guardian"),
     { error: "Nothing to change" },
-  );
+  )
+  .refine((body) => !(body.name === null && body.phone === null), {
+    error: "Keep a name or a mobile number",
+    path: ["name"],
+  });
 export type UpdateCustomerBody = z.input<typeof updateCustomerBodySchema>;
 
 export const customerListQuerySchema = listQuerySchema({
@@ -267,7 +277,10 @@ export interface CustomerAddressDto {
 export interface CustomerDto {
   readonly id: string;
   readonly code: string;
+  /** How the customer is shown: the name, or the masked number (`customerLabel`, D-276). */
   readonly name: string;
+  /** The name as given; `null` for a customer known only by a mobile number (D-276). */
+  readonly givenName: string | null;
   readonly phone: string | null;
   readonly email: string | null;
   readonly group: {

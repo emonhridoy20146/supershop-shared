@@ -1869,6 +1869,16 @@ export const SETTING_DEFINITIONS = {
     defaultValue: true,
     ownerOnly: true,
   }),
+  "security.smallTeamMode": define({
+    label: "Small-team mode",
+    description:
+      "D-273: for a shop run by a few people without a manager. A staff member who holds the approve or override permission may approve their own purchase order, adjustment, count, payment batch, payroll, price change or requisition; each is recorded as a self-approval and listed under Approvals → Duty conflicts. It gives nobody a permission: you still decide who holds manager permissions. Turn it off when the team grows and every approval needs a second person again. Only the owner can change this.",
+    group: "security",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+    ownerOnly: true,
+  }),
   "security.staffSecondFactorRoles": define({
     label: "Roles that confirm sign-in with an SMS code",
     description:

@@ -259,6 +259,11 @@ export interface ApprovalRequestDto {
   readonly status: ApprovalRequestStatus;
   readonly rule: { readonly id: string; readonly name: string };
   readonly currentLevel: number | null;
+  /**
+   * D-273: nobody active at the branch holds the current level's approver roles, so the owner
+   * approves it (the document never waits for a role nobody has). Always set by the API.
+   */
+  readonly ownerApprovesLevel?: boolean;
   readonly levels: readonly ApprovalRequestLevelDto[];
   readonly steps: readonly ApprovalStepDto[];
   readonly requestedBy: UserRefDto;

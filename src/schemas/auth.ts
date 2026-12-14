@@ -221,8 +221,9 @@ export interface MeDto {
   readonly permissions: readonly string[];
   readonly isOwner: boolean;
   /**
-   * D-272: the owner may approve documents they created (`security.ownerMayApproveOwn`). False
-   * for everyone else. Always set by the API.
+   * D-272/D-273: this person may approve documents they created when they hold the approve
+   * permission: the owner (`security.ownerMayApproveOwn`), or anyone in small-team mode
+   * (`security.smallTeamMode`). Always set by the API.
    */
   readonly mayApproveOwn?: boolean;
   /** Active branches the user may act in (every active branch for an owner). */

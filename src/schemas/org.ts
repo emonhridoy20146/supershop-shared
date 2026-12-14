@@ -480,6 +480,8 @@ export interface SettingDto {
   readonly description: string;
   readonly group: SettingGroup;
   readonly branchOverride: boolean;
+  /** D-272: only the owner may change it. Always set by the API. */
+  readonly ownerOnly?: boolean;
   /** The value in force for the requested scope. */
   readonly value: unknown;
   readonly source: "default" | "global" | "branch";

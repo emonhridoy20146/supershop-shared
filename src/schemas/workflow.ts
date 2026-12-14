@@ -183,6 +183,33 @@ export interface SodConflictDto {
   }[];
 }
 
+/**
+ * D-272: an approval the owner gave to a document they created, kept reviewable beside the
+ * duty conflicts.
+ */
+export interface SelfApprovalDto {
+  readonly id: string;
+  readonly at: string;
+  readonly user: UserRefDto;
+  readonly branch: { readonly id: string; readonly code: string } | null;
+  /** The audit entity type of the document (`purchase_order`, `stock_adjustment` …). */
+  readonly entityType: string;
+  readonly entityId: string | null;
+  /** The rule the owner was let past (`SELF_APPROVAL`, `MAKER_CHECKER`, `SAME_PREPARER`). */
+  readonly rule: string;
+}
+
+/** D-272: self-approvals, newest first, optionally within business dates. */
+export const selfApprovalListQuerySchema = listQuerySchema({
+  sort: ["at"],
+  defaultSort: "-at",
+  filters: {
+    from: businessDateSchema.optional(),
+    to: businessDateSchema.optional(),
+  },
+});
+export type SelfApprovalListQuery = z.output<typeof selfApprovalListQuerySchema>;
+
 // Requests and the inbox -------------------------------------------------------------------------
 
 export const approvalRequestListQuerySchema = listQuerySchema({

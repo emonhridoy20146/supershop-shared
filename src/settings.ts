@@ -120,6 +120,8 @@ export interface SettingDefinition<S extends z.ZodType = z.ZodType> {
   readonly branchOverride: boolean;
   readonly schema: S;
   readonly defaultValue: z.output<S>;
+  /** Only the owner may change it (a control over the owner's own powers, D-272). */
+  readonly ownerOnly?: boolean;
 }
 
 function define<S extends z.ZodType>(definition: SettingDefinition<S>): SettingDefinition<S> {
@@ -1856,6 +1858,16 @@ export const SETTING_DEFINITIONS = {
     branchOverride: false,
     schema: z.int().min(1).max(1440),
     defaultValue: 60,
+  }),
+  "security.ownerMayApproveOwn": define({
+    label: "Owner may approve own documents",
+    description:
+      "WFL-04 (D-272): the owner may approve a purchase order, adjustment, count, payment batch, payroll or price change they created; each such approval is recorded as a self-approval in the audit log and listed under Approvals → Duty conflicts. Everyone else always needs a second person. Only the owner can change this.",
+    group: "security",
+    branchOverride: false,
+    schema: z.boolean(),
+    defaultValue: true,
+    ownerOnly: true,
   }),
   "security.staffSecondFactorRoles": define({
     label: "Roles that confirm sign-in with an SMS code",

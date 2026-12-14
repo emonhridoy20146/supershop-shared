@@ -1,4 +1,5 @@
 export * from "./money";
+export * from "./percent";
 export * from "./bd-address";
 export * from "./geo";
 export * from "./dates";

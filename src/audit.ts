@@ -75,6 +75,7 @@ export const AUDIT_ACTIONS = {
   "approval_rule.updated": "Edited an approval rule",
   "approval.requested": "Sent a document for multi-level approval",
   "approval.approved": "Approved a level of a document",
+  "approval.self": "Approved a document they created (owner self-approval)",
   "approval.rejected": "Rejected a document in its approval",
   "approval.escalated": "Escalated an approval that waited too long",
   "approval.cancelled": "Withdrew an approval request (document changed or cancelled)",

@@ -216,6 +216,16 @@ export function formatQty(qty: MilliQty): string {
     : `${sign}${whole}.${String(fraction).padStart(3, "0")}`;
 }
 
+/** formatQty with lakh grouping, for totals on screen: "4,489.100", "1,20,000" (D-278). Not for
+ * inputs or CSV, which take the plain form. */
+export function formatQtyGrouped(qty: MilliQty): string {
+  const plain = formatQty(qty);
+  const sign = plain.startsWith("-") ? "-" : "";
+  const [whole = "0", fraction] = plain.replace("-", "").split(".");
+  const grouped = groupLakh(Number(whole));
+  return fraction === undefined ? `${sign}${grouped}` : `${sign}${grouped}.${fraction}`;
+}
+
 /** Parse a percentage such as "15", "7.5" or "7.50%" into basis points (7.5% = 750). */
 export function parsePercentBp(input: string): number {
   const match = /^(\d{1,3})(?:\.(\d{1,2}))?%?$/.exec(input.trim());

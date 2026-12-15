@@ -154,6 +154,7 @@ export * from "./constants/send-window";
 export * from "./schemas/edi";
 export * from "./constants/edi";
 export * from "./schemas/warehouse";
+export * from "./schemas/handheld";
 export * from "./constants/warehouse";
 export * from "./schemas/procurement";
 export * from "./constants/procurement";

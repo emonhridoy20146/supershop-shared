@@ -7,7 +7,7 @@ import {
   allocate,
   formatBDT,
   formatQty,
-  formatQtyGrouped,
+  groupLakh,
   lineAmount,
   milliQty,
   paisa,
@@ -185,10 +185,9 @@ describe("savingBelowMrpBp", () => {
     expect(savingBelowMrpBp(paisa(6000), paisa(5000))).toBe(0);
   });
 
-  it("groups quantity totals the Bangladeshi way (D-278)", () => {
-    expect(formatQtyGrouped(parseQty("4489.1"))).toBe("4,489.100");
-    expect(formatQtyGrouped(parseQty("120000"))).toBe("1,20,000");
-    expect(formatQtyGrouped(milliQty(-1_234_500))).toBe("-1,234.500");
-    expect(formatQtyGrouped(parseQty("7"))).toBe("7");
+  it("groups whole numbers the Bangladeshi way", () => {
+    expect(groupLakh(4489)).toBe("4,489");
+    expect(groupLakh(120000)).toBe("1,20,000");
+    expect(groupLakh(7)).toBe("7");
   });
 });

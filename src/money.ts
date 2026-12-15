@@ -155,7 +155,7 @@ export function allocate(amount: Paisa, weights: readonly number[]): Paisa[] {
 
 /** Bangladeshi (lakh/crore) grouping: last three digits, then groups of two. Done by hand so
  * the output is identical in Node, browsers, Electron and React Native. */
-function groupLakh(whole: number): string {
+export function groupLakh(whole: number): string {
   const digits = String(whole);
   if (digits.length <= 3) return digits;
   const head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
@@ -214,16 +214,6 @@ export function formatQty(qty: MilliQty): string {
   return fraction === 0
     ? `${sign}${whole}`
     : `${sign}${whole}.${String(fraction).padStart(3, "0")}`;
-}
-
-/** formatQty with lakh grouping, for totals on screen: "4,489.100", "1,20,000" (D-278). Not for
- * inputs or CSV, which take the plain form. */
-export function formatQtyGrouped(qty: MilliQty): string {
-  const plain = formatQty(qty);
-  const sign = plain.startsWith("-") ? "-" : "";
-  const [whole = "0", fraction] = plain.replace("-", "").split(".");
-  const grouped = groupLakh(Number(whole));
-  return fraction === undefined ? `${sign}${grouped}` : `${sign}${grouped}.${fraction}`;
 }
 
 /** Parse a percentage such as "15", "7.5" or "7.50%" into basis points (7.5% = 750). */
